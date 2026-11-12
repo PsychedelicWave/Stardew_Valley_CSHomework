@@ -3,9 +3,9 @@
 void settings(){
 	menu pmenu;
 	pmenu.pre = []{printf("Settings\n");};
-	pmenu.add("Buy a Cheater",truefunc,"",[]{linepreep("\nYou liar!",3000);});
-	pmenu.add("Shutdown the Computer",truefunc,"",[]{system("shutdown -s -t 0");});
-	pmenu.add("Developer List",truefunc,"",[]{
+	pmenu.add("Buy a Cheater",[]{linepreep("\nYou liar!",3000);});
+	pmenu.add("Shutdown the Computer",[]{system("shutdown -s -t 0");});
+	pmenu.add("Developer List",[]{
 		clearScreen();
 		linepreep("Be built by Psychedelic_Wave",3000);
 		linepreep("Story by [Now finding a writer!]",3000);
@@ -26,7 +26,7 @@ void pl_cent(){
 		printf("Coupons:%d",player.coupon);
 		printf("\nDiamonds:%-11d\n",player.diamond);
 	};
-	pmenu.add("Change your name",truefunc,"",[]{
+	pmenu.add("Change your name",[]{
 		string shorttime,cinstr;
 		bool fi = true;
 		while(true){
@@ -54,9 +54,9 @@ void pl_cent(){
 		}
 		clearScreen();
 		printf("Change complete!Your new name:");
-		stline(player.name,2000);
+		linepreep(player.name,2000);
 	});
-	pmenu.add("Set up your Personal Signature",truefunc,"",[]{
+	pmenu.add("Set up your Personal Signature",[]{
 		clearScreen();
 		printf("Your old signature:");
 		cout << player.per_sig;
@@ -66,7 +66,7 @@ void pl_cent(){
 		hideCursor(false);
 		clearScreen();
 		printf("Change complete!Your new Personal Signature:");
-		stline(player.per_sig,2000);
+		linepreep(player.per_sig,2000);
 	});
 	showmenu(pmenu);
 }
@@ -74,57 +74,50 @@ void pl_cent(){
 void others(){
 	menu pmenu;
 	pmenu.pre = []{printf("Others\n");};
-	pmenu.add("Settings",truefunc,"",settings);
-	pmenu.add("Achievements",truefunc,"",[]{linepreep("Still developing......",3000);});
-	pmenu.add("Player Center",truefunc,"",pl_cent);
+	pmenu.add("Settings",settings);
+	pmenu.add("Achievements",[]{linepreep("\nStill developing......",3000);});
+	pmenu.add("Player Center",pl_cent);
 	showmenu(pmenu);
 }
 
 void activity(){
 	menu pmenu;
 	pmenu.pre = []{printf("Events\n");};
-	funcvoid comingsoon = []{linepreep("Coming Soon......",3000);};
-	pmenu.add("UNDERTALE Collection",truefunc,"",comingsoon);
-	pmenu.add("Arknights Collection",truefunc,"",comingsoon);
-	pmenu.add("Arcaea&Phigros Collection",truefunc,"",comingsoon);
+	funcvoid comingsoon = []{linepreep("\nComing Soon......",3000);};
+	pmenu.add("UNDERTALE Collection",comingsoon);
+	pmenu.add("Arknights Collection",comingsoon);
+	pmenu.add("Arcaea&Phigros Collection",comingsoon);
 	showmenu(pmenu);
 }
 
 void upgrade(){
 	menu pmenu;
 	pmenu.pre = []{printf("Level:%d    Exp:%d/%d\n",player.lv,player.exp,lvneed[player.lv + 1]);};
-	pmenu.add("Characters",truefunc,"",upchar);
-	pmenu.add("Weapons",truefunc,"",[]{
-		if(player.lv < 5)linepreep("\nYou must get Level 5!",3000);
-		else linepreep("Still Developing......",3000);
-	});
+	pmenu.add("Characters",upchar);
+	pmenu.add("Weapons",[]{linepreep("\nStill Developing......",3000);},
+		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
 	showmenu(pmenu);
 }
 
 void shop(){
 	menu pmenu;
 	pmenu.pre = []{printf("Gold:%d    Coupon:%d    Diamond:%d\n",player.gold,player.coupon,player.diamond);};
-	pmenu.add("Characters",truefunc,"",[]{linepreep("Still Developing......",3000);});
-	pmenu.add("Weapons",truefunc,"",weaponshop);
-	pmenu.add("Materials",truefunc,"",[]{
-		if(player.lv < 7)linepreep("\nYou must get Level 7!",3000);
-		else linepreep("Still Developing......",3000);
-	});
+	funcvoid stilldeveloping = []{linepreep("\nStill Developing......",3000);};
+	pmenu.add("Characters",stilldeveloping);
+	pmenu.add("Weapons",weaponshop);
+	pmenu.add("Materials",stilldeveloping,
+		{make_pair([]{return player.lv >= 7;},"You must get Level 7!")});
 	showmenu(pmenu);
 }
 
 void fights(){
 	menu pmenu;
 	pmenu.pre = []{printf("Level:%d\n",player.lv);};
-	pmenu.add("Main Story",truefunc,"",Shift);
-	pmenu.add("Coupons/Gold Getting",truefunc,"",[]{
-		if(player.lv < 5)linepreep("\nYou must get Level 5!",3000);
-		else Skadi();
-	});
-	pmenu.add("Exp Getting",truefunc,"",[]{
-		if(player.lv < 5)linepreep("\nYou must get Level 5!",3000);
-		else Sans();
-	});
+	pmenu.add("Main Story",Shift);
+	pmenu.add("Coupons/Gold Getting",Skadi,
+		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
+	pmenu.add("Exp Getting",Sans,
+		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
 	showmenu(pmenu);
 }
 

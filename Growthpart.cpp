@@ -7,11 +7,11 @@ bool buy_prog(shopthing whatpro){
 		       (whatpro.tybuy ? whatpro.whatch.name : whatpro.whatwea.name).c_str(),
 		       whatpro.sunning,typayname[whatpro.typay].c_str());
 	};
-	pmenu.footer = "";
-	pmenu.add("Yes",truefunc,"",nullptr);
-	pmenu.add("No",truefunc,"",nullptr);
-	int now = 0;
-	if(selectmenu(pmenu,now,false) == 0){
+	bool answered = false,confirmed = false;
+	pmenu.add("Yes",[&]{confirmed = true;answered = true;});
+	pmenu.add("No",[&]{answered = true;});
+	showmenu(pmenu,[&]{return answered;});
+	if(confirmed){
 		clearScreen();
 		if(whatpro.typay == 1){
 			if(player.gold < whatpro.sunning){
@@ -59,12 +59,12 @@ void weaponshop(){
 		printf("Weapons Shop\n");
 		printf("Gold:%d    Coupon:%d    Diamond:%d",player.gold,player.coupon,player.diamond);
 	};
-	pmenu.footer = "\nComing Soon......\n\nPress [c] to return";
+	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
 	auto add = [&pmenu](int level,shopthing &item,weapon &owned){
 		if(player.lv < level)return;
 		ostringstream label;
 		label << left << setw(20) << item.whatwea.name << item.sunning << typayname[item.typay];
-		pmenu.add(label.str(),truefunc,"",[&item,&owned]{
+		pmenu.add(label.str(),[&item,&owned]{
 			if(buy_prog(item))owned.sumhave++;
 		});
 	};
@@ -96,11 +96,9 @@ void upchar(){
 	pmenu.pre = []{
 		printf("Level:%d    Exp:%d/%d\n",player.lv,player.exp,lvneed[player.lv + 1]);
 	};
-	pmenu.add("Characters",truefunc,"",upchar);
-	pmenu.add("Weapons",truefunc,"",[]{
-		if(player.lv < 5)linepreep("\nYou must get Level 5!",3000);
-		else linepreep("Still Developing......",3000);
-	});
+	pmenu.add("Characters",upchar);
+	pmenu.add("Weapons",[]{linepreep("\nStill Developing......",3000);},
+	          {make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
 	showmenu(pmenu);
 }
 
