@@ -12,6 +12,8 @@
 #include<conio.h>
 using namespace std;
 typedef function<void()> funcvoid;
+typedef function<bool()> funcbool;
+typedef function<void(int)> funcvint;
 void hideCursor(bool hide);
 
 int GetDirection(){
@@ -94,15 +96,8 @@ void exprinp(const char st[],int minisec){
 	printf("%s",st);
 	Sleep(minisec);
 }
-void stline(string st,int minisec){
-	cout << st;
-	printf("\n");
-	Sleep(minisec);
-}
-void stprinp(string st,int minisec){
-	cout << st;
-	Sleep(minisec);
-}
+void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
+void stprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 
 struct skill{
 	string name;
@@ -143,51 +138,68 @@ struct shopthing{
 	int typay,sunning,matel;//typay1表示金币,2表示点券,3表示钻石 
 };
 
-function<bool()> truefunc = []{return true;};
-function<bool()> falsefunc = []{return false;};
+funcvoid nullfunc = []{};
+funcbool truefunc = []{return true;};
+funcbool falsefunc = []{return false;};
+vector<pair<funcbool,string> > nullreq;
 
 struct menuoption{
-	string name,npnotice;
-	function<bool()> openrequire = nullptr;
+	string name;
 	funcvoid func = nullptr;
+	vector<pair<funcbool,string> > openrequire;
+	bool disabled;
 };
 
 struct menu{
 	funcvoid pre = nullptr;
 	vector<menuoption>opts;
-	string footer = "\n\nPress [c] to return\n";
-	void add(string name,function<bool()> openrequire,string npnotice,funcvoid func){
-		opts.push_back(menuoption{name,npnotice,openrequire,func});
+	string footer = "Press [c] to return";
+	void add(const string &name,const funcvoid &func,const vector<pair<funcbool,string> > &req = nullreq,const bool disabled = false){
+		opts.push_back(menuoption{name,func,req,disabled});
 	}
 };
 
-void drawmenu(const menu &pmenu,int now,const char *marker = "     ??"){
+void drawmenu(const menu &pmenu,int now,const char *marker = "     ←"){
+	int siz = (int)pmenu.opts.size();
 	if(pmenu.pre)pmenu.pre();
-	for(int i = 0;i < (int)pmenu.opts.size();i++){
+	for(int i = 0;i < siz;i++){
 		printf("\n%s",pmenu.opts[i].name.c_str());
 		if(now == i)printf("%s",marker);
 	}
-	printf("%s",pmenu.footer.c_str());
+	printf("\n\n%s",pmenu.footer.c_str());
 }
 
-int selectmenu(const menu &pmenu,int &now,bool canReturn = true){
-	while(true){
+void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc){
+	int now = 0;
+	const int siz = (int)pmenu.opts.size();
+	int intge,limrec;
+	while(pmenu.opts[now].disabled)now++;
+	while(!exitmenu()){
 		clearScreen();
 		drawmenu(pmenu,now);
-		const int siz = (int)pmenu.opts.size();
-		NOFRE:int intge = GetDirection();
-		if(intge == 0 && canReturn)return -1;
-		else if(intge == 2 && now > 0)now--;
-		else if(intge == 4 && now < siz - 1)now++;
-		else if(intge == 6 && now < siz)return now;
+		NOFRE:intge = GetDirection();
+		if(intge == 0)break;
+		else if(intge == 2 && now > 0){
+			limrec = now;
+			while(pmenu.opts[--now].disabled)if(!now){
+				now = limrec;goto NOFRE;
+			}
+		}
+		else if(intge == 4 && now < siz - 1){
+			limrec = now;
+			while(pmenu.opts[++now].disabled)if(now == siz - 1){
+				now = limrec;goto NOFRE;
+			}
+		}
+		else if(intge == 6 && now < siz){
+			for(int i = 0;i < siz;i++){
+				if(!(pmenu.opts[i].openrequire[i].first())){
+					linepreep("\n"+pmenu.opts[i].openrequire[i].second,2000);goto NOFRE;
+				}
+			}
+			if(pmenu.opts[now].func)pmenu.opts[now].func();
+		}
 		else goto NOFRE;
-	}
-}
-
-void showmenu(const menu &pmenu){
-	int now = 0;
-	while(selectmenu(pmenu,now) != -1){
-		if(pmenu.opts[now].func)pmenu.opts[now].func();
 	}
 }
 
@@ -220,195 +232,93 @@ void skill_done(char_bat);
 vector<int>charatar[5],frisktar[5];
 
 bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightname){
-	int intge,now,truedam,lim,chos,limrec,alleft = alsum,enleft = ensum;
+	int truedam,alleft = alsum,enleft = ensum;
 	bool att[5]; 
+	funcbool endgame=[&]{return !alleft || !enleft;};
+	funcvint skillmenu=[&](int i){
+		chara[i].acted = true;
+		chara[i].sp = 0;chara[i].inskill = chara[i].sk.last;
+		skill_start(chara[i],frisk);
+	};
+	funcvint atkmenu=[&](int i){
+		menu pmenu;int atked = 0;bool att[5];memset(att,0,sizeof(att));
+		pmenu.pre = [&]{
+			printfightUI(alsum,ensum,chara,frisk,fightname);
+			printf("Choose an enemy to attack:");
+		};
+		for(int j = 0;j < ensum;j++){
+			char_bat &exct=chara[i],&targ=frisk[j];
+			string name = exct.name;bool disabled = false;
+			if(!targ.alive)name += "   Defeated",disabled = true;
+			pmenu.add(name,[&]{
+				truedam = cal_dam(exct,targ); 
+				if(exct.wea.usebullets)exct.bullets -= exct.combo;
+				targ.hp = max(0,targ.hp-truedam);
+				atked++;
+				printfightUI(alsum,ensum,chara,frisk,fightname);
+				if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+				if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+				linepreep("!",1500);
+				if(targ.hp == 0){
+					targ.alive = false,enleft--;
+					linepreep(targ.name+" has been defeated!",2000);
+				}
+				att[i]=exct.acted=true;
+			},{make_pair([&]{return !att[j];},"This enemy has been attacked by the same character previously."),
+			make_pair([&]{return exct.wea.usebullets && exct.bullets >= exct.combo;},"Not enough bullets!")},disabled);
+		}
+		showmenu(pmenu,[&]{return endgame() || atked >= chara[i].targ;});
+	};
+	funcvint changesupply=[&](int i){
+		if(chara[i].insupply){
+			chara[i].insupply = false;
+			chara[i].weaken -= 50;
+			chara[i].upres_c += 20;
+			chara[i].updef_rate += 50;
+		}
+		else{
+			chara[i].insupply = true;
+			chara[i].acted = true;
+			chara[i].weaken += 50;
+			chara[i].upres_c -= 20;
+			chara[i].updef_rate -= 50;
+		}	
+	};
+	funcvint opt_menu=[&](int i){
+		menu pmenu;bool disabled = false;string skilname = "Use the skill";
+		if(!chara[i].sk.open && chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent){
+			skillmenu(i);return;
+		}
+		pmenu.pre = [&]{
+			printfightUI(alsum,ensum,chara,frisk,fightname);
+			printf("%s",chara[i].name.c_str());
+			if(chara[i].silent)printf("   Silenced   %d",chara[i].silent);
+			if(chara[i].inskill)printf("   Skill Continuing   %d",chara[i].inskill);
+			if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent)printf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
+		};
+		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent)disabled = true,skilname += "   Silenced";
+		pmenu.add("Normal Attack",[&]{atkmenu(i);});
+		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill)pmenu.add(skilname,[&]{skillmenu(i);},nullreq,disabled);
+		if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i);});
+		showmenu(pmenu,[&]{return endgame() || chara[i].acted;});
+	};
 	while(true){
 		for(int i = 0;i < alsum;i++)chara[i].acted = false;
-		while(true){
-			AGAIN:;
-			now = 0;
-			while(!chara[now].alive)now++;
-			while(true){
-				menu pmenu;
-				pmenu.pre = [&]{
-					printfightUI(alsum,ensum,chara,frisk,fightname);
-					printf("Choose a character to act:");
-				};
-				for(int i = 0;i < alsum;i++){
-					string name = chara[i].name;
-					if(!chara[i].alive)name += "   Defeated";
-					else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
-					pmenu.add(name,truefunc,"",nullptr);
-				}
-				pmenu.footer = "\n\nPress [c] to end you turn in advance";
-				drawmenu(pmenu,now,"     ←");
-				NOFRE:intge = GetDirection();
-				if(intge == 2 && now != 0){
-					limrec = now;
-					while(!chara[--now].alive)if(!now){
-						now = limrec;goto NOFRE;
-					}
-				}
-				else if(intge == 4 && now != alsum - 1){
-					limrec = now;
-					while(!chara[++now].alive)if(now == alsum - 1){
-						now = limrec;goto NOFRE;
-					}
-				}
-				else if(intge == 6){
-					if(chara[now].stun){
-						linepreep("\nThis character has been stunned.",1500);
-						continue;
-					}
-					if(chara[now].acted){
-						linepreep("\nThis character has taken action this round.",1500);
-						continue;
-					}
-					lim = now;
-					break;
-				}
-				else if(!intge)goto ENDTURNCHARA;
-				else goto NOFRE;
-			}
-			if(chara[lim].sk.open || chara[lim].sp < chara[lim].sk.needsp || chara[lim].inskill || chara[lim].silent){
-				now = 0;chos = 0;limrec = 0;
-				while(true){
-					menu pmenu;
-					pmenu.pre = [&]{
-						printfightUI(alsum,ensum,chara,frisk,fightname);
-						cout << chara[lim].name;
-						if(chara[lim].silent){
-							printf("   Silenced   %d");
-						}
-						if(chara[lim].inskill){
-							printf("   Skill Continuing   %d");
-						}
-						if(chara[lim].sp >= chara[lim].sk.needsp && !chara[lim].inskill && !chara[lim].silent){
-							printf("'s skill \"");
-							cout << chara[lim].sk.name;
-							printf("\" is ready:");
-						}
-					};
-					int selected = -1;
-					if((chara[lim].wea.usebullets && chara[lim].bullets >= chara[lim].combo && !chara[lim].insupply) || !chara[lim].wea.usebullets){
-						if(now == 0)selected = (int)pmenu.opts.size();
-						pmenu.add("Normal Attack",truefunc,"",nullptr);
-					}
-					else limrec = now = 1;
-					if(chara[lim].wea.usebullets){
-						if(now == 1)selected = (int)pmenu.opts.size();
-						pmenu.add(chara[lim].insupply ? "End Supply Mode" : "Enter Supply Mode",truefunc,"",nullptr);
-						chos = 1;
-					}
-					if(chara[lim].sp >= chara[lim].sk.needsp && !chara[lim].inskill && !chara[lim].silent && !chara[lim].insupply){
-						if(now == 2)selected = (int)pmenu.opts.size();
-						pmenu.add("Use the skill",truefunc,"",nullptr);
-						chos = 2;
-					}
-					pmenu.footer = "\n\nPress [c] to return";
-					drawmenu(pmenu,selected,"     ←");
-					NOFRE2:intge = GetDirection();
-					if(intge == 2 && now > limrec){
-						now--;
-						if(!chara[lim].wea.usebullets)now--;
-					}
-					else if(intge == 4 && now < chos){
-						now++;
-						if(!chara[lim].wea.usebullets)now++;
-					}
-					else if(intge == 6){
-						limrec = now;
-						break;
-					}
-					else if(!intge)goto AGAIN;
-					else goto NOFRE2;
-				}
-			}
-			else limrec = 2;
-			if(limrec == 2){
-				chara[lim].acted = true;
-				chara[lim].sp = 0;chara[lim].inskill = chara[lim].sk.last;
-				skill_start(chara[lim],frisk);
-			}
-			else if(limrec == 1){
-				if(chara[lim].insupply){
-					chara[lim].insupply = false;
-					chara[lim].weaken -= 50;
-					chara[lim].upres_c += 20;
-					chara[lim].updef_rate += 50;
-				}
-				else{
-					chara[lim].insupply = true;
-					chara[lim].acted = true;
-					chara[lim].weaken += 50;
-					chara[lim].upres_c -= 20;
-					chara[lim].updef_rate -= 50;
-				}
-			}	
-			else{
-				memset(att,0,sizeof(att));
-				for(int i = 1;i <= chara[lim].targ;i++){
-					now = 0,chos = 0;
-					while(!frisk[now].alive)now++;
-					while(true){
-						menu pmenu;
-						pmenu.pre = [&]{
-							printfightUI(alsum,ensum,chara,frisk,fightname);
-							printf("Choose an enemy to attack:");
-						};
-						for(int j = 0;j < ensum;j++){
-							string name = frisk[j].name;
-							if(!frisk[j].alive)name += "   Defeated";
-							pmenu.add(name,truefunc,"",nullptr);
-						}
-						pmenu.footer = "\n\nPress [c] to return";
-						drawmenu(pmenu,now,"     ←");
-						NOFRE3:intge = GetDirection();
-						if(intge == 2 && now){
-							limrec = now;
-							while(!frisk[--now].alive)if(!now){
-								now = limrec;goto NOFRE3;
-							}
-						}
-						else if(intge == 4 && now != ensum - 1){
-							limrec = now;
-							while(!frisk[++now].alive)if(now == ensum - 1){
-								now = limrec;goto NOFRE3;
-							}
-						}
-						else if(intge == 6){
-							if(att[now]){
-								linepreep("\nThis enemy has been attacked by the same character previously.",1500);
-								continue;
-							}
-							chara[lim].acted = true;
-							chos = now;att[now] = true;
-							break;
-						}
-						else if(!intge)goto AGAIN;
-						else goto NOFRE3;
-					}
-					truedam = cal_dam(chara[lim],frisk[chos]); 
-					if(chara[lim].wea.usebullets)chara[lim].bullets -= chara[lim].combo;
-					frisk[chos].hp -= truedam;
-					frisk[chos].hp = max(0,frisk[chos].hp);
-					printfightUI(alsum,ensum,chara,frisk,fightname);
-					cout << chara[lim].name;
-					if(chara[lim].mode == 1)printf(" has done %d physical damage to ",truedam);
-					if(chara[lim].mode == 2)printf(" has done %d arts damage to ",truedam);
-					cout << frisk[chos].name;
-					linepreep("!",1500);
-					if(frisk[chos].hp == 0){
-						cout << frisk[chos].name;
-						frisk[chos].alive = false;
-						linepreep(" has been defeated!",2000);
-						if(!--enleft)goto ENDBATTLE;
-					}
-					if(chara[lim].wea.usebullets && chara[lim].bullets < chara[lim].combo)break;
-				}
-			}
+		menu pmenu;
+		pmenu.pre = [&]{
+			printfightUI(alsum,ensum,chara,frisk,fightname);
+			printf("Choose a character to act:");
+		};
+		pmenu.footer = "Press [c] to end you turn in advance";
+		for(int i = 0;i < alsum;i++){
+			string name = chara[i].name;bool disabled = false;
+			if(!chara[i].alive)name += "   Defeated",disabled = true;
+			else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
+			pmenu.add(name,[&]{opt_menu(i);},{make_pair([&]{return !chara[i].stun;},"This character has been stunned."),
+			make_pair([&]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
 		}
-		ENDTURNCHARA:;
+		showmenu(pmenu,endgame);
+		if(endgame())break;
 		for(int i = 0;i < ensum;i++){
 			if(frisk[i].stun || !frisk[i].alive)continue;
 			if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
@@ -416,35 +326,24 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 				skill_start(frisk[i],chara);
 			}
 			else{
-				memset(att,0,sizeof(att));limrec = 0;
-				for(int j = 1;j <= frisk[i].targ;j++){
-					lim = rand() % (alleft - limrec),chos = 0;
-					for(int k = 0;k < alsum;k++){
-						if(chos == lim && chara[k].alive && !att[k]){
-							chos = k;att[k] = true;break;
-						}
-						if(chara[k].alive && !att[k])chos++;
-					}
-					truedam = cal_dam(frisk[i],chara[chos]); 
-					chara[chos].hp -= truedam;
-					chara[chos].hp = max(0,chara[chos].hp);
+				vector<int> atkord;for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
+				random_shuffle(atkord.begin(),atkord.end());int siz = atkord.size();
+				for(int j = 0;j < min(frisk[i].targ,siz);j++){
+					char_bat &exct=frisk[i],&targ = chara[atkord[j]];
+					truedam = cal_dam(exct,targ);
+					targ.hp = max(0,targ.hp-truedam);
 					printfightUI(alsum,ensum,chara,frisk,fightname);
-					cout << frisk[i].name;
-					if(frisk[i].mode == 1)printf(" has done %d physical damage to ",truedam);
-					if(frisk[i].mode == 2)printf(" has done %d arts damage to ",truedam);
-					cout << chara[chos].name;
+					if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+					if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
 					linepreep("!",1500);
-					if(chara[chos].hp == 0){
-						cout << chara[chos].name;
-						chara[chos].alive = false;
-						linepreep(" has been defeated!",2000);
-						if(!--alleft)goto ENDBATTLE;
-						limrec--;
+					if(targ.hp == 0){
+						targ.alive = false;
+						linepreep(targ.name+" has been defeated!",2000);
 					}
-					if(alleft == ++limrec)break;
 				}
 			}
 		}
+		if(endgame())break;
 		printfightUI(alsum,ensum,chara,frisk,fightname);
 		exprinp("Going to the next round...",1500);
 		for(int i = 0;i < alsum;i++)if(chara[i].alive){

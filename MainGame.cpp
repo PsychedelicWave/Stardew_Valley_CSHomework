@@ -31,7 +31,7 @@ int main(){
 	}
 	clearScreen();
 	exprinp("The Legend ",3000);
-	stline("of " + player.name,1000);
+	linepreep("of " + player.name,1000);
 	printf("\nPress [c] to start\n");
 	int intge;
 	do{
@@ -56,50 +56,17 @@ int main(){
 }
 
 void mainmenu(){
-	funcvoid pre = []{
+	funcvoid pre = [&]{
 		printf("Welcome,%s!       Lv.%d     Exp:%d/%d",player.name.c_str(),player.lv,player.exp,lvneed[player.lv + 1]);
 	};
 	menu pmenu;
 	pmenu.pre = pre;
-	pmenu.add("Challenges",truefunc,"",fights);
-	pmenu.add("Shop",[]{return player.lv >= 5;},"You must get Level 5!",shop);
-	pmenu.add("Upgrade",truefunc,"",upgrade);
-	pmenu.add("Events",truefunc,"",activity);
-	pmenu.add("Others",truefunc,"",others);
+	pmenu.add("Challenges",fights);
+	pmenu.add("Shop",shop,{make_pair([]{return player.lv >= 5;},"You must get level 5!")});
+	pmenu.add("Upgrade",upgrade);
+	pmenu.add("Events",activity);
+	pmenu.add("Others",others);
+	pmenu.footer = "Press [c] to exit the game";
 	showmenu(pmenu);
-	/*int intge,now = 0;
-	while(true){
-		clearScreen();
-		
-		printf("Challenges");
-		if(now == 0)printf("     ��");
-		printf("\nShop");
-		if(now == 1)printf("     ��");
-		printf("\nUpgrade");
-		if(now == 2)printf("     ��");
-		printf("\nEvents");
-		if(now == 3)printf("     ��");
-		printf("\nOthers");
-		if(now == 4)printf("     ��");
-		printf("\n\nPress [c] to exit the game\n");
-		NOFRE:intge = GetDirection();
-		if(intge == 0){
-			stline("\nGoodbye," + player.name + ".",3000);
-			return ;
-		}
-		else if(intge == 2 && now != 0)now--;
-		else if(intge == 4 && now != 4)now++;
-		else if(intge == 6){
-			if(now == 0)fights();
-			else if(now == 1){
-				if(player.lv < 5)linepreep("\nYou must get Level 5!",3000);
-				else shop();
-			}
-			else if(now == 2)upgrade();
-			else if(now == 3)activity();
-			else if(now == 4)others();
-		}
-		else goto NOFRE;
-	} */
 }
 
