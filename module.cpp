@@ -21,10 +21,9 @@ void pl_cent(){
 		printf("\nPersonal Signature:");
 		cout << player.per_sig;
 		printf("\n\nLevel:%-14d",player.lv);
-		printf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
+		printf("Exp:%d",player.exp);
+		if(player.lv < 100)printf("/%d",lvneed[player.lv + 1]);
 		printf("\nGold:%-15d",player.gold);
-		printf("Coupons:%d",player.coupon);
-		printf("\nDiamonds:%-11d\n",player.diamond);
 	};
 	pmenu.add("Change your name",[]{
 		string shorttime,cinstr;
@@ -90,18 +89,9 @@ void activity(){
 	showmenu(pmenu);
 }
 
-void upgrade(){
-	menu pmenu;
-	pmenu.pre = []{printf("Level:%d    Exp:%d/%d\n",player.lv,player.exp,lvneed[player.lv + 1]);};
-	pmenu.add("Characters",upchar);
-	pmenu.add("Weapons",[]{linepreep("\nStill Developing......",3000);},
-		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
-	showmenu(pmenu);
-}
-
 void shop(){
 	menu pmenu;
-	pmenu.pre = []{printf("Gold:%d    Coupon:%d    Diamond:%d\n",player.gold,player.coupon,player.diamond);};
+	pmenu.pre = []{printf("Gold:%d\n",player.gold);};
 	funcvoid stilldeveloping = []{linepreep("\nStill Developing......",3000);};
 	pmenu.add("Characters",stilldeveloping);
 	pmenu.add("Weapons",weaponshop);
@@ -114,7 +104,7 @@ void fights(){
 	menu pmenu;
 	pmenu.pre = []{printf("Level:%d\n",player.lv);};
 	pmenu.add("Main Story",Shift);
-	pmenu.add("Coupons/Gold Getting",Skadi,
+	pmenu.add("Gold Getting",Skadi,
 		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
 	pmenu.add("Exp Getting",Sans,
 		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});

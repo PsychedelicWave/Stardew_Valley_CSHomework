@@ -38,11 +38,11 @@ void Shift(){
 void Skadi(){
 	menu pmenu;
 	pmenu.pre = [&]{
-		printf("Copons\\Gold Getting");
+		printf("Gold Getting");
 		pmenu.opts.clear();
 		for(int i = 0;i < cougoldg;i++){
-			pmenu.add("Coupons\\Gold Getting " + to_string(i + 1),[i]{
-				if(i == 0)Coupon1();
+			pmenu.add("Gold Getting " + to_string(i + 1),[i]{
+				if(i == 0)Gold1();
 				if(i == 1)linepreep("\nComing Soon......",3000);
 			});
 		}

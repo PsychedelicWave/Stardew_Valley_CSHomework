@@ -6,6 +6,7 @@
 #include<string>
 #include<cstring>
 #include<algorithm>
+#include<cassert>
 #include<vector>
 #include<functional>
 #include<windows.h>
@@ -88,21 +89,35 @@ void stprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 struct skill{
 	string name;
 	bool open;//mode 0不攻击,1物理,2法术,3混伤,4治疗,open true手动开启,false自动开启; 
-	int mode,needsp,lv,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
+	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
 	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
 	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
 	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
 };//needsp为-1表示被动  last为-1表示永久 
 
+void initSkill(skill &item,const string &name,int mode,bool open,int needsp,int last){
+	item = skill{name,open,mode,needsp,last};
+}
+
 struct weapon{
-	int atk,lv,def,res,star,sumhave,kind;//usebullets是使用子弹个数，为零则不是枪 
+	int atk,def,res,star,sumhave,kind;
+	int id = -1;
 	bool usebullets;
-	string name;//kind0是枪1是矛2是法杖3是剑4是盾 
+	string name;
 };
+
+weapon *weaponpin[110];
+void initWeapon(weapon &item,int id,const string &name,int kind,int star,int atk,int def,int res){
+	assert(id >= 0 && id < 110);
+	assert(!weaponpin[id] || weaponpin[id] == &item);
+	item = weapon{atk,def,res,star,0,kind,id,kind == 0,name};
+	weaponpin[id] = &item;
+}
 
 struct character{
 	string name;
-	int mode,hp,res,def,atk,lv,star,exp,elite,kind,firbullets,combo,targ;//atk_atatime为攻击目标数 
+	int mode,hp,res,def,atk,star,kind,firbullets,combo;
+	int id = -1;
 	bool have;
 	skill sk;
 	weapon wea;
@@ -118,11 +133,26 @@ struct char_bat{
 }Nullchar;
 
 struct shopthing{
-	character whatch;
-	weapon whatwea;
+	character *whatch;
+	weapon *whatwea;
 	bool tybuy; //true表示人物,false表示武器
-	int typay,sunning,matel;//typay1表示金币,2表示点券,3表示钻石 
+	int sunning,nlv;
+	int id = -1;
 };
+shopthing *shopweapin[110],*shopcharpin[110];
+void wea(shopthing &shp,weapon &item,int price,int level,int id){
+	assert(id >= 0 && id < 110);
+	assert((!shopweapin[id] || shopweapin[id] == &shp) && !shopcharpin[id]);
+	shp = shopthing{nullptr,&item,false,price,level,id};
+	shopweapin[id] = &shp;
+}
+
+void cha(shopthing &shp,character &item,int price,int level,int id){
+	assert(id >= 0 && id < 110);
+	assert((!shopcharpin[id] || shopcharpin[id] == &shp) && !shopweapin[id]);
+	shp = shopthing{&item,nullptr,true,price,level,id};
+	shopcharpin[id] = &shp;
+}
 
 funcvoid nullfunc = []{};
 funcbool truefunc = []{return true;};
@@ -181,12 +211,13 @@ void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc){
 			}
 		}
 		else if(intge == 6 && now < siz){
+			bool canex = true;
 			for(int i = 0;i < pmenu.opts[now].openrequire.size();i++){
 				if(!(pmenu.opts[now].openrequire[i].first())){
-					linepreep("\n"+pmenu.opts[now].openrequire[i].second,2000);goto NOFRE;
+					linepreep("\n"+pmenu.opts[now].openrequire[i].second,2000);canex = false;break;
 				}
 			}
-			if(pmenu.opts[now].func)pmenu.opts[now].func();
+			if(canex && pmenu.opts[now].func)pmenu.opts[now].func();
 		}
 		else goto NOFRE;
 	}
@@ -207,8 +238,7 @@ int lvneed[101] = {0,5,10,20,30,50,80,120,170,230,310,
 
 struct play{
 	string name,per_sig;
-	int lv,exp,gold,coupon,diamond;//defense防御,resistance法抗,coupon点券 
-	int low_expU,med_expU,high_expU;
+	int lv,exp,gold;
 }player;
 
 void printfightUI(int,int,char_bat[],char_bat[],string);
@@ -273,7 +303,7 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 		}	
 	};
 	funcvint opt_menu=[&](int i){
-		menu pmenu;string skilname = "Use the skill";bool supped = false;
+		menu pmenu;
 		if(!chara[i].sk.open && chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent && !chara[i].insupply){
 			skillmenu(i);return;
 		}
@@ -283,13 +313,15 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 			if(chara[i].silent)printf("   Silenced   %d",chara[i].silent);
 			if(chara[i].inskill)printf("   Skill Continuing   %d",chara[i].inskill);
 			if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent)printf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
+			pmenu.opts.clear();
+			string skilname = "Use the skill";
+			funcbool disabled = [&]{return chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent;};
+			if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent)skilname += "   Silenced";
+			pmenu.add("Normal Attack",[&]{atkmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
+			if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill)pmenu.add(skilname,[&]{skillmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")},disabled);
+			if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i);});
 		};
-		funcbool disabled = [&]{return chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent;};
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent)skilname += "   Silenced";
-		pmenu.add("Normal Attack",[&]{atkmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill)pmenu.add(skilname,[&]{skillmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")},disabled);
-		if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i),supped = true;});
-		showmenu(pmenu,[&]{return endgame() || chara[i].acted || supped;});
+		showmenu(pmenu,[&]{return endgame() || chara[i].acted;});
 	};
 	while(true){
 		for(int i = 0;i < alsum;i++)chara[i].acted = false;
@@ -450,11 +482,11 @@ string code(string str){
 }
 
 char_bat charcpy(character char2){
-	char_bat char1;
+	char_bat char1{};
 	char1.atk = char2.atk;
 	char1.upatk_c = 0;
 	char1.upatk_rate = 0;
-	char1.targ = char2.targ;
+	char1.targ = 1;
 	char1.combo = char2.combo;
 	char1.bullets = char2.firbullets;
 	char1.def = char2.def;
@@ -477,14 +509,5 @@ char_bat charcpy(character char2){
 	if(char2.sk.needsp == -1)char1.inskill = char2.sk.last;
 	else char1.inskill = 0;
 	return char1;
-}
-
-int expcal(int lv,int star){
-	int base = 12 + 2 * star;
-	for(int i = 1;i < lv;i++){
-		base *= 11;
-		base /= 10;
-	}
-	return base;
 }
 

@@ -17,11 +17,11 @@ void _0_1(){
 			linepreep("5 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -53,11 +53,11 @@ void _0_2(){
 			linepreep("5 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -89,11 +89,11 @@ void _0_3(){
 			linepreep("5 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -125,11 +125,11 @@ void _0_4(){
 			linepreep("5 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -158,15 +158,15 @@ void _0_5(){
 		else{
 			player.exp += 25;
 			player.gold += 15;
-			printf("20 Exp,");
+			printf("25 Exp,");
 			linepreep("15 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -179,34 +179,30 @@ void _0_5(){
 	return ;
 }
 
-void Coupon1(){
+void Gold1(){
 	char_bat chosens[5] = {charcpy(lvxingzhe),Nullchar,Nullchar,Nullchar,Nullchar};
 	char_bat ene[5] = {Greed[0],Nullchar,Nullchar,Nullchar,Nullchar};
-	if(fight(1,1,chosens,ene,"Coupons\\Gold Getting 1")){
+	if(fight(1,1,chosens,ene,"Gold Getting 1")){
 		printf("You Win!\nYou earn ");
 		if(cougoldg <= 1){
 			player.exp += 10;
 			player.gold += 100;
-			player.coupon += 20; 
 			printf("10 Exp,");
-			printf("100 gold,");
-			linepreep("20 coupons.",2500);
+			linepreep("100 gold.",2500);
 			cougoldg++;
 		}
 		else{
 			player.exp += 5;
 			player.gold += 100;
-			player.coupon += 20; 
 			printf("5 Exp,");
-			printf("100 gold,");
-			linepreep("20 coupons.",2500);
+			linepreep("100 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
@@ -224,13 +220,11 @@ void Exp1(){
 	char_bat ene[5] = {Violent[0],Nullchar,Nullchar,Nullchar,Nullchar};
 	if(fight(1,1,chosens,ene,"Exp Getting 1")){
 		printf("You Win!\nYou earn ");
-		if(cougoldg <= 1){
+		if(expg <= 1){
 			player.exp += 100;
 			player.gold += 10;
-			player.diamond++;
 			printf("100 Exp,");
-			printf("10 gold,");
-			linepreep("1 diamond.",2500);
+			linepreep("10 gold.",2500);
 			expg++;
 		}
 		else{
@@ -240,11 +234,11 @@ void Exp1(){
 			linepreep("5 gold.",2500);
 		}
 		int forlv = player.lv;
-		while(player.lv <= 100 && player.exp >= lvneed[player.lv + 1]){
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ¡ú  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ï¿½ï¿½  %d\n",forlv,player.lv);
 	}
 	else{
 		linepreep("You Lose......",3000);
