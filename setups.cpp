@@ -182,7 +182,7 @@ struct menu{
 	}
 };
 
-void drawmenu(const menu &pmenu,int now,const char *marker = "     ¡û"){
+void drawmenu(const menu &pmenu,int now,const char *marker = "     \u2190"){
 	int siz = (int)pmenu.opts.size();
 	for(int i = 0;i < siz;i++){
 		printf("\n%s",pmenu.opts[i].name.c_str());
@@ -514,7 +514,7 @@ struct Fight{
 			player.exp -= lvneed[player.lv + 1];
 			player.lv++;
 		}
-		if(forlv != player.lv)printf("Your Lv increases!    %d  ??  %d\n",forlv,player.lv);
+		if(forlv != player.lv)printf("Your Lv increases!    %d  \u2192  %d\n",forlv,player.lv);
 	}
 	public:
 	void fight(int x,int y,char_bat al[],char_bat en[],string fightn,settle z){

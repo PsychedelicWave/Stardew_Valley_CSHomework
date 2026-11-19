@@ -5,7 +5,7 @@ void char_ac(character who){
 	cout << who.name;
 	printf("   ");
 	for(int i = 1;i <= who.star;i++){
-		printf("��");
+		printf("\u2605");
 	}
 	Sleep(1000);
 	printf("\n\nPress [c] to return\n");
@@ -28,7 +28,7 @@ void wea_ac(weapon whatwea,string ownerj){
 	cout << whatwea.name;
 	printf("   ");
 	for(int i = 1;i <= whatwea.star;i++){
-		printf("��");
+		printf("\u2605");
 	}
 	Sleep(1000);
 	if(ownerj != ""){
