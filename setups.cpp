@@ -14,7 +14,6 @@
 using namespace std;
 typedef function<void()> funcvoid;
 typedef function<bool()> funcbool;
-typedef function<void(int)> funcvint;
 void hideCursor(bool hide);
 
 int GetDirection(){
@@ -241,27 +240,34 @@ struct play{
 	int lv,exp,gold;
 }player;
 
-void printfightUI(int,int,char_bat[],char_bat[],string);
 double cal_atk(char_bat subj){return max(0.0,1.0 * (subj.atk + subj.wea.atk) * max(0,100 + subj.upatk_rate) / 100 + subj.upatk_c);}
 double cal_def(char_bat subj){return max(0.0,1.0 * (subj.def + subj.wea.def) * max(0,100 + subj.updef_rate) / 100 + subj.updef_c);}
 int cal_res(char_bat subj){return between(0,subj.res + subj.wea.res + subj.upres_c,100);}
-int cal_dam(char_bat,char_bat);
 void skill_start(char_bat,char_bat[]);
 void skill_done(char_bat);
 vector<int>charatar[5],frisktar[5];
 
-bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightname){
-	int truedam,alleft = alsum,enleft = ensum;
-	funcbool endgame=[&]{return !alleft || !enleft;};
-	funcvint skillmenu=[&](int i){
+struct settle{
+	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
+	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc){goldex =x,exp=y,goldextra=z,expextra=w,extraif=eif,extrado=edo;}
+};
+
+struct Fight{
+	private:
+	int alsum,ensum;int alleft,enleft;
+	char_bat chara[5],frisk[5];string fightname;settle done{0,0,0,0};
+	bool endgame(){return !alleft || !enleft;};
+
+	void skillmenu(int i){
 		chara[i].acted = true;
 		chara[i].sp = 0;chara[i].inskill = chara[i].sk.last;
 		skill_start(chara[i],frisk);
-	};
-	funcvint atkmenu=[&](int i){
+	}
+
+	void atkmenu(int i){
 		menu pmenu;int atked = 0;bool att[5];memset(att,0,sizeof(att));
 		pmenu.pre = [&]{
-			printfightUI(alsum,ensum,chara,frisk,fightname);
+			printfightUI();
 			printf("Choose an enemy to attack:");
 		};
 		for(int j = 0;j < ensum;j++){
@@ -269,12 +275,12 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 			string name = targ.name;funcbool disabled = [&]{return !targ.alive;};
 			if(!targ.alive)name += "   Defeated";
 			pmenu.add(name,[&,j]{
-				truedam = cal_dam(exct,targ); 
+				int truedam = cal_dam(exct,targ); 
 				if(exct.wea.usebullets)exct.bullets -= exct.combo;
 				targ.hp = max(0,targ.hp-truedam);
 				atked++;
 				clearScreen();
-				printfightUI(alsum,ensum,chara,frisk,fightname);
+				printfightUI();
 				if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
 				if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
 				linepreep("!",1500);
@@ -287,8 +293,9 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 			make_pair([&,j]{return !exct.wea.usebullets || exct.bullets >= exct.combo;},"Not enough bullets!")},disabled);
 		}
 		showmenu(pmenu,[&]{return endgame() || atked >= chara[i].targ;});
-	};
-	funcvint changesupply=[&](int i){
+	}
+
+	void changesupply(int i){
 		if(chara[i].insupply){
 			chara[i].insupply = false;
 			chara[i].weaken -= 50;
@@ -301,14 +308,15 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 			chara[i].upres_c -= 20;
 			chara[i].updef_rate -= 50;
 		}	
-	};
-	funcvint opt_menu=[&](int i){
+	}
+
+	void opt_menu(int i){
 		menu pmenu;
 		if(!chara[i].sk.open && chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent && !chara[i].insupply){
 			skillmenu(i);return;
 		}
 		pmenu.pre = [&]{
-			printfightUI(alsum,ensum,chara,frisk,fightname);
+			printfightUI();
 			printf("%s",chara[i].name.c_str());
 			if(chara[i].silent)printf("   Silenced   %d",chara[i].silent);
 			if(chara[i].inskill)printf("   Skill Continuing   %d",chara[i].inskill);
@@ -322,159 +330,199 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 			if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i);});
 		};
 		showmenu(pmenu,[&]{return endgame() || chara[i].acted;});
-	};
-	while(true){
-		for(int i = 0;i < alsum;i++)chara[i].acted = false;
-		menu pmenu;
-		pmenu.pre = [&]{
-			printfightUI(alsum,ensum,chara,frisk,fightname);
-			printf("Choose a character to act:");
-			pmenu.opts.clear();
-			for(int i = 0;i < alsum;i++){
-				string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
-				if(!chara[i].alive)name += "   Defeated";
-				else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
-				pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
-				make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
+	}
+
+	bool fightmain(){
+		while(true){
+			for(int i = 0;i < alsum;i++)chara[i].acted = false;
+			menu pmenu;
+			pmenu.pre = [&]{
+				printfightUI();
+				printf("Choose a character to act:");
+				pmenu.opts.clear();
+				for(int i = 0;i < alsum;i++){
+					string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
+					if(!chara[i].alive)name += "   Defeated";
+					else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
+					pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
+					make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
+				}
+			};
+			pmenu.footer = "Press [c] to end you turn in advance";
+			showmenu(pmenu,[&]{for(int i = 0;i < alsum;i++)if(!chara[i].acted && chara[i].alive && !chara[i].stun)return endgame();return true;});
+			if(endgame())break;
+			bool autoskip = true;
+			for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
+			if(autoskip){
+				clearScreen();
+				printfightUI();
+				linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
 			}
-		};
-		pmenu.footer = "Press [c] to end you turn in advance";
-		showmenu(pmenu,[&]{for(int i = 0;i < alsum;i++)if(!chara[i].acted && chara[i].alive && !chara[i].stun)return endgame();return true;});
-		if(endgame())break;
-		bool autoskip = true;
-		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
-		if(autoskip){
-			clearScreen();
-			printfightUI(alsum,ensum,chara,frisk,fightname);
-			linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
-		}
-		for(int i = 0;i < ensum;i++){
-			if(frisk[i].stun || !frisk[i].alive)continue;
-			if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
-				frisk[i].sp = 0;frisk[i].inskill = frisk[i].sk.last;
-				skill_start(frisk[i],chara);
-			}
-			else{
-				vector<int> atkord;for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
-				random_shuffle(atkord.begin(),atkord.end());int siz = atkord.size();
-				for(int j = 0;j < min(frisk[i].targ,siz);j++){
-					char_bat &exct=frisk[i],&targ = chara[atkord[j]];
-					truedam = cal_dam(exct,targ);
-					targ.hp = max(0,targ.hp-truedam);
-					clearScreen();
-					printfightUI(alsum,ensum,chara,frisk,fightname);
-					if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-					if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-					linepreep("!",1500);
-					if(targ.hp == 0){
-						targ.alive = false;--alleft;
-						linepreep(targ.name+" has been defeated!",2000);
+			for(int i = 0;i < ensum;i++){
+				if(frisk[i].stun || !frisk[i].alive)continue;
+				if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
+					frisk[i].sp = 0;frisk[i].inskill = frisk[i].sk.last;
+					skill_start(frisk[i],chara);
+				}
+				else{
+					vector<int> atkord;for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
+					random_shuffle(atkord.begin(),atkord.end());int siz = atkord.size();
+					for(int j = 0;j < min(frisk[i].targ,siz);j++){
+						char_bat &exct=frisk[i],&targ = chara[atkord[j]];
+						int truedam = cal_dam(exct,targ);
+						targ.hp = max(0,targ.hp-truedam);
+						clearScreen();
+						printfightUI();
+						if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+						if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+						linepreep("!",1500);
+						if(targ.hp == 0){
+							targ.alive = false;--alleft;
+							linepreep(targ.name+" has been defeated!",2000);
+						}
 					}
 				}
 			}
+			if(endgame())break;
+			clearScreen();
+			printfightUI();
+			exprinp("Going to the next round...",1500);
+			for(int i = 0;i < alsum;i++)if(chara[i].alive){
+				if(chara[i].sp < chara[i].sk.needsp && !chara[i].inskill)chara[i].sp++;
+				if(chara[i].inskill){
+					if(chara[i].sk.last != -1)if(!--chara[i].inskill)skill_done(chara[i]);
+				}
+				if(chara[i].stun)chara[i].stun--;
+				if(chara[i].silent)chara[i].silent--;
+				if(chara[i].insupply)chara[i].bullets += 3;
+			}
+			for(int i = 0;i < ensum;i++)if(frisk[i].alive){
+				if(frisk[i].sp < frisk[i].sk.needsp && !frisk[i].inskill)frisk[i].sp++;
+				if(frisk[i].inskill){
+					if(frisk[i].sk.last != -1)if(!--frisk[i].inskill)skill_done(frisk[i]);
+				}
+				if(frisk[i].stun)frisk[i].stun--;
+				if(frisk[i].silent)frisk[i].silent--;
+			}
 		}
-		if(endgame())break;
 		clearScreen();
-		printfightUI(alsum,ensum,chara,frisk,fightname);
-		exprinp("Going to the next round...",1500);
-		for(int i = 0;i < alsum;i++)if(chara[i].alive){
-			if(chara[i].sp < chara[i].sk.needsp && !chara[i].inskill)chara[i].sp++;
-			if(chara[i].inskill){
-				if(chara[i].sk.last != -1)if(!--chara[i].inskill)skill_done(chara[i]);
-			}
-			if(chara[i].stun)chara[i].stun--;
-			if(chara[i].silent)chara[i].silent--;
-			if(chara[i].insupply)chara[i].bullets += 3;
-		}
-		for(int i = 0;i < ensum;i++)if(frisk[i].alive){
-			if(frisk[i].sp < frisk[i].sk.needsp && !frisk[i].inskill)frisk[i].sp++;
-			if(frisk[i].inskill){
-				if(frisk[i].sk.last != -1)if(!--frisk[i].inskill)skill_done(frisk[i]);
-			}
-			if(frisk[i].stun)frisk[i].stun--;
-			if(frisk[i].silent)frisk[i].silent--;
-		}
+		printfightUI();
+		if(!enleft)return true;
+		else return false;
 	}
-	clearScreen();
-	printfightUI(alsum,ensum,chara,frisk,fightname);
-	if(!enleft)return true;
-	else return false;
-}
 
-void printfightUI(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightname){
-	int spcnt;
-	cout << fightname;
-	printf("\nAllies:");
-	for(int i = 0;i < alsum;i++){
-		printf("\n");
-		cout << left << setw(15) << chara[i].name;
-		if(!chara[i].alive){
-			printf("Defeated\n");
-			continue;
-		}
-		spcnt = (!chara[i].hp) ? 1 : W_cos(chara[i].hp);
-		printf("HP:%d/%-6d",chara[i].hp,chara[i].maxhp);
-		for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
-		printf("ATK:%-6d",(int)(cal_atk(chara[i])));
-		printf("DEF:%-6d",(int)(cal_def(chara[i])));
-		printf("RES:%-6d",cal_res(chara[i]));
-		if(chara[i].sk.needsp != -1){
-			spcnt = (!chara[i].sp) ? 1 : W_cos(chara[i].sp);
-			printf("SP:%d/%-4d",chara[i].sp,chara[i].sk.needsp);
+	void printfightUI(){
+		int spcnt;
+		cout << fightname;
+		printf("\nAllies:");
+		for(int i = 0;i < alsum;i++){
+			printf("\n");
+			cout << left << setw(15) << chara[i].name;
+			if(!chara[i].alive){
+				printf("Defeated\n");
+				continue;
+			}
+			spcnt = (!chara[i].hp) ? 1 : W_cos(chara[i].hp);
+			printf("HP:%d/%-6d",chara[i].hp,chara[i].maxhp);
 			for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
+			printf("ATK:%-6d",(int)(cal_atk(chara[i])));
+			printf("DEF:%-6d",(int)(cal_def(chara[i])));
+			printf("RES:%-6d",cal_res(chara[i]));
+			if(chara[i].sk.needsp != -1){
+				spcnt = (!chara[i].sp) ? 1 : W_cos(chara[i].sp);
+				printf("SP:%d/%-4d",chara[i].sp,chara[i].sk.needsp);
+				for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
+			}
+			if(chara[i].wea.usebullets)printf("Bullets:%d",chara[i].bullets);
+			printf("\n");
+			if(chara[i].combo > 1)printf("combo %-4d",chara[i].combo);
+			if(chara[i].stun)printf("Stunned %d   ",chara[i].stun);
+			if(chara[i].silent)printf("Silenced %d  ",chara[i].silent);
+			if(chara[i].inskill)printf("Skill Continuing %d   ",chara[i].inskill);
+			if(chara[i].weaken > 0)printf("Weak %d",chara[i].weaken);
+			if(chara[i].weaken < 0)printf("Protection %d",-chara[i].weaken);
+			if(chara[i].weaken){
+				cout << "%";printf("   ");
+			}
+			if(chara[i].insupply)printf("Supplying   ");
+			if(chara[i].acted)printf("Acted");
 		}
-		if(chara[i].wea.usebullets)printf("Bullets:%d",chara[i].bullets);
-		printf("\n");
-		if(chara[i].combo > 1)printf("combo %-4d",chara[i].combo);
-		if(chara[i].stun)printf("Stunned %d   ",chara[i].stun);
-		if(chara[i].silent)printf("Silenced %d  ",chara[i].silent);
-		if(chara[i].inskill)printf("Skill Continuing %d   ",chara[i].inskill);
-		if(chara[i].weaken > 0)printf("Weak %d",chara[i].weaken);
-		if(chara[i].weaken < 0)printf("Protection %d",-chara[i].weaken);
-		if(chara[i].weaken){
-			cout << "%";printf("   ");
+		printf("\n\nEnemies:");
+		for(int i = 0;i < ensum;i++){
+			printf("\n");
+			cout << left << setw(15) << frisk[i].name;
+			if(!frisk[i].alive){
+				printf("Defeated\n");
+				continue;
+			}
+			spcnt = (!frisk[i].hp) ? 1 : W_cos(frisk[i].hp);
+			printf("HP:%d/%-6d",frisk[i].hp,frisk[i].maxhp);
+			for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
+			printf("ATK:%-6d",(int)(cal_atk(frisk[i])));
+			printf("DEF:%-6d",(int)(cal_def(frisk[i])));
+			printf("RES:%-6d",cal_res(frisk[i]));
+			if(frisk[i].sk.needsp != -1){
+				spcnt = (!frisk[i].sp) ? 1 : W_cos(frisk[i].sp);
+				printf("SP:%d/%d",frisk[i].sp,frisk[i].sk.needsp);
+			}
+			printf("\n");
+			if(frisk[i].combo > 1)printf("combo %-4d",frisk[i].combo);
+			if(frisk[i].stun)printf("Stunned %d   ",frisk[i].stun);
+			if(frisk[i].silent)printf("Silenced %d  ",frisk[i].silent);
+			if(frisk[i].inskill)printf("Skill Continuing %d   ",frisk[i].inskill);
+			if(frisk[i].weaken > 0)printf("Weak %d",frisk[i].weaken);
+			if(frisk[i].weaken < 0)printf("Protection %d",-frisk[i].weaken);
+			if(frisk[i].weaken){
+				cout << "%";printf("   ");
+			}
 		}
-		if(chara[i].insupply)printf("Supplying   ");
-		if(chara[i].acted)printf("Acted");
+		printf("\n\n");
 	}
-	printf("\n\nEnemies:");
-	for(int i = 0;i < ensum;i++){
-		printf("\n");
-		cout << left << setw(15) << frisk[i].name;
-		if(!frisk[i].alive){
-			printf("Defeated\n");
-			continue;
-		}
-		spcnt = (!frisk[i].hp) ? 1 : W_cos(frisk[i].hp);
-		printf("HP:%d/%-6d",frisk[i].hp,frisk[i].maxhp);
-		for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
-		printf("ATK:%-6d",(int)(cal_atk(frisk[i])));
-		printf("DEF:%-6d",(int)(cal_def(frisk[i])));
-		printf("RES:%-6d",cal_res(frisk[i]));
-		if(frisk[i].sk.needsp != -1){
-			spcnt = (!frisk[i].sp) ? 1 : W_cos(frisk[i].sp);
-			printf("SP:%d/%d",frisk[i].sp,frisk[i].sk.needsp);
-		}
-		printf("\n");
-		if(frisk[i].combo > 1)printf("combo %-4d",frisk[i].combo);
-		if(frisk[i].stun)printf("Stunned %d   ",frisk[i].stun);
-		if(frisk[i].silent)printf("Silenced %d  ",frisk[i].silent);
-		if(frisk[i].inskill)printf("Skill Continuing %d   ",frisk[i].inskill);
-		if(frisk[i].weaken > 0)printf("Weak %d",frisk[i].weaken);
-		if(frisk[i].weaken < 0)printf("Protection %d",-frisk[i].weaken);
-		if(frisk[i].weaken){
-			cout << "%";printf("   ");
-		}
-	}
-	printf("\n\n");
-}
 
-int cal_dam(char_bat subj,char_bat obj){
-	double subatk = cal_atk(subj);
-	if(subj.mode == 1)return max(1,(int)(max(subatk / 20,subatk - cal_def(obj)) * max(0,100 + obj.weaken) / 100)) * subj.combo;
-	else if(subj.mode == 2)return max(1,(int)(max(subatk / 20,subatk * (100 - cal_res(obj)) / 100) * max(0,100 + obj.weaken) / 100)) * subj.combo;
-	else return subatk;//mode = 4
-}
+	int cal_dam(char_bat subj,char_bat obj){
+		double subatk = cal_atk(subj);
+		if(subj.mode == 1)return max(1,(int)(max(subatk / 20,subatk - cal_def(obj)) * max(0,100 + obj.weaken) / 100)) * subj.combo;
+		else if(subj.mode == 2)return max(1,(int)(max(subatk / 20,subatk * (100 - cal_res(obj)) / 100) * max(0,100 + obj.weaken) / 100)) * subj.combo;
+		else return subatk;//mode = 4
+	}
+
+	void settlement(){
+		printf("You Win!\nYou earn ");
+		if(done.extraif()){
+			player.exp += done.expextra;
+			player.gold += done.goldextra;
+			printf("%d Exp,",done.expextra);
+			linepreep(to_string(done.goldextra)+" gold.",2500);
+			done.extrado();
+		}
+		else{
+			player.exp += done.exp;
+			player.gold += done.goldex;
+			printf("%d Exp,",done.exp);
+			linepreep(to_string(done.goldex)+" gold.",2500);
+		}
+		int forlv = player.lv;
+		while(player.lv < 100 && player.exp >= lvneed[player.lv + 1]){
+			player.exp -= lvneed[player.lv + 1];
+			player.lv++;
+		}
+		if(forlv != player.lv)printf("Your Lv increases!    %d  ??  %d\n",forlv,player.lv);
+	}
+	public:
+	void fight(int x,int y,char_bat al[],char_bat en[],string fightn,settle z){
+		alsum = alleft = x,ensum = enleft = y,fightname = fightn,done = z;
+		for(int i = 0;i < x;i++)chara[i]=al[i];
+		for(int i = 0;i < y;i++)frisk[i]=en[i];
+		if(fightmain())settlement();
+		else linepreep("You Lose......",3000);
+		printf("\nPress [c] to return.\n");
+		int rrr = 1;
+		while(rrr){
+			rrr = GetDirection();
+		}
+	}
+};
+
 skill sk;
 void skill_start(char_bat subj,char_bat obj[]){
 	
