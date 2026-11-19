@@ -26,12 +26,12 @@ const int catalogCapacity = 110;
 
 struct skill{
 	std::string name;
-	bool open;//mode 0不攻击,1物理,2法术,3混伤,4治疗,open true手动开启,false自动开启;
+	bool open; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing). open selects manual (true) or automatic (false) activation.
 	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
 	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
 	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
 	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
-};//needsp为-1表示被动  last为-1表示永久
+}; // needsp = -1 means passive. last = -1 means permanent.
 
 struct weapon{
 	int atk,def,res,star,sumhave,kind;
@@ -52,7 +52,7 @@ struct character{
 struct char_bat{
 	std::string name;
 	int bullets,mode,hp,maxhp,sp,res,upres_c,def,updef_c,updef_rate;
-	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill;//combo连击 insupply装弹
+	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
 	bool insupply,alive,acted;
 	skill sk;
 	weapon wea;

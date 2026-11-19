@@ -23,10 +23,10 @@ int GetDirection(){
         int ch = _getch();
         if(ch == 0 || ch == 224){
             switch(_getch()){
-                case 72: ret = 2; break; // 上
-                case 75: ret = 1; break; // 左
-                case 77: ret = 3; break; // 右
-                case 80: ret = 4; break; // 下
+                case 72: ret = 2; break; // Up arrow
+                case 75: ret = 1; break; // Left arrow
+                case 77: ret = 3; break; // Right arrow
+                case 80: ret = 4; break; // Down arrow
             }
         }
 		else if(ch == 'c' || ch == 'C')ret = 0;
@@ -43,7 +43,7 @@ void gotoxy(int x, int y) {
     SetConsoleCursorPosition(hOut, p);
 }
 
-void hideCursor(bool hide) {                    // 隐藏光标，避免闪
+void hideCursor(bool hide) {                    // Hide the cursor to prevent flicker
     CONSOLE_CURSOR_INFO ci{};
     GetConsoleCursorInfo(hOut, &ci);
     ci.bVisible = !hide;
@@ -56,8 +56,8 @@ void clearScreen() {
     if (!GetConsoleScreenBufferInfo(hOut, &csbi)) return;
     DWORD cells = csbi.dwSize.X * csbi.dwSize.Y, written;
     COORD home = { 0, 0 };
-    FillConsoleOutputCharacterA(hOut, ' ', cells, home, &written);          // 填空格
-    FillConsoleOutputAttribute(hOut, csbi.wAttributes, cells, home, &written); // 复位颜色
+    FillConsoleOutputCharacterA(hOut, ' ', cells, home, &written);          // Fill with spaces
+    FillConsoleOutputAttribute(hOut, csbi.wAttributes, cells, home, &written); // Restore console colors
     gotoxy(0, 0);
 }
 
