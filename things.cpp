@@ -20,34 +20,40 @@ void Challenges_Starting(){
 	ChapName[10] = "Hidden End";
 }
 
-weapon Gun,New,Sniper,Tech,Exusiai,Wood,Metal,Steel,Fire,Justice,Old,Good,Wizard,Storm,Destroy;
-weapon Sword,Sharp,King,Hero,Hope,Worn,Plocie,Military,Armor,Future;
+enum WeaponId{
+	GunId = 0,NewId = 1,SniperId = 2,TechId = 3,ExusiaiId = 4,
+	WoodId = 5,MetalId = 6,SteelId = 7,FireId = 8,JusticeId = 9,
+	OldId = 10,GoodId = 11,WizardId = 12,StormId = 13,DestroyId = 14,
+	SwordId = 15,SharpId = 16,KingId = 17,HeroId = 18,HopeId = 19,
+	WornId = 20,PlocieId = 21,MilitaryId = 22,ArmorId = 23,FutureId = 24,
+};
+
 void Weapons_Starting(){
-	initWeapon(Gun,0,"Normal Pistol",0,1,120,0,0);
-	initWeapon(New,1,"New Type Pistol",0,2,200,0,0);
-	initWeapon(Sniper,2,"Sniper Rifle",0,4,420,0,0);
-	initWeapon(Tech,3,"Gun of Technology",0,5,615,0,0);
-	initWeapon(Exusiai,4,"Vector from Laterano",0,6,725,0,0);
-	initWeapon(Wood,5,"Wood Spear",1,1,115,0,0);
-	initWeapon(Metal,6,"Metal Spear",1,3,300,0,0);
-	initWeapon(Steel,7,"Steel Spear",1,4,1150,0,0);
-	initWeapon(Fire,8,"Spear of Fire",1,5,1750,0,0);
-	initWeapon(Justice,9,"Spear of Justice",1,6,3250,0,0);
-	initWeapon(Old,10,"Old Wand",2,1,55,0,0);
-	initWeapon(Good,11,"Nice Wand",2,2,185,0,0);
-	initWeapon(Wizard,12,"Wizard's Wand",2,3,325,0,14);
-	initWeapon(Storm,13,"Wand of Storm",2,5,1200,0,55);
-	initWeapon(Destroy,14,"Wand of Destroy",2,6,2600,0,110);
-	initWeapon(Sword,15,"Broken Sword",3,1,55,100,10);
-	initWeapon(Sharp,16,"Sharp Sword",3,2,185,155,21);
-	initWeapon(King,17,"King's Sword",3,3,325,275,32);
-	initWeapon(Hero,18,"Hero's Sword",3,5,1200,460,57);
-	initWeapon(Hope,19,"Sword of Hope",3,6,2600,650,110);
-	initWeapon(Worn,20,"Worn Shield",4,1,0,140,0);
-	initWeapon(Plocie,21,"Police Shield",4,2,55,350,14);
-	initWeapon(Military,22,"Military Shield",4,3,140,650,28);
-	initWeapon(Armor,23,"Armor",4,4,140,1200,33);
-	initWeapon(Future,24,"Future Armor",4,6,1200,1750,47);
+	initWeapon(GunId,"Normal Pistol",0,1,120,0,0);
+	initWeapon(NewId,"New Type Pistol",0,2,200,0,0);
+	initWeapon(SniperId,"Sniper Rifle",0,4,420,0,0);
+	initWeapon(TechId,"Gun of Technology",0,5,615,0,0);
+	initWeapon(ExusiaiId,"Vector from Laterano",0,6,725,0,0);
+	initWeapon(WoodId,"Wood Spear",1,1,115,0,0);
+	initWeapon(MetalId,"Metal Spear",1,3,300,0,0);
+	initWeapon(SteelId,"Steel Spear",1,4,1150,0,0);
+	initWeapon(FireId,"Spear of Fire",1,5,1750,0,0);
+	initWeapon(JusticeId,"Spear of Justice",1,6,3250,0,0);
+	initWeapon(OldId,"Old Wand",2,1,55,0,0);
+	initWeapon(GoodId,"Nice Wand",2,2,185,0,0);
+	initWeapon(WizardId,"Wizard's Wand",2,3,325,0,14);
+	initWeapon(StormId,"Wand of Storm",2,5,1200,0,55);
+	initWeapon(DestroyId,"Wand of Destroy",2,6,2600,0,110);
+	initWeapon(SwordId,"Broken Sword",3,1,55,100,10);
+	initWeapon(SharpId,"Sharp Sword",3,2,185,155,21);
+	initWeapon(KingId,"King's Sword",3,3,325,275,32);
+	initWeapon(HeroId,"Hero's Sword",3,5,1200,460,57);
+	initWeapon(HopeId,"Sword of Hope",3,6,2600,650,110);
+	initWeapon(WornId,"Worn Shield",4,1,0,140,0);
+	initWeapon(PlocieId,"Police Shield",4,2,55,350,14);
+	initWeapon(MilitaryId,"Military Shield",4,3,140,650,28);
+	initWeapon(ArmorId,"Armor",4,4,140,1200,33);
+	initWeapon(FutureId,"Future Armor",4,6,1200,1750,47);
 }
 
 skill Charge,Bursting,OverLoad,Salvation,Invul,Indes,Impreg,Black_F,ECore,SakuB;
@@ -158,88 +164,43 @@ void Skills_Starting(){
 	// Execute threshold: 19%. Target HP scaling: 26%.
 }
 
-character lvxingzhe,Danta,Raptor,Soviet,Zhong,Tarta,Cesium;
-character Kaltist,Mostima,Exia,Hikari,Tairitsu,Jiu,San,Pap,Charashift;character *pin[100010];
+enum CharacterId{TravellerId = 0,HitoriId = 1,CesiumId = 2};
+// character Raptor,Soviet,Zhong,Tarta;
+// character Kaltist,Mostima,Exia,Hikari,Tairitsu,Jiu,San,Pap,Charashift;
+
 void Characters_Starting(){
 	player.lv = 1;
 	player.exp = 0;
 	player.gold = 30;
 	player.name = "";
 	player.per_sig = ""; 
-	
-	//������ ����atk855 def361 res9 hp4835
-	lvxingzhe.kind = 3;
-	lvxingzhe.atk = 855;
-	lvxingzhe.def = 361;
-	lvxingzhe.res = 9;
-	lvxingzhe.hp = 4835;
-	lvxingzhe.combo = 1;
-	lvxingzhe.mode = 1;
-	lvxingzhe.name = "Traveller";
-	lvxingzhe.have = true;
-	lvxingzhe.sk = F_S; 
-	lvxingzhe.star = 5;
-	lvxingzhe.wea = Sword;
-	lvxingzhe.id = 0;
-	pin[lvxingzhe.id] = &lvxingzhe;
-	
-	//����atk1243 def364 res35 hp4447
-	Danta.kind = 2;
-	Danta.atk = 1243;
-	Danta.def = 364;
-	Danta.res = 35;
-	Danta.hp = 4447;
-	Danta.combo = 1;
-	Danta.mode = 2;
-	Danta.name = "Hitori";
-	Danta.have = false;
-	Danta.sk = Black_F; 
-	Danta.star = 6;
-	Danta.wea = Old;
-	Danta.id = 1;
-	pin[Danta.id] = &Danta;
-	
-	//����atk1939 def299 res5 hp3645
-	Cesium.kind = 0;
-	Cesium.atk = 1939;
-	Cesium.def = 299;
-	Cesium.res = 5;
-	Cesium.hp = 3645;
-	Cesium.combo = 1;
-	Cesium.mode = 1;
-	Cesium.name = "CsOH";
-	Cesium.have = true;
-	Cesium.sk = Bursting; 
-	Cesium.star = 6;
-	Cesium.wea = Exusiai;
-	Cesium.firbullets = 3;
-	Cesium.id = 2;
-	pin[Cesium.id] = &Cesium;
+
+	initCharacter(TravellerId,"Traveller",3,5,1,855,361,9,4835,F_S,SwordId,true);
+	initCharacter(HitoriId,"Hitori",2,6,2,1243,364,35,4447,Black_F,OldId,false);
+	initCharacter(CesiumId,"CsOH",0,6,1,1939,299,5,3645,Bursting,ExusiaiId,true,3);
 }
 
-shopthing _Danta,_gun,_new,_sniper,_wood,_metal,_steel,_fire;
-shopthing _old,_good,_wizard,_storm,_sword,_sharp,_king,_hero,_worn,_plocie,_military,_armor,_future;
 void Shop_Starting(){
-	wea(_gun,Gun,100,5,0);
-	wea(_new,New,250,8,1);
-	wea(_sniper,Sniper,350,15,2);
-	wea(_wood,Wood,30,5,3);
-	wea(_metal,Metal,100,10,4);
-	wea(_steel,Steel,700,14,5);
-	wea(_fire,Fire,1200,20,6);
-	wea(_old,Old,120,5,7);
-	wea(_good,Good,250,8,8);
-	wea(_wizard,Wizard,600,10,9);
-	wea(_storm,Storm,1300,20,10);
-	wea(_sword,Sword,100,5,11);
-	wea(_sharp,Sharp,350,7,12);
-	wea(_king,King,700,10,13);
-	wea(_hero,Hero,1100,20,14);
-	wea(_worn,Worn,100,5,15);
-	wea(_plocie,Plocie,220,7,16);
-	wea(_military,Military,500,10,17);
-	wea(_armor,Armor,900,15,18);
-	wea(_future,Future,1300,20,19);
+	wea(GunId,100,5,0);
+	wea(NewId,250,8,1);
+	wea(SniperId,350,15,2);
+	wea(WoodId,30,5,3);
+	wea(MetalId,100,10,4);
+	wea(SteelId,700,14,5);
+	wea(FireId,1200,20,6);
+	wea(OldId,120,5,7);
+	wea(GoodId,250,8,8);
+	wea(WizardId,600,10,9);
+	wea(StormId,1300,20,10);
+	wea(SwordId,100,5,11);
+	wea(SharpId,350,7,12);
+	wea(KingId,700,10,13);
+	wea(HeroId,1100,20,14);
+	wea(WornId,100,5,15);
+	wea(PlocieId,220,7,16);
+	wea(MilitaryId,500,10,17);
+	wea(ArmorId,900,15,18);
+	wea(FutureId,1300,20,19);
 }
 
 char_bat Aoli[3],WTF[3],Greed[6],Violent[6],HCLO4,Pizza;
@@ -385,12 +346,12 @@ void Loading(){
 	printf("Loading Weapons......");
 	Weapons_Starting();
 	clearScreen(); 
-	printf("Loading Shops......");
-	Shop_Starting();
-	clearScreen(); 
 	printf("Loading Characters......");
 	Characters_Starting();
 	clearScreen(); 
+	printf("Loading Shops......");
+	Shop_Starting();
+	clearScreen();
 	printf("Loading Challenges......");
 	Challenges_Starting();
 	printf("Loading Enemies......");

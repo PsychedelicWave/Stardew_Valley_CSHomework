@@ -48,9 +48,9 @@ int main(){
 	linepreep("Next,you'll have to face a lot of challenges,and try to become a soldier of this special army.",7500);
 	linepreep("Now,goto the recruitment place immediately,and start the assessment!",5500);
 */
-	char_ac(lvxingzhe);
-	Sword.sumhave++; 
-	wea_ac(Sword,lvxingzhe.name);
+	char_ac(charapin[TravellerId]);
+	weaponpin[SwordId].sumhave++;
+	wea_ac(weaponpin[SwordId],charapin[TravellerId].name);
 	mainmenu(); 
 	return 0;
 }

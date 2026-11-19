@@ -105,12 +105,12 @@ struct weapon{
 	string name;
 };
 
-weapon *weaponpin[110];
-void initWeapon(weapon &item,int id,const string &name,int kind,int star,int atk,int def,int res){
-	assert(id >= 0 && id < 110);
-	assert(!weaponpin[id] || weaponpin[id] == &item);
-	item = weapon{atk,def,res,star,0,kind,id,kind == 0,name};
-	weaponpin[id] = &item;
+constexpr int catalogCapacity = 110;
+weapon weaponpin[catalogCapacity];
+void initWeapon(int id,const string &name,int kind,int star,int atk,int def,int res){
+	assert(id >= 0 && id < catalogCapacity);
+	assert(weaponpin[id].id == -1 || weaponpin[id].name == name);
+	weaponpin[id] = weapon{atk,def,res,star,0,kind,id,kind == 0,name};
 }
 
 struct character{
@@ -119,8 +119,17 @@ struct character{
 	int id = -1;
 	bool have;
 	skill sk;
-	weapon wea;
+	int weaponId = -1;
 };
+
+character charapin[catalogCapacity];
+void initCharacter(int id,const string &name,int kind,int star,int mode,
+                   int atk,int def,int res,int hp,const skill &sk,int weaponId,
+                   bool have,int firbullets = 0,int combo = 1){
+	assert(id >= 0 && id < catalogCapacity);
+	assert(charapin[id].id == -1 || charapin[id].name == name);
+	charapin[id] = character{name,mode,hp,res,def,atk,star,kind,firbullets,combo,id,have,sk,weaponId};
+}
 
 struct char_bat{
 	string name;
@@ -132,25 +141,24 @@ struct char_bat{
 }Nullchar;
 
 struct shopthing{
-	character *whatch;
-	weapon *whatwea;
-	bool tybuy; //true表示人物,false表示武器
+	int itemId = -1;
+	bool tybuy; // true: character, false: weapon
 	int sunning,nlv;
 	int id = -1;
 };
-shopthing *shopweapin[110],*shopcharpin[110];
-void wea(shopthing &shp,weapon &item,int price,int level,int id){
-	assert(id >= 0 && id < 110);
-	assert((!shopweapin[id] || shopweapin[id] == &shp) && !shopcharpin[id]);
-	shp = shopthing{nullptr,&item,false,price,level,id};
-	shopweapin[id] = &shp;
+shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
+void wea(int itemId,int price,int level,int id){
+	assert(id >= 0 && id < catalogCapacity);
+	assert(itemId >= 0 && itemId < catalogCapacity && weaponpin[itemId].id == itemId);
+	assert((shopweapin[id].id == -1 || shopweapin[id].itemId == itemId) && shopcharpin[id].id == -1);
+	shopweapin[id] = shopthing{itemId,false,price,level,id};
 }
 
-void cha(shopthing &shp,character &item,int price,int level,int id){
-	assert(id >= 0 && id < 110);
-	assert((!shopcharpin[id] || shopcharpin[id] == &shp) && !shopweapin[id]);
-	shp = shopthing{&item,nullptr,true,price,level,id};
-	shopcharpin[id] = &shp;
+void cha(int itemId,int price,int level,int id){
+	assert(id >= 0 && id < catalogCapacity);
+	assert(itemId >= 0 && itemId < catalogCapacity && charapin[itemId].id == itemId);
+	assert((shopcharpin[id].id == -1 || shopcharpin[id].itemId == itemId) && shopweapin[id].id == -1);
+	shopcharpin[id] = shopthing{itemId,true,price,level,id};
 }
 
 funcvoid nullfunc = []{};
@@ -537,7 +545,7 @@ string code(string str){
 	return str;
 }
 
-char_bat charcpy(character char2){
+char_bat charcpy(const character &char2){
 	char_bat char1{};
 	char1.atk = char2.atk;
 	char1.upatk_c = 0;
@@ -559,7 +567,11 @@ char_bat charcpy(character char2){
 	char1.weaken = 0;
 	char1.sk = char2.sk;
 	char1.sp = char2.sk.firsp;
-	char1.wea = char2.wea;
+	if(char2.weaponId != -1){
+		assert(char2.weaponId >= 0 && char2.weaponId < catalogCapacity);
+		assert(weaponpin[char2.weaponId].id == char2.weaponId);
+		char1.wea = weaponpin[char2.weaponId];
+	}
 	char1.insupply = false; 
 	char1.alive = true;
 	if(char2.sk.needsp == -1)char1.inskill = char2.sk.last;

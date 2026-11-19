@@ -1,8 +1,9 @@
 #include<sstream>
 
 bool buy_prog(const shopthing &whatpro){
-	if(whatpro.tybuy ? !whatpro.whatch : !whatpro.whatwea)return false;
-	const string &name = whatpro.tybuy ? whatpro.whatch->name : whatpro.whatwea->name;
+	if(whatpro.itemId < 0 || whatpro.itemId >= catalogCapacity)return false;
+	if(whatpro.tybuy ? charapin[whatpro.itemId].id == -1 : weaponpin[whatpro.itemId].id == -1)return false;
+	const string &name = whatpro.tybuy ? charapin[whatpro.itemId].name : weaponpin[whatpro.itemId].name;
 	menu pmenu;
 	pmenu.pre = [&]{
 		printf("Are you sure to buy \"%s\" in %d gold?\n",name.c_str(),whatpro.sunning);
@@ -18,8 +19,8 @@ bool buy_prog(const shopthing &whatpro){
 			return false;
 		}
 		player.gold -= whatpro.sunning;
-		if(whatpro.tybuy)whatpro.whatch->have = true;
-		else whatpro.whatwea->sumhave++;
+		if(whatpro.tybuy)charapin[whatpro.itemId].have = true;
+		else weaponpin[whatpro.itemId].sumhave++;
 		printf("You use %d gold to buy \"",whatpro.sunning);
 		cout << name;
 		printf("\".You left %d ",player.gold);
@@ -36,11 +37,11 @@ void weaponshop(){
 		printf("Gold:%d",player.gold);
 	};
 	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
-	for(const shopthing *item : shopweapin){
-		if(!item || player.lv < item->nlv)continue;
+	for(const shopthing &item : shopweapin){
+		if(item.id == -1 || player.lv < item.nlv)continue;
 		ostringstream label;
-		label << left << setw(20) << item->whatwea->name << item->sunning << "gold";
-		pmenu.add(label.str(),[item]{buy_prog(*item);});
+		label << left << setw(20) << weaponpin[item.itemId].name << item.sunning << "gold";
+		pmenu.add(label.str(),[&item]{buy_prog(item);});
 	}
 	showmenu(pmenu);
 }
