@@ -111,3 +111,10 @@ void fights(){
 	showmenu(pmenu);
 }
 
+void upgrade(){
+	menu pmenu;
+	pmenu.pre = []{printf("Categories\n");};
+	pmenu.add("Manage your Team",nullptr);
+	pmenu.add("Characaters",nullptr);
+	pmenu.add("Weapons",nullptr);
+}

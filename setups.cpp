@@ -329,17 +329,25 @@ bool fight(int alsum,int ensum,char_bat chara[],char_bat frisk[],string fightnam
 		pmenu.pre = [&]{
 			printfightUI(alsum,ensum,chara,frisk,fightname);
 			printf("Choose a character to act:");
+			pmenu.opts.clear();
+			for(int i = 0;i < alsum;i++){
+				string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
+				if(!chara[i].alive)name += "   Defeated";
+				else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
+				pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
+				make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
+			}
 		};
 		pmenu.footer = "Press [c] to end you turn in advance";
-		for(int i = 0;i < alsum;i++){
-			string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
-			if(!chara[i].alive)name += "   Defeated";
-			else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
-			pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
-			make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
-		}
-		showmenu(pmenu,endgame);
+		showmenu(pmenu,[&]{for(int i = 0;i < alsum;i++)if(!chara[i].acted && chara[i].alive && !chara[i].stun)return endgame();return true;});
 		if(endgame())break;
+		bool autoskip = true;
+		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
+		if(autoskip){
+			clearScreen();
+			printfightUI(alsum,ensum,chara,frisk,fightname);
+			linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
+		}
 		for(int i = 0;i < ensum;i++){
 			if(frisk[i].stun || !frisk[i].alive)continue;
 			if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
