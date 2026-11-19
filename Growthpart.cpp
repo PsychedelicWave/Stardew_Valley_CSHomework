@@ -1,4 +1,13 @@
-#include<sstream>
+#include "Growthpart.h"
+#include "setups.h"
+
+#include <cstdio>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+using namespace std;
 
 bool buy_prog(const shopthing &whatpro){
 	if(whatpro.itemId < 0 || whatpro.itemId >= catalogCapacity)return false;

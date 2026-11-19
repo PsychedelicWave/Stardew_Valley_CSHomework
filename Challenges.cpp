@@ -1,3 +1,6 @@
+#include "Challenges.h"
+#include "things.h"
+
 void _0_1(){
 	char_bat chosens[5] = {charcpy(charapin[TravellerId]),Nullchar,Nullchar,Nullchar,Nullchar};
 	char_bat ene[5] = {Aoli[0],Nullchar,Nullchar,Nullchar,Nullchar};

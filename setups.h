@@ -1,0 +1,159 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+typedef std::function<void()> funcvoid;
+typedef std::function<bool()> funcbool;
+
+int GetDirection();
+void gotoxy(int x,int y);
+void hideCursor(bool hide);
+void clearScreen();
+int W_cos(int x);
+int between(int le,int targ,int ri);
+void linepreep(const char st[],int minisec);
+void linepreep(std::string st,int minisec);
+void exprinp(const char st[],int minisec);
+void stprinp(std::string st,int minisec);
+std::string code(std::string str);
+
+const int catalogCapacity = 110;
+
+struct skill{
+	std::string name;
+	bool open;//mode 0不攻击,1物理,2法术,3混伤,4治疗,open true手动开启,false自动开启;
+	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
+	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
+	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
+	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
+};//needsp为-1表示被动  last为-1表示永久
+
+struct weapon{
+	int atk,def,res,star,sumhave,kind;
+	int id = -1;
+	bool usebullets;
+	std::string name;
+};
+
+struct character{
+	std::string name;
+	int mode,hp,res,def,atk,star,kind,firbullets,combo;
+	int id = -1;
+	bool have;
+	skill *sk = nullptr;
+	weapon *wea = nullptr;
+};
+
+struct char_bat{
+	std::string name;
+	int bullets,mode,hp,maxhp,sp,res,upres_c,def,updef_c,updef_rate;
+	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill;//combo连击 insupply装弹
+	bool insupply,alive,acted;
+	skill sk;
+	weapon wea;
+};
+
+struct shopthing{
+	int itemId = -1;
+	bool tybuy; // true: character, false: weapon
+	int sunning,nlv;
+	int id = -1;
+};
+
+extern weapon weaponpin[catalogCapacity];
+extern character Nullchar;
+extern character charapin[catalogCapacity];
+extern shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
+
+void initSkill(skill &item,const std::string &name,int mode,bool open,int needsp,int last);
+void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
+void initCharacter(int id,const std::string &name,int kind,int star,int mode,
+                   int atk,int def,int res,int hp,skill &sk,weapon &wea,
+                   bool have,int firbullets = 0,int combo = 1);
+void wea(int itemId,int price,int level,int id);
+void cha(int itemId,int price,int level,int id);
+
+extern funcvoid nullfunc;
+extern funcbool truefunc,falsefunc;
+extern std::vector<std::pair<funcbool,std::string> > nullreq;
+
+struct menuoption{
+	std::string name;
+	funcvoid func = nullptr;
+	std::vector<std::pair<funcbool,std::string> > openrequire;
+	funcbool disabled;
+};
+
+struct menu{
+	funcvoid pre = nullptr;
+	std::vector<menuoption>opts;
+	std::string footer = "Press [c] to return";
+	void add(const std::string &name,const funcvoid &func,const std::vector<std::pair<funcbool,std::string> > &req = nullreq,const funcbool &disabled = falsefunc);
+};
+
+void drawmenu(const menu &pmenu,int now,const char *marker = "     \u2190");
+void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc);
+
+extern int lvneed[101];
+
+struct play{
+	std::string name,per_sig;
+	int lv,exp,gold;
+};
+extern play player;
+
+struct team{
+	character *ch[5]{};
+	std::string teamname;
+};
+
+char_bat charcpy(const character &char2);
+
+template <std::size_t N>
+std::array<char_bat,N> charcpy(const character (&characters)[N]){
+	std::array<char_bat,N> battle{};
+	for(std::size_t i = 0;i < N;i++)battle[i] = charcpy(characters[i]);
+	return battle;
+}
+
+template <std::size_t N>
+std::array<char_bat,N> charcpy(character *const (&characters)[N]){
+	std::array<char_bat,N> battle{};
+	for(std::size_t i = 0;i < N;i++){
+		if(characters[i])battle[i] = charcpy(*characters[i]);
+	}
+	return battle;
+}
+
+double cal_atk(char_bat subj);
+double cal_def(char_bat subj);
+int cal_res(char_bat subj);
+void skill_start(char_bat,char_bat[]);
+void skill_done(char_bat);
+
+struct settle{
+	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
+	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc);
+};
+
+struct Fight{
+	private:
+	int alsum,ensum;int alleft,enleft;
+	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
+	bool endgame();
+	void skillmenu(int i);
+	void atkmenu(int i);
+	void changesupply(int i);
+	void opt_menu(int i);
+	bool fightmain();
+	void printfightUI();
+	int cal_dam(char_bat subj,char_bat obj);
+	void settlement();
+	public:
+	void fight(int x,int y,char_bat al[],char_bat en[],std::string fightn,settle z);
+};

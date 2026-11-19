@@ -1,5 +1,11 @@
-#include"things.cpp" 
-#include"module.cpp"
+#include "Animeach.h"
+#include "module.h"
+#include "things.h"
+
+#include <cstdio>
+#include <iostream>
+
+using namespace std;
 
 void mainmenu();
 

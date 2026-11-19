@@ -1,3 +1,12 @@
+#include "Animeach.h"
+#include "setups.h"
+
+#include <cstdio>
+#include <iostream>
+#include <windows.h>
+
+using namespace std;
+
 void char_ac(character who){
 	int intge;
 	clearScreen();

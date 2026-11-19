@@ -1,5 +1,16 @@
-#include"ChallengeMenu.cpp"
-#include"Growthpart.cpp"
+#include "module.h"
+#include "ChallengeMenu.h"
+#include "Growthpart.h"
+#include "setups.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <utility>
+
+using namespace std;
+
 void settings(){
 	menu pmenu;
 	pmenu.pre = []{printf("Settings\n");};

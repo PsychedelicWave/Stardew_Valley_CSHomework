@@ -1,4 +1,12 @@
-#include"Challenges.cpp"
+#include "ChallengeMenu.h"
+#include "Challenges.h"
+#include "things.h"
+
+#include <cstdio>
+#include <string>
+
+using namespace std;
+
 void Chap1(){
 	menu pmenu;
 	pmenu.pre = [&]{

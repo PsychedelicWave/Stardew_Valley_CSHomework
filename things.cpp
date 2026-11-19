@@ -1,5 +1,11 @@
-#include"setups.cpp"
-#include"Animeach.cpp"
+#include "things.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
 int progress[11],cougoldg,expg;
 string ChapName[11];
 void Challenges_Starting(){
@@ -19,14 +25,6 @@ void Challenges_Starting(){
 	ChapName[9] = "Great Days";
 	ChapName[10] = "Hidden End";
 }
-
-enum WeaponId{
-	GunId = 0,NewId = 1,SniperId = 2,TechId = 3,ExusiaiId = 4,
-	WoodId = 5,MetalId = 6,SteelId = 7,FireId = 8,JusticeId = 9,
-	OldId = 10,GoodId = 11,WizardId = 12,StormId = 13,DestroyId = 14,
-	SwordId = 15,SharpId = 16,KingId = 17,HeroId = 18,HopeId = 19,
-	WornId = 20,PlocieId = 21,MilitaryId = 22,ArmorId = 23,FutureId = 24,
-};
 
 void Weapons_Starting(){
 	initWeapon(GunId,"Normal Pistol",0,1,120,0,0);
@@ -164,10 +162,6 @@ void Skills_Starting(){
 	// Execute threshold: 19%. Target HP scaling: 26%.
 }
 
-enum CharacterId{TravellerId = 0,HitoriId = 1,CesiumId = 2};
-// character Raptor,Soviet,Zhong,Tarta;
-// character Kaltist,Mostima,Exia,Hikari,Tairitsu,Jiu,San,Pap,Charashift;
-
 void Characters_Starting(){
 	player.lv = 1;
 	player.exp = 0;
@@ -175,9 +169,9 @@ void Characters_Starting(){
 	player.name = "";
 	player.per_sig = ""; 
 
-	initCharacter(TravellerId,"Traveller",3,5,1,855,361,9,4835,F_S,SwordId,true);
-	initCharacter(HitoriId,"Hitori",2,6,2,1243,364,35,4447,Black_F,OldId,false);
-	initCharacter(CesiumId,"CsOH",0,6,1,1939,299,5,3645,Bursting,ExusiaiId,true,3);
+	initCharacter(TravellerId,"Traveller",3,5,1,855,361,9,4835,F_S,weaponpin[SwordId],true);
+	initCharacter(HitoriId,"Hitori",2,6,2,1243,364,35,4447,Black_F,weaponpin[OldId],false);
+	initCharacter(CesiumId,"CsOH",0,6,1,1939,299,5,3645,Bursting,weaponpin[ExusiaiId],true,3);
 }
 
 void Shop_Starting(){
