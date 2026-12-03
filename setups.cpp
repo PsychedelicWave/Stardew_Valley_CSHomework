@@ -81,7 +81,7 @@ character Nullchar;
 character charapin[catalogCapacity];
 void initCharacter(int id,const string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
-                   bool have,int firbullets,int combo){
+                   bool have,int firbullets/*=0*/,int combo/*=1*/){
 	assert(id >= 0 && id < catalogCapacity);
 	assert(charapin[id].id == -1 || charapin[id].name == name);
 	charapin[id] = character{name,mode,hp,res,def,atk,star,kind,firbullets,combo,id,have,&sk,&wea};
@@ -107,11 +107,11 @@ funcbool truefunc = []{return true;};
 funcbool falsefunc = []{return false;};
 vector<pair<funcbool,string> > nullreq;
 
-void menu::add(const string &name,const funcvoid &func,const vector<pair<funcbool,string> > &req,const funcbool &disabled){
+void menu::add(const string &name,const funcvoid &func,const vector<pair<funcbool,string> > &req/*=nullreq*/,const funcbool &disabled/*=falsefunc*/){
 	opts.push_back(menuoption{name,func,req,disabled});
 }
 
-void drawmenu(const menu &pmenu,int now,const char *marker){
+void drawmenu(const menu &pmenu,int now,const char *marker/*="     \u2190"*/){
 	int siz = (int)pmenu.opts.size();
 	for(int i = 0;i < siz;i++){
 		frameprintf("\n%s",pmenu.opts[i].name.c_str());
@@ -120,7 +120,7 @@ void drawmenu(const menu &pmenu,int now,const char *marker){
 	frameprintf("\n\n%s",pmenu.footer.c_str());
 }
 
-void showmenu(menu &pmenu,const funcbool &exitmenu){
+void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 	int now = 0;
     while(!exitmenu()){
         clearScreen();
