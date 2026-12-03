@@ -1,9 +1,9 @@
-#include "Animeach.h"
-#include "setups.h"
+#include"Animeach.h"
+#include"setups.h"
 
-#include <cstdio>
-#include <iostream>
-#include <windows.h>
+#include<cstdio>
+#include<iostream>
+#include<windows.h>
 
 using namespace std;
 
@@ -11,13 +11,15 @@ void char_ac(character who){
 	int intge;
 	clearScreen();
 	linepreep("Character Achieved!",1500);
-	cout << who.name;
-	printf("   ");
+	frameprintf("%s",who.name.c_str());
+	frameprintf("   ");
 	for(int i = 1;i <= who.star;i++){
-		printf("\u2605");
+		frameprintf("\u2605");
 	}
+	drawframe();
 	Sleep(1000);
-	printf("\n\nPress [c] to return\n");
+	frameprintf("\n\nPress [c] to return\n");
+	drawframe();
 	do{
 		intge = GetDirection();	
 	}while(intge != 0);
@@ -28,23 +30,25 @@ void wea_ac(weapon whatwea,string ownerj){
 	clearScreen();
 	linepreep("Weapon Get!",1500);
 	switch(whatwea.kind){
-		case 0:printf("Gun:");break;
-		case 1:printf("Spear:");break;
-		case 2:printf("Wand:");break;
-		case 3:printf("Sword:");break;
-		case 4:printf("Shield:");break;
+		case 0:frameprintf("Gun:");break;
+		case 1:frameprintf("Spear:");break;
+		case 2:frameprintf("Wand:");break;
+		case 3:frameprintf("Sword:");break;
+		case 4:frameprintf("Shield:");break;
 	}
-	cout << whatwea.name;
-	printf("   ");
+	frameprintf("%s",whatwea.name.c_str());
+	frameprintf("   ");
 	for(int i = 1;i <= whatwea.star;i++){
-		printf("\u2605");
+		frameprintf("\u2605");
 	}
+	drawframe();
 	Sleep(1000);
 	if(ownerj != ""){
-		printf("\nNow has been equipped by ");
-		cout << ownerj;
+		frameprintf("\nNow has been equipped by ");
+		frameprintf("%s",ownerj.c_str());
 	}
-	printf("\n\nPress [c] to return\n");
+	frameprintf("\n\nPress [c] to return\n");
+	drawframe();
 	do{
 		intge = GetDirection();	
 	}while(intge != 0);

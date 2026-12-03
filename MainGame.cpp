@@ -1,36 +1,39 @@
-#include "Animeach.h"
-#include "Growthpart.h"
-#include "module.h"
-#include "things.h"
+#include"Animeach.h"
+#include"Growthpart.h"
+#include"module.h"
+#include"things.h"
+#include"platform.h"
 
-#include <cstdio>
-#include <iostream>
+#include<cstdio>
+#include<iostream>
+#include<sstream>
 
 using namespace std;
 
 void mainmenu();
 
 int main(){
-	hideCursor(false);
+	platformInit();
 	Loading();
 	linepreep("Psychedelic_Wave Games",3000);
 	string shorttime = "";
 	bool fi = true;
 	while(true){
 		clearScreen();
-		printf("Psychedelic_Wave Games\n");
+		frameprintf("Psychedelic_Wave Games\n");
 		if(fi){
 			fi = false;goto SKIP_ATT;
 		}
 		if(player.name.find(" ") != -1){
-			printf("Please type no [Space]s.\n");
+			frameprintf("Please type no [Space]s.\n");
 		}
 		else if(shorttime == "METTACRIT" || shorttime == "MTC" || shorttime == "MIKE" || shorttime == "TRICK" || shorttime == "CORIN" || shorttime == "MART" || shorttime == "CART" || shorttime == "ALPHAS" || shorttime == "VOYAGER" || shorttime == "VOYAGER2" || shorttime == "VOYAGER_2" || shorttime == "VOYAGERII" || shorttime == "VOYAGER_II" || shorttime == ""){
-			printf("The name has already been chosen.\n");
+			frameprintf("The name has already been chosen.\n");
 		}
 		else break;
 		SKIP_ATT:;
-		printf("Your name:");
+		frameprintf("Your name:");
+		drawframe();
 		hideCursor(true);
 		getline(cin,player.name);
 		hideCursor(false);
@@ -39,7 +42,8 @@ int main(){
 	clearScreen();
 	exprinp("The Legend ",3000);
 	linepreep("of " + player.name,1000);
-	printf("\nPress [c] to start\n");
+	frameprintf("\nPress [c] to start\n");
+	drawframe();
 	int intge;
 	do{
 		intge = GetDirection();
@@ -60,13 +64,14 @@ int main(){
 	weaponpin[SwordId].sumhave++;
 	wea_ac(weaponpin[SwordId],charapin[TravellerId].name);
 	mainmenu(); 
+	platformShutdown();
 	return 0;
 }
 
 void mainmenu(){
 	funcvoid pre = [&]{
-		printf("Welcome,%s!       Lv.%d     Exp:%d",player.name.c_str(),player.lv,player.exp);
-		if(player.lv < 100)printf("/%d",lvneed[player.lv + 1]);
+		frameprintf("Welcome,%s!       Lv.%d     Exp:%d",player.name.c_str(),player.lv,player.exp);
+		if(player.lv < 100)frameprintf("/%d",lvneed[player.lv + 1]);
 	};
 	menu pmenu;
 	pmenu.pre = pre;

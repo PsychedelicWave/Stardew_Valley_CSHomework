@@ -1,8 +1,8 @@
-#include "things.h"
+#include"things.h"
 
-#include <cstdio>
-#include <cstdlib>
-#include <ctime>
+#include<cstdio>
+#include<cstdlib>
+#include<ctime>
 
 using namespace std;
 
@@ -334,21 +334,27 @@ void Enemies_Starting(){
 
 void Loading(){
 	srand(time(NULL));
-	printf("Loading Skills......");
+	frameprintf("Loading Skills......");
+	drawframe();
 	Skills_Starting();
 	clearScreen();
-	printf("Loading Weapons......");
+	frameprintf("Loading Weapons......");
+	drawframe();
 	Weapons_Starting();
 	clearScreen(); 
-	printf("Loading Characters......");
+	frameprintf("Loading Characters......");
+	drawframe();
 	Characters_Starting();
 	clearScreen(); 
-	printf("Loading Shops......");
+	frameprintf("Loading Shops......");
+	drawframe();
 	Shop_Starting();
 	clearScreen();
-	printf("Loading Challenges......");
+	frameprintf("Loading Challenges......");
+	drawframe();
 	Challenges_Starting();
-	printf("Loading Enemies......");
+	frameprintf("Loading Enemies......");
+	drawframe();
 	Enemies_Starting();
 	clearScreen(); 
 	linepreep("Load Complete",1000);

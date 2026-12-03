@@ -1,11 +1,11 @@
-#include "Growthpart.h"
-#include "setups.h"
+#include"Growthpart.h"
+#include"setups.h"
 
-#include <cstdio>
-#include <iomanip>
-#include <iostream>
-#include <sstream>
-#include <string>
+#include<cstdio>
+#include<iomanip>
+#include<iostream>
+#include<sstream>
+#include<string>
 
 using namespace std;
 
@@ -15,7 +15,7 @@ bool buy_prog(const shopthing &whatpro){
 	const string &name = whatpro.tybuy ? charapin[whatpro.itemId].name : weaponpin[whatpro.itemId].name;
 	menu pmenu;
 	pmenu.pre = [&]{
-		printf("Are you sure to buy \"%s\" in %d gold?\n",name.c_str(),whatpro.sunning);
+		frameprintf("Are you sure to buy \"%s\" in %d gold?\n",name.c_str(),whatpro.sunning);
 	};
 	bool answered = false,confirmed = false;
 	pmenu.add("Yes",[&]{confirmed = true;answered = true;});
@@ -30,9 +30,9 @@ bool buy_prog(const shopthing &whatpro){
 		player.gold -= whatpro.sunning;
 		if(whatpro.tybuy)charapin[whatpro.itemId].have = true;
 		else weaponpin[whatpro.itemId].sumhave++;
-		printf("You use %d gold to buy \"",whatpro.sunning);
-		cout << name;
-		printf("\".You left %d ",player.gold);
+		frameprintf("You use %d gold to buy \"",whatpro.sunning);
+		frameprintf("%s",name.c_str());
+		frameprintf("\".You left %d ",player.gold);
 		linepreep("gold.",5000);
 		return true;
 	}
@@ -42,8 +42,8 @@ bool buy_prog(const shopthing &whatpro){
 void weaponshop(){
 	menu pmenu;
 	pmenu.pre = []{
-		printf("Weapons Shop\n");
-		printf("Gold:%d",player.gold);
+		frameprintf("Weapons Shop\n");
+		frameprintf("Gold:%d",player.gold);
 	};
 	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
 	for(const shopthing &item : shopweapin){
@@ -57,7 +57,7 @@ void weaponshop(){
 
 static void chooseteamchar(int pos){
 	menu pmenu;
-	pmenu.pre = []{printf("Choose a character for this position\n");};
+	pmenu.pre = []{frameprintf("Choose a character for this position\n");};
 	bool chosen = false;
 	for(character &who : charapin){
 		if(who.id == -1 || !who.have)continue;
@@ -78,7 +78,7 @@ static void chooseteamchar(int pos){
 void manageteam(){
 	menu pmenu;
 	pmenu.pre = [&]{
-		printf("Manage your Team\n");
+		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
 		for(int i = 0;i < 5;i++){
 			character *who = playerteam.ch[i];
@@ -91,7 +91,7 @@ void manageteam(){
 bool manageteam_beforegame(){
 	menu pmenu;bool gamein = false;
 	pmenu.pre = [&]{
-		printf("Manage your Team\n");
+		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
 		for(int i = 0;i < 5;i++){
 			character *who = playerteam.ch[i];

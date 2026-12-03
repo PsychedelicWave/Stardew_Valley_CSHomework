@@ -1,6 +1,6 @@
 #pragma once
 
-#include "setups.h"
+#include"setups.h"
 
 enum WeaponId{
 	GunId = 0,NewId = 1,SniperId = 2,TechId = 3,ExusiaiId = 4,

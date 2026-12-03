@@ -1,5 +1,5 @@
-#include "Challenges.h"
-#include "things.h"
+#include"Challenges.h"
+#include"things.h"
 void _0_1(){
 	char_bat ene[5] = {Aoli[0]};
 	Fight{}.fight(1,ene,"0.1",

@@ -1,19 +1,27 @@
-#include "setups.h"
+#include"setups.h"
+#include"platform.h"
 
-#include <algorithm>
-#include <cassert>
-#include <cctype>
-#include <cstdio>
-#include <cstring>
-#include <iomanip>
-#include <iostream>
-#include <windows.h>
-#include <conio.h>
+#include<algorithm>
+#include<cassert>
+#include<cctype>
+#include<cstring>
+#include<windows.h>
+#include<conio.h>
 
 using namespace std;
 
+ostringstream framecontent;
+
+void clearScreen(){
+	framecontent.str("");
+	framecontent.clear();
+}
+
+void drawframe(){
+	drawScreen(framecontent.str().c_str());
+}
+
 int GetDirection(){
-    hideCursor(true);
     while(_kbhit()){
         int ch = _getch();
         if(ch == 0 || ch == 224)_getch();
@@ -32,33 +40,7 @@ int GetDirection(){
 		else if(ch == 'c' || ch == 'C')ret = 0;
 		else if(ch == '\r')ret = 6;
     }
-    hideCursor(false);
     return ret;
-}
-
-HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-
-void gotoxy(int x, int y) {
-    COORD p = { (SHORT)x, (SHORT)y };
-    SetConsoleCursorPosition(hOut, p);
-}
-
-void hideCursor(bool hide) {                    // Hide the cursor to prevent flicker
-    CONSOLE_CURSOR_INFO ci{};
-    GetConsoleCursorInfo(hOut, &ci);
-    ci.bVisible = !hide;
-    SetConsoleCursorInfo(hOut, &ci);
-}
-
-void clearScreen() {
-    fflush(stdout);
-    CONSOLE_SCREEN_BUFFER_INFO csbi;
-    if (!GetConsoleScreenBufferInfo(hOut, &csbi)) return;
-    DWORD cells = csbi.dwSize.X * csbi.dwSize.Y, written;
-    COORD home = { 0, 0 };
-    FillConsoleOutputCharacterA(hOut, ' ', cells, home, &written);          // Fill with spaces
-    FillConsoleOutputAttribute(hOut, csbi.wAttributes, cells, home, &written); // Restore console colors
-    gotoxy(0, 0);
 }
 
 int W_cos(int x){
@@ -71,15 +53,17 @@ int between(int le,int targ,int ri){
 }
 
 void linepreep(const char st[],int minisec){
-	printf("%s\n",st);
+	frameprintf("%s\n",st);
+	drawframe();
 	Sleep(minisec);
 }
 void exprinp(const char st[],int minisec){
-	printf("%s",st);
+	frameprintf("%s",st);
+	drawframe();
 	Sleep(minisec);
 }
 void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
-void stprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
+void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 
 void initSkill(skill &item,const string &name,int mode,bool open,int needsp,int last){
 	item = skill{name,open,mode,needsp,last};
@@ -130,14 +114,14 @@ void menu::add(const string &name,const funcvoid &func,const vector<pair<funcboo
 void drawmenu(const menu &pmenu,int now,const char *marker){
 	int siz = (int)pmenu.opts.size();
 	for(int i = 0;i < siz;i++){
-		printf("\n%s",pmenu.opts[i].name.c_str());
-		if(now == i)printf("%s",marker);
+		frameprintf("\n%s",pmenu.opts[i].name.c_str());
+		if(now == i)frameprintf("%s",marker);
 	}
-	printf("\n\n%s",pmenu.footer.c_str());
+	frameprintf("\n\n%s",pmenu.footer.c_str());
 }
 
 void showmenu(menu &pmenu,const funcbool &exitmenu){
-	int now = 0, intge, limrec;
+	int now = 0;
     while(!exitmenu()){
         clearScreen();
         if(pmenu.pre)pmenu.pre();
@@ -148,21 +132,22 @@ void showmenu(menu &pmenu,const funcbool &exitmenu){
         }
         if(now == siz)return;
         drawmenu(pmenu,now);
-        NOFRE:intge = GetDirection();
+        drawframe();
+        int intge = GetDirection();
+		while(intge != 0 && intge != 6){
+			if(intge == 2 || intge == 4){
+				const int step = intge == 2 ? -1 : 1;
+				int next = now + step;
+				while(next >= 0 && next < siz && pmenu.opts[next].disabled())next += step;
+				if(next >= 0 && next < siz){
+					now = next;
+					break;
+				}
+			}
+			intge = GetDirection();
+		}
 		if(intge == 0)break;
-		else if(intge == 2 && now > 0){
-			limrec = now;
-			while(pmenu.opts[--now].disabled())if(!now){
-				now = limrec;goto NOFRE;
-			}
-		}
-		else if(intge == 4 && now < siz - 1){
-			limrec = now;
-			while(pmenu.opts[++now].disabled())if(now == siz - 1){
-				now = limrec;goto NOFRE;
-			}
-		}
-		else if(intge == 6 && now < siz){
+		if(intge == 6){
 			bool canex = true;
 			for(int i = 0;i < pmenu.opts[now].openrequire.size();i++){
 				if(!(pmenu.opts[now].openrequire[i].first())){
@@ -171,7 +156,6 @@ void showmenu(menu &pmenu,const funcbool &exitmenu){
 			}
 			if(canex && pmenu.opts[now].func)pmenu.opts[now].func();
 		}
-		else goto NOFRE;
 	}
 }
 
@@ -210,7 +194,7 @@ void Fight::atkmenu(int i){
 	menu pmenu;int atked = 0;bool att[5];memset(att,0,sizeof(att));
 	pmenu.pre = [&]{
 		printfightUI();
-		printf("Choose an enemy to attack:");
+		frameprintf("Choose an enemy to attack:");
 	};
 	for(int j = 0;j < ensum;j++){
 		char_bat &exct=chara[i],&targ=frisk[j];
@@ -223,8 +207,8 @@ void Fight::atkmenu(int i){
 			atked++;
 			clearScreen();
 			printfightUI();
-			if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-			if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+			if(exct.mode == 1)frameprintf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+			if(exct.mode == 2)frameprintf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
 			linepreep("!",1500);
 			if(targ.hp == 0){
 				targ.alive = false,enleft--;
@@ -259,10 +243,10 @@ void Fight::opt_menu(int i){
 	}
 	pmenu.pre = [&]{
 		printfightUI();
-		printf("%s",chara[i].name.c_str());
-		if(chara[i].silent)printf("   Silenced   %d",chara[i].silent);
-		if(chara[i].inskill)printf("   Skill Continuing   %d",chara[i].inskill);
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent)printf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
+		frameprintf("%s",chara[i].name.c_str());
+		if(chara[i].silent)frameprintf("   Silenced   %d",chara[i].silent);
+		if(chara[i].inskill)frameprintf("   Skill Continuing   %d",chara[i].inskill);
+		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent)frameprintf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
 		pmenu.opts.clear();
 		string skilname = "Use the skill";
 		funcbool disabled = [&]{return chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent;};
@@ -280,7 +264,7 @@ bool Fight::fightmain(){
 		menu pmenu;
 		pmenu.pre = [&]{
 			printfightUI();
-			printf("Choose a character to act:");
+			frameprintf("Choose a character to act:");
 			pmenu.opts.clear();
 			for(int i = 0;i < alsum;i++){
 				string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
@@ -315,8 +299,8 @@ bool Fight::fightmain(){
 					targ.hp = max(0,targ.hp-truedam);
 					clearScreen();
 					printfightUI();
-					if(exct.mode == 1)printf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-					if(exct.mode == 2)printf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+					if(exct.mode == 1)frameprintf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
+					if(exct.mode == 2)frameprintf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
 					linepreep("!",1500);
 					if(targ.hp == 0){
 						targ.alive = false;--alleft;
@@ -355,70 +339,70 @@ bool Fight::fightmain(){
 
 void Fight::printfightUI(){
 	int spcnt;
-	cout << fightname;
-	printf("\nAllies:");
+	frameprintf("%s",fightname.c_str());
+	frameprintf("\nAllies:");
 	for(int i = 0;i < alsum;i++){
-		printf("\n");
-		cout << left << setw(15) << chara[i].name;
+		frameprintf("\n");
+		frameprintf("%-15s",chara[i].name.c_str());
 		if(!chara[i].alive){
-			printf("Defeated\n");
+			frameprintf("Defeated\n");
 			continue;
 		}
 		spcnt = (!chara[i].hp) ? 1 : W_cos(chara[i].hp);
-		printf("HP:%d/%-6d",chara[i].hp,chara[i].maxhp);
-		for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
-		printf("ATK:%-6d",(int)(cal_atk(chara[i])));
-		printf("DEF:%-6d",(int)(cal_def(chara[i])));
-		printf("RES:%-6d",cal_res(chara[i]));
+		frameprintf("HP:%d/%-6d",chara[i].hp,chara[i].maxhp);
+		for(int i = 1;i <= 4 - spcnt;i++)frameprintf(" ");
+		frameprintf("ATK:%-6d",(int)(cal_atk(chara[i])));
+		frameprintf("DEF:%-6d",(int)(cal_def(chara[i])));
+		frameprintf("RES:%-6d",cal_res(chara[i]));
 		if(chara[i].sk.needsp != -1){
 			spcnt = (!chara[i].sp) ? 1 : W_cos(chara[i].sp);
-			printf("SP:%d/%-4d",chara[i].sp,chara[i].sk.needsp);
-			for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
+			frameprintf("SP:%d/%-4d",chara[i].sp,chara[i].sk.needsp);
+			for(int i = 1;i <= 4 - spcnt;i++)frameprintf(" ");
 		}
-		if(chara[i].wea.usebullets)printf("Bullets:%d",chara[i].bullets);
-		printf("\n");
-		if(chara[i].combo > 1)printf("combo %-4d",chara[i].combo);
-		if(chara[i].stun)printf("Stunned %d   ",chara[i].stun);
-		if(chara[i].silent)printf("Silenced %d  ",chara[i].silent);
-		if(chara[i].inskill)printf("Skill Continuing %d   ",chara[i].inskill);
-		if(chara[i].weaken > 0)printf("Weak %d",chara[i].weaken);
-		if(chara[i].weaken < 0)printf("Protection %d",-chara[i].weaken);
+		if(chara[i].wea.usebullets)frameprintf("Bullets:%d",chara[i].bullets);
+		frameprintf("\n");
+		if(chara[i].combo > 1)frameprintf("combo %-4d",chara[i].combo);
+		if(chara[i].stun)frameprintf("Stunned %d   ",chara[i].stun);
+		if(chara[i].silent)frameprintf("Silenced %d  ",chara[i].silent);
+		if(chara[i].inskill)frameprintf("Skill Continuing %d   ",chara[i].inskill);
+		if(chara[i].weaken > 0)frameprintf("Weak %d",chara[i].weaken);
+		if(chara[i].weaken < 0)frameprintf("Protection %d",-chara[i].weaken);
 		if(chara[i].weaken){
-			cout << "%";printf("   ");
+			frameprintf("%%   ");
 		}
-		if(chara[i].insupply)printf("Supplying   ");
-		if(chara[i].acted)printf("Acted");
+		if(chara[i].insupply)frameprintf("Supplying   ");
+		if(chara[i].acted)frameprintf("Acted");
 	}
-	printf("\n\nEnemies:");
+	frameprintf("\n\nEnemies:");
 	for(int i = 0;i < ensum;i++){
-		printf("\n");
-		cout << left << setw(15) << frisk[i].name;
+		frameprintf("\n");
+		frameprintf("%-15s",frisk[i].name.c_str());
 		if(!frisk[i].alive){
-			printf("Defeated\n");
+			frameprintf("Defeated\n");
 			continue;
 		}
 		spcnt = (!frisk[i].hp) ? 1 : W_cos(frisk[i].hp);
-		printf("HP:%d/%-6d",frisk[i].hp,frisk[i].maxhp);
-		for(int i = 1;i <= 4 - spcnt;i++)printf(" ");
-		printf("ATK:%-6d",(int)(cal_atk(frisk[i])));
-		printf("DEF:%-6d",(int)(cal_def(frisk[i])));
-		printf("RES:%-6d",cal_res(frisk[i]));
+		frameprintf("HP:%d/%-6d",frisk[i].hp,frisk[i].maxhp);
+		for(int i = 1;i <= 4 - spcnt;i++)frameprintf(" ");
+		frameprintf("ATK:%-6d",(int)(cal_atk(frisk[i])));
+		frameprintf("DEF:%-6d",(int)(cal_def(frisk[i])));
+		frameprintf("RES:%-6d",cal_res(frisk[i]));
 		if(frisk[i].sk.needsp != -1){
 			spcnt = (!frisk[i].sp) ? 1 : W_cos(frisk[i].sp);
-			printf("SP:%d/%d",frisk[i].sp,frisk[i].sk.needsp);
+			frameprintf("SP:%d/%d",frisk[i].sp,frisk[i].sk.needsp);
 		}
-		printf("\n");
-		if(frisk[i].combo > 1)printf("combo %-4d",frisk[i].combo);
-		if(frisk[i].stun)printf("Stunned %d   ",frisk[i].stun);
-		if(frisk[i].silent)printf("Silenced %d  ",frisk[i].silent);
-		if(frisk[i].inskill)printf("Skill Continuing %d   ",frisk[i].inskill);
-		if(frisk[i].weaken > 0)printf("Weak %d",frisk[i].weaken);
-		if(frisk[i].weaken < 0)printf("Protection %d",-frisk[i].weaken);
+		frameprintf("\n");
+		if(frisk[i].combo > 1)frameprintf("combo %-4d",frisk[i].combo);
+		if(frisk[i].stun)frameprintf("Stunned %d   ",frisk[i].stun);
+		if(frisk[i].silent)frameprintf("Silenced %d  ",frisk[i].silent);
+		if(frisk[i].inskill)frameprintf("Skill Continuing %d   ",frisk[i].inskill);
+		if(frisk[i].weaken > 0)frameprintf("Weak %d",frisk[i].weaken);
+		if(frisk[i].weaken < 0)frameprintf("Protection %d",-frisk[i].weaken);
 		if(frisk[i].weaken){
-			cout << "%";printf("   ");
+			frameprintf("%%   ");
 		}
 	}
-	printf("\n\n");
+	frameprintf("\n\n");
 }
 
 int Fight::cal_dam(char_bat subj,char_bat obj){
@@ -429,18 +413,18 @@ int Fight::cal_dam(char_bat subj,char_bat obj){
 }
 
 void Fight::settlement(){
-	printf("You Win!\nYou earn ");
+	frameprintf("You Win!\nYou earn ");
 	if(done.extraif()){
 		player.exp += done.expextra;
 		player.gold += done.goldextra;
-		printf("%d Exp,",done.expextra);
+		frameprintf("%d Exp,",done.expextra);
 		linepreep(to_string(done.goldextra)+" gold.",2500);
 		done.extrado();
 	}
 	else{
 		player.exp += done.exp;
 		player.gold += done.goldex;
-		printf("%d Exp,",done.exp);
+		frameprintf("%d Exp,",done.exp);
 		linepreep(to_string(done.goldex)+" gold.",2500);
 	}
 	int forlv = player.lv;
@@ -448,7 +432,7 @@ void Fight::settlement(){
 		player.exp -= lvneed[player.lv + 1];
 		player.lv++;
 	}
-	if(forlv != player.lv)printf("Your Lv increases!    %d  \u2192  %d\n",forlv,player.lv);
+	if(forlv != player.lv)frameprintf("Your Lv increases!    %d  \u2192  %d\n",forlv,player.lv);
 }
 
 void Fight::fight(int y,char_bat en[],string fightn,settle z){
@@ -460,7 +444,8 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	for(int i = 0;i < y;i++)frisk[i]=en[i];
 	if(fightmain())settlement();
 	else linepreep("You Lose......",3000);
-	printf("\nPress [c] to return.\n");
+	frameprintf("\nPress [c] to return.\n");
+	drawframe();
 	int rrr = 1;
 	while(rrr){
 		rrr = GetDirection();

@@ -1,17 +1,17 @@
-#include "ChallengeMenu.h"
-#include "Challenges.h"
-#include "Growthpart.h"
-#include "things.h"
+#include"ChallengeMenu.h"
+#include"Challenges.h"
+#include"Growthpart.h"
+#include"things.h"
 
-#include <cstdio>
-#include <string>
+#include<cstdio>
+#include<string>
 
 using namespace std;
 
 void Chap1(){
 	menu pmenu;
 	pmenu.pre = [&]{
-		printf("Prologue - %s",ChapName[0].c_str());
+		frameprintf("Prologue - %s",ChapName[0].c_str());
 		pmenu.opts.clear();
 		for(int i = 0;i < progress[1] && i < 5;i++){
 			pmenu.add("0." + to_string(i + 1),[i]{
@@ -34,7 +34,7 @@ void Chap2(){
 
 void Shift(){
 	menu pmenu;
-	pmenu.pre = []{printf("Main Story");};
+	pmenu.pre = []{frameprintf("Main Story");};
 	for(int i = 0;i < progress[0];i++){
 		string title = i == 0 ? "Prologue - " : "Chapter " + to_string(i) + ":";
 		pmenu.add(title + ChapName[i],[i]{
@@ -48,7 +48,7 @@ void Shift(){
 
 void Skadi(){
 	menu pmenu;
-	pmenu.pre = []{printf("Gold Getting");};
+	pmenu.pre = []{frameprintf("Gold Getting");};
 	pmenu.add("Gold Getting 1",[]{if(manageteam_beforegame())Gold1();});
 	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
 	showmenu(pmenu);
@@ -56,7 +56,7 @@ void Skadi(){
 
 void Sans(){
 	menu pmenu;
-	pmenu.pre = []{printf("Exp Getting");};
+	pmenu.pre = []{frameprintf("Exp Getting");};
 	pmenu.add("Exp Getting 1",[]{if(manageteam_beforegame())Exp1();});
 	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
 	showmenu(pmenu);

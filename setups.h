@@ -1,25 +1,38 @@
 #pragma once
 
-#include <array>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <utility>
-#include <vector>
+#include<array>
+#include<functional>
+#include<cstddef>
+#include<cstdio>
+#include<string>
+#include<utility>
+#include<vector>
+#include<sstream>
 
 typedef std::function<void()> funcvoid;
 typedef std::function<bool()> funcbool;
 
-int GetDirection();
-void gotoxy(int x,int y);
-void hideCursor(bool hide);
+extern std::ostringstream framecontent;
+
+template<class... Args>
+void frameprintf(const char *format,Args... args){
+    int len = std::snprintf(nullptr,0,format,args...);
+    if(len <= 0)return;
+
+    std::vector<char> text(static_cast<std::size_t>(len) + 1);
+    std::snprintf(text.data(),text.size(),format,args...);
+    framecontent.write(text.data(),len);
+}
+
 void clearScreen();
+void drawframe();
+int GetDirection();
 int W_cos(int x);
 int between(int le,int targ,int ri);
 void linepreep(const char st[],int minisec);
 void linepreep(std::string st,int minisec);
 void exprinp(const char st[],int minisec);
-void stprinp(std::string st,int minisec);
+void exprinp(std::string st,int minisec);
 std::string code(std::string str);
 
 const int catalogCapacity = 110;

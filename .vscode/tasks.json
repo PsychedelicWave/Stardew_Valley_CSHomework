@@ -9,6 +9,7 @@
                 "-g",
                 "${workspaceFolder}/MainGame.cpp",
                 "${workspaceFolder}/setups.cpp",
+                "${workspaceFolder}/platform.cpp",
                 "${workspaceFolder}/things.cpp",
                 "${workspaceFolder}/Animeach.cpp",
                 "${workspaceFolder}/Challenges.cpp",
