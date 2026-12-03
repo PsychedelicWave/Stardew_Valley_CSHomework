@@ -1,4 +1,5 @@
 #include "Animeach.h"
+#include "Growthpart.h"
 #include "module.h"
 #include "things.h"
 
@@ -55,6 +56,7 @@ int main(){
 	linepreep("Now,goto the recruitment place immediately,and start the assessment!",5500);
 */
 	char_ac(charapin[TravellerId]);
+	playerteam.ch[0] = &charapin[TravellerId];
 	weaponpin[SwordId].sumhave++;
 	wea_ac(weaponpin[SwordId],charapin[TravellerId].name);
 	mainmenu(); 
@@ -70,7 +72,7 @@ void mainmenu(){
 	pmenu.pre = pre;
 	pmenu.add("Challenges",fights);
 	pmenu.add("Shop",shop,{make_pair([]{return player.lv >= 5;},"You must get level 5!")});
-	pmenu.add("Events",activity);
+	pmenu.add("Categories",upgrade);
 	pmenu.add("Others",others);
 	pmenu.footer = "Press [c] to exit the game";
 	showmenu(pmenu);

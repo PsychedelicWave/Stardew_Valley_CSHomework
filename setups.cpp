@@ -190,6 +190,8 @@ int lvneed[101] = {0,5,10,20,30,50,80,120,170,230,310,
 
 play player;
 
+team playerteam = team{{&Nullchar,&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
+
 double cal_atk(char_bat subj){return max(0.0,1.0 * (subj.atk + subj.wea.atk) * max(0,100 + subj.upatk_rate) / 100 + subj.upatk_c);}
 double cal_def(char_bat subj){return max(0.0,1.0 * (subj.def + subj.wea.def) * max(0,100 + subj.updef_rate) / 100 + subj.updef_c);}
 int cal_res(char_bat subj){return between(0,subj.res + subj.wea.res + subj.upres_c,100);}
@@ -449,9 +451,12 @@ void Fight::settlement(){
 	if(forlv != player.lv)printf("Your Lv increases!    %d  \u2192  %d\n",forlv,player.lv);
 }
 
-void Fight::fight(int x,int y,char_bat al[],char_bat en[],string fightn,settle z){
-	alsum = alleft = x,ensum = enleft = y,fightname = fightn,done = z;
-	for(int i = 0;i < x;i++)chara[i]=al[i];
+void Fight::fight(int y,char_bat en[],string fightn,settle z){
+	alsum = 0;
+	for(const character *who : playerteam.ch){
+		if(who && who != &Nullchar)chara[alsum++] = charcpy(*who);
+	}
+	alleft = alsum,ensum = enleft = y,fightname = fightn,done = z;
 	for(int i = 0;i < y;i++)frisk[i]=en[i];
 	if(fightmain())settlement();
 	else linepreep("You Lose......",3000);

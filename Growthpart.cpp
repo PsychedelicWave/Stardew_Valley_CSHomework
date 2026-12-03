@@ -55,3 +55,55 @@ void weaponshop(){
 	showmenu(pmenu);
 }
 
+static void chooseteamchar(int pos){
+	menu pmenu;
+	pmenu.pre = []{printf("Choose a character for this position\n");};
+	bool chosen = false;
+	for(character &who : charapin){
+		if(who.id == -1 || !who.have)continue;
+		bool selected = false;
+		for(character *member : playerteam.ch){
+			if(member == &who){
+				selected = true;break;
+			}
+		}
+		string name = who.name;
+		if(selected)name += "   Selected";
+		pmenu.add(name,[&who,&chosen,pos]{playerteam.ch[pos] = &who;chosen = true;},nullreq,selected ? truefunc : falsefunc);
+	}
+	pmenu.add("Clear This Position",[&]{playerteam.ch[pos] = &Nullchar;chosen = true;});
+	showmenu(pmenu,[&]{return chosen;});
+}
+
+void manageteam(){
+	menu pmenu;
+	pmenu.pre = [&]{
+		printf("Manage your Team\n");
+		pmenu.opts.clear();
+		for(int i = 0;i < 5;i++){
+			character *who = playerteam.ch[i];
+			pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
+		}
+	};
+	showmenu(pmenu);
+}
+
+bool manageteam_beforegame(){
+	menu pmenu;bool gamein = false;
+	pmenu.pre = [&]{
+		printf("Manage your Team\n");
+		pmenu.opts.clear();
+		for(int i = 0;i < 5;i++){
+			character *who = playerteam.ch[i];
+			pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
+		}
+		pmenu.add("Start Battle",[&]{gamein = true;},{{[]{
+			for(const character *who : playerteam.ch){
+				if(who && who != &Nullchar)return true;
+			}
+			return false;
+		},"You should at least add one character in your team"}});
+	};
+	showmenu(pmenu,[&]{return gamein;});
+	return gamein;
+}

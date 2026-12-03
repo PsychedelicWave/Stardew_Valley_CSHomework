@@ -112,6 +112,8 @@ struct team{
 	std::string teamname;
 };
 
+extern team playerteam;
+
 char_bat charcpy(const character &char2);
 
 template <std::size_t N>
@@ -155,5 +157,5 @@ struct Fight{
 	int cal_dam(char_bat subj,char_bat obj);
 	void settlement();
 	public:
-	void fight(int x,int y,char_bat al[],char_bat en[],std::string fightn,settle z);
+	void fight(int y,char_bat en[],std::string fightn,settle z);
 };
