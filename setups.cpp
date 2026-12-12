@@ -65,8 +65,8 @@ void exprinp(const char st[],int minisec){
 void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
 void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 
-void initSkill(skill &item,const string &name,int mode,bool open,int needsp,int last){
-	item = skill{name,open,mode,needsp,last};
+void initSkill(skill &item,const string &name,int mode,int needsp,int last){
+	item = skill{name,mode,needsp,last};
 }
 
 const char *weaponkindname(int kind){
@@ -190,8 +190,6 @@ double cal_atk(char_bat subj){return max(0.0,1.0 * (subj.atk + subj.wea.atk) * m
 double cal_def(char_bat subj){return max(0.0,1.0 * (subj.def + subj.wea.def) * max(0,100 + subj.updef_rate) / 100 + subj.updef_c);}
 int cal_res(char_bat subj){return between(0,subj.res + subj.wea.res + subj.upres_c,100);}
 
-settle::settle(int x,int y,int z,int w,funcbool eif,funcvoid edo){goldex =x,exp=y,goldextra=z,expextra=w,extraif=eif,extrado=edo;}
-
 bool Fight::endgame(){return !alleft || !enleft;}
 
 void Fight::skillmenu(int i){
@@ -248,9 +246,6 @@ void Fight::changesupply(int i){
 
 void Fight::opt_menu(int i){
 	menu pmenu;
-	if(!chara[i].sk.open && chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent && !chara[i].insupply){
-		skillmenu(i);return;
-	}
 	pmenu.pre = [&]{
 		printfightUI();
 		frameprintf("%s",chara[i].name.c_str());

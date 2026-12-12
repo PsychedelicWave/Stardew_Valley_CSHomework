@@ -38,8 +38,7 @@ std::string code(std::string str);
 const int catalogCapacity = 110;
 
 struct skill{
-	std::string name;
-	bool open; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing). open selects manual (true) or automatic (false) activation.
+	std::string name; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing).
 	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
 	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
 	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
@@ -87,7 +86,7 @@ extern character charapin[catalogCapacity];
 extern shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
 
 const char *weaponkindname(int kind);
-void initSkill(skill &item,const std::string &name,int mode,bool open,int needsp,int last);
+void initSkill(skill &item,const std::string &name,int mode,int needsp,int last);
 void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
@@ -157,7 +156,7 @@ void skill_done(char_bat);
 
 struct settle{
 	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
-	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc);
+	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc){goldex =x,exp=y,goldextra=z,expextra=w,extraif=eif,extrado=edo;}
 };
 
 struct Fight{

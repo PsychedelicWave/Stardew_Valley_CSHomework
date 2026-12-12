@@ -52,28 +52,28 @@ void Weapons_Starting(){
 skill Charge,Bursting,OverLoad,Salvation,Invul,Indes,Impreg,Black_F,ECore,SakuB;
 skill Cure,Spring,Target,Lava,Meteor,Key,MEGALO,REAN,GLAMOUR,F_S,Arcana,Penti;
 void Skills_Starting(){
-	initSkill(F_S,"Fallen Star",1,false,18,0);
+	initSkill(F_S,"Fallen Star",1,18,0);
 	F_S.firsp = 17;
 	F_S.atk_rate = 190;
 	F_S.up_tar = 1;
 	F_S.descrip = "Deals 190% ATK as physical damage and hits one extra target.";
 
-	initSkill(Black_F,"Black Mist",2,true,14,5);
+	initSkill(Black_F,"Black Mist",2,14,5);
 	Black_F.firsp = 12;
 	Black_F.upatk_rate = 120;
 	Black_F.updef_rate = 95;
 	Black_F.upres_c = 82;
 	Black_F.descrip = "For 5 turns, raises ATK by 120%, DEF by 95%, and RES by 82.";
 
-	initSkill(Lava,"Burn",2,false,7,0);
+	initSkill(Lava,"Burn",2,7,0);
 	Lava.atk_rate = 210;
 
-	initSkill(Meteor,"Meteorolite",2,true,18,0);
+	initSkill(Meteor,"Meteorolite",2,18,0);
 	Meteor.atk_rate = 460;
 	Meteor.firsp = 15;
 	Meteor.up_tar = 127;
 
-	initSkill(Key,"Key to the Order",2,true,18,7);
+	initSkill(Key,"Key to the Order",2,18,7);
 	Key.upatk_rate = 190;
 	Key.upres_c = 90;
 	Key.anti_stun = 3;
@@ -81,18 +81,18 @@ void Skills_Starting(){
 	Key.up_tar = 127;
 	Key.firsp = 15;
 
-	initSkill(Charge,"Charge",1,false,5,0);
+	initSkill(Charge,"Charge",1,5,0);
 	Charge.atk_rate = 240;
 	Charge.up_combo = 2;
 
-	initSkill(Bursting,"Bursting Mode",1,true,15,3);
+	initSkill(Bursting,"Bursting Mode",1,15,3);
 	Bursting.upatk_rate = 60;
 	Bursting.up_combo = 3;
 	Bursting.firsp = 7;
 	Bursting.begin_upbullets = 20;
 	Bursting.descrip = "Loads 20 rounds. For 3 turns, grants ATK +60% and 3 extra hits.";
 
-	initSkill(OverLoad,"Overloading Mode",1,false,15,3);
+	initSkill(OverLoad,"Overloading Mode",1,15,3);
 	OverLoad.upatk_rate = 56;
 	OverLoad.updef_c = -170;
 	OverLoad.upres_c = -17;
@@ -102,7 +102,7 @@ void Skills_Starting(){
 	OverLoad.firsp = 10;
 	OverLoad.done_upbullets = -114514;
 
-	initSkill(Salvation,"Salvation Mode",1,true,16,3);
+	initSkill(Salvation,"Salvation Mode",1,16,3);
 	Salvation.uphp = -130;
 	Salvation.upatk_rate = 25;
 	Salvation.updef_rate = 25;
@@ -112,26 +112,26 @@ void Skills_Starting(){
 	Salvation.begin_upbullets = 1000;
 	Salvation.done_upbullets = -114514;
 
-	initSkill(Cure,"Cure",4,true,3,0);
+	initSkill(Cure,"Cure",4,3,0);
 	Cure.uphp = 700;
 
-	initSkill(Spring,"Spring",4,false,6,2);
+	initSkill(Spring,"Spring",4,6,2);
 	Spring.uphp = 1400;
 	Spring.upatk_c = 400;
 	Spring.up_tar = 2;
 
-	initSkill(Target,"Targeted Medicine",4,true,6,5);
+	initSkill(Target,"Targeted Medicine",4,6,5);
 	Target.firsp = 16;
 	Target.uphp = 3900;
 	Target.upatk_c = 1500;
 	Target.updef_c = 900;
 	Target.upres_c = 90;
 
-	initSkill(Invul,"Invulnerable",0,false,8,5);
+	initSkill(Invul,"Invulnerable",0,8,5);
 	Invul.updef_rate = 100;
 	Invul.upres_c = 24;
 
-	initSkill(Indes,"Indestructible",0,true,15,8);
+	initSkill(Indes,"Indestructible",0,15,8);
 	Indes.uphp = 170;
 	Indes.upatk_rate = 80;
 	Indes.updef_rate = 130;
@@ -140,7 +140,7 @@ void Skills_Starting(){
 	Indes.weak = 90;
 	Indes.anti_def_rate = -30;
 
-	initSkill(Impreg,"Impregnable",0,true,18,9);
+	initSkill(Impreg,"Impregnable",0,18,9);
 	Impreg.uphp = 410;
 	Impreg.updef_rate = 430;
 	Impreg.upres_c = 40;
@@ -149,14 +149,14 @@ void Skills_Starting(){
 	Impreg.anti_stun = 2;
 	Impreg.selfweak = -55;
 
-	initSkill(MEGALO,"MEGALOVANIA",0,true,16,0);
+	initSkill(MEGALO,"MEGALOVANIA",0,16,0);
 	// Missing-HP scaling: 85%.
 	MEGALO.upatk_c = 2400;
 
-	initSkill(REAN,"REANIMATION",0,false,-1,0);
+	initSkill(REAN,"REANIMATION",0,-1,0);
 	// Revival HP: 60%.
 
-	initSkill(GLAMOUR,"MEGALOGLAMOUR",1,false,14,0);
+	initSkill(GLAMOUR,"MEGALOGLAMOUR",1,14,0);
 	// Execute threshold: 19%. Target HP scaling: 26%.
 }
 
