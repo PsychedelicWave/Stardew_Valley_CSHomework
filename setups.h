@@ -44,7 +44,10 @@ struct skill{
 	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
 	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
 	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
+	std::string descrip;
 }; // needsp = -1 means passive. last = -1 means permanent.
+
+enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
 
 struct weapon{
 	int atk,def,res,star,sumhave,kind;
@@ -83,6 +86,7 @@ extern character Nullchar;
 extern character charapin[catalogCapacity];
 extern shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
 
+const char *weaponkindname(int kind);
 void initSkill(skill &item,const std::string &name,int mode,bool open,int needsp,int last);
 void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,

@@ -27,31 +27,26 @@ void Challenges_Starting(){
 }
 
 void Weapons_Starting(){
-	initWeapon(GunId,"Normal Pistol",0,1,120,0,0);
-	initWeapon(NewId,"New Type Pistol",0,2,200,0,0);
-	initWeapon(SniperId,"Sniper Rifle",0,4,420,0,0);
-	initWeapon(TechId,"Gun of Technology",0,5,615,0,0);
-	initWeapon(ExusiaiId,"Vector from Laterano",0,6,725,0,0);
-	initWeapon(WoodId,"Wood Spear",1,1,115,0,0);
-	initWeapon(MetalId,"Metal Spear",1,3,300,0,0);
-	initWeapon(SteelId,"Steel Spear",1,4,1150,0,0);
-	initWeapon(FireId,"Spear of Fire",1,5,1750,0,0);
-	initWeapon(JusticeId,"Spear of Justice",1,6,3250,0,0);
-	initWeapon(OldId,"Old Wand",2,1,55,0,0);
-	initWeapon(GoodId,"Nice Wand",2,2,185,0,0);
-	initWeapon(WizardId,"Wizard's Wand",2,3,325,0,14);
-	initWeapon(StormId,"Wand of Storm",2,5,1200,0,55);
-	initWeapon(DestroyId,"Wand of Destroy",2,6,2600,0,110);
-	initWeapon(SwordId,"Broken Sword",3,1,55,100,10);
-	initWeapon(SharpId,"Sharp Sword",3,2,185,155,21);
-	initWeapon(KingId,"King's Sword",3,3,325,275,32);
-	initWeapon(HeroId,"Hero's Sword",3,5,1200,460,57);
-	initWeapon(HopeId,"Sword of Hope",3,6,2600,650,110);
-	initWeapon(WornId,"Worn Shield",4,1,0,140,0);
-	initWeapon(PlocieId,"Police Shield",4,2,55,350,14);
-	initWeapon(MilitaryId,"Military Shield",4,3,140,650,28);
-	initWeapon(ArmorId,"Armor",4,4,140,1200,33);
-	initWeapon(FutureId,"Future Armor",4,6,1200,1750,47);
+	initWeapon(GunId,"Normal Pistol",RifleKind,1,120,0,0);
+	initWeapon(NewId,"New Type Pistol",RifleKind,2,200,0,0);
+	initWeapon(SniperId,"Sniper Rifle",RifleKind,4,420,0,0);
+	initWeapon(TechId,"Gun of Technology",RifleKind,5,615,0,0);
+	initWeapon(ExusiaiId,"Vector from Laterano",RifleKind,6,725,0,0);
+	initWeapon(OldId,"Old Wand",WandKind,1,55,0,0);
+	initWeapon(GoodId,"Nice Wand",WandKind,2,185,0,0);
+	initWeapon(WizardId,"Wizard's Wand",WandKind,3,325,0,14);
+	initWeapon(StormId,"Wand of Storm",WandKind,5,1200,0,55);
+	initWeapon(DestroyId,"Wand of Destroy",WandKind,6,2600,0,110);
+	initWeapon(SwordId,"Broken Sword",SwordKind,1,55,100,10);
+	initWeapon(SharpId,"Sharp Sword",SwordKind,2,185,155,21);
+	initWeapon(KingId,"King's Sword",SwordKind,3,325,275,32);
+	initWeapon(HeroId,"Hero's Sword",SwordKind,5,1200,460,57);
+	initWeapon(HopeId,"Sword of Hope",SwordKind,6,2600,650,110);
+	initWeapon(WornId,"Worn Shield",ArmorKind,1,0,140,0);
+	initWeapon(PlocieId,"Police Shield",ArmorKind,2,55,350,14);
+	initWeapon(MilitaryId,"Military Shield",ArmorKind,3,140,650,28);
+	initWeapon(ArmorId,"Armor",ArmorKind,4,140,1200,33);
+	initWeapon(FutureId,"Future Armor",ArmorKind,6,1200,1750,47);
 }
 
 skill Charge,Bursting,OverLoad,Salvation,Invul,Indes,Impreg,Black_F,ECore,SakuB;
@@ -61,12 +56,14 @@ void Skills_Starting(){
 	F_S.firsp = 17;
 	F_S.atk_rate = 190;
 	F_S.up_tar = 1;
+	F_S.descrip = "Deals 190% ATK as physical damage and hits one extra target.";
 
 	initSkill(Black_F,"Black Mist",2,true,14,5);
 	Black_F.firsp = 12;
 	Black_F.upatk_rate = 120;
 	Black_F.updef_rate = 95;
 	Black_F.upres_c = 82;
+	Black_F.descrip = "For 5 turns, raises ATK by 120%, DEF by 95%, and RES by 82.";
 
 	initSkill(Lava,"Burn",2,false,7,0);
 	Lava.atk_rate = 210;
@@ -93,6 +90,7 @@ void Skills_Starting(){
 	Bursting.up_combo = 3;
 	Bursting.firsp = 7;
 	Bursting.begin_upbullets = 20;
+	Bursting.descrip = "Loads 20 rounds. For 3 turns, grants ATK +60% and 3 extra hits.";
 
 	initSkill(OverLoad,"Overloading Mode",1,false,15,3);
 	OverLoad.upatk_rate = 56;
@@ -169,19 +167,16 @@ void Characters_Starting(){
 	player.name = "";
 	player.per_sig = ""; 
 
-	initCharacter(TravellerId,"Traveller",3,5,1,855,361,9,4835,F_S,weaponpin[SwordId],true);
-	initCharacter(HitoriId,"Hitori",2,6,2,1243,364,35,4447,Black_F,weaponpin[OldId],false);
-	initCharacter(CesiumId,"CsOH",0,6,1,1939,299,5,3645,Bursting,weaponpin[ExusiaiId],true,3);
+	initCharacter(TravellerId,"Traveller",SwordKind,5,1,855,361,9,4835,F_S,weaponpin[SwordId],true);
+	initCharacter(HitoriId,"Hitori",WandKind,6,2,1243,364,35,4447,Black_F,weaponpin[OldId],false);
+	initCharacter(CesiumId,"CsOH",RifleKind,6,1,1939,299,5,3645,Bursting,weaponpin[ExusiaiId],true,3);
+	weaponpin[ExusiaiId].sumhave = 1;
 }
 
 void Shop_Starting(){
 	wea(GunId,100,5,0);
 	wea(NewId,250,8,1);
 	wea(SniperId,350,15,2);
-	wea(WoodId,30,5,3);
-	wea(MetalId,100,10,4);
-	wea(SteelId,700,14,5);
-	wea(FireId,1200,20,6);
 	wea(OldId,120,5,7);
 	wea(GoodId,250,8,8);
 	wea(WizardId,600,10,9);

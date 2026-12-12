@@ -129,7 +129,7 @@ void upgrade(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Categories\n");};
 	pmenu.add("Manage your Team",manageteam);
-	pmenu.add("Characaters",nullptr);
-	pmenu.add("Weapons",nullptr);
+	pmenu.add("Characters",charactermenu);
+	pmenu.add("Weapons",weaponmenu);
 	showmenu(pmenu);
 }

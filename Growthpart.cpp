@@ -28,7 +28,11 @@ bool buy_prog(const shopthing &whatpro){
 			return false;
 		}
 		player.gold -= whatpro.sunning;
-		if(whatpro.tybuy)charapin[whatpro.itemId].have = true;
+		if(whatpro.tybuy){
+			character &who = charapin[whatpro.itemId];
+			if(!who.have && who.wea)who.wea->sumhave++;
+			who.have = true;
+		}
 		else weaponpin[whatpro.itemId].sumhave++;
 		frameprintf("You use %d gold to buy \"",whatpro.sunning);
 		frameprintf("%s",name.c_str());
@@ -106,4 +110,94 @@ bool manageteam_beforegame(){
 	};
 	showmenu(pmenu,[&]{return gamein;});
 	return gamein;
+}
+
+static void waitforreturn(){
+	frameprintf("\n\nPress [c] to return");
+	drawframe();
+	while(GetDirection() != 0){}
+}
+
+static void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = falsefunc){
+	if(pmenu.opts.empty()){
+		clearScreen();
+		pmenu.pre();
+		frameprintf("%s",empty);
+		waitforreturn();
+		return;
+	}
+	showmenu(pmenu,exitmenu);
+}
+
+static string weaponlabel(const weapon &item,int &equipped){
+	string name = item.name + " (" + to_string(item.sumhave);
+	equipped = 0;
+	for(const character &who : charapin){
+		if(who.id == -1 || !who.have || who.wea != &item)continue;
+		name += equipped == 0 ? ", Equipped by:" : ", ";
+		name += who.name;
+		equipped++;
+	}
+	return name + ")";
+}
+
+static void weaponchange(character &x){
+	menu pmenu;
+	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.name.c_str());};
+	bool changed = false;
+	for(weapon &item : weaponpin){
+		if(item.id == -1 || item.sumhave <= 0)continue;
+		int equipped;
+		string name = weaponlabel(item,equipped);
+		bool available = x.wea == &item || equipped < item.sumhave;
+		pmenu.add(name,[&item,&x,&changed]{x.wea = &item;changed = true;},
+			{make_pair([available]{return available;},"All copies of this weapon are equipped.")});
+	}
+	showinventory(pmenu,"No weapons owned.",[&]{return changed;});
+}
+
+static void characterinfo(character &x){
+	menu pmenu;
+	pmenu.pre = [&]{
+		frameprintf("%s\n",x.name.c_str());
+		frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.hp)).c_str());
+		frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
+		if(x.sk){
+			frameprintf("\nSkill: %s   SP: %d/%d\n",x.sk->name.c_str(),x.sk->firsp,x.sk->needsp);
+			frameprintf("%s\n",x.sk->descrip.empty() ? "No skill description." : x.sk->descrip.c_str());
+		}
+		else frameprintf("\nNo skill equipped.\n");
+		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->name.c_str() : "None");
+	};
+	pmenu.add("Change the weapon",[&]{weaponchange(x);});
+	showmenu(pmenu);
+}
+
+void charactermenu(){
+	menu pmenu;
+	pmenu.pre = []{frameprintf("Characters\n");};
+	for(character &who : charapin){
+		if(who.id != -1 && who.have)pmenu.add(who.name,[&who]{characterinfo(who);});
+	}
+	showinventory(pmenu,"No characters owned.");
+}
+
+static void weaponinfo(const weapon &item){
+	clearScreen();
+	frameprintf("%s   ",item.name.c_str());
+	for(int i = 0;i < item.star;i++)frameprintf("\u2605");
+	frameprintf("\n%-15s%-15s\n",("ATK Bonus: " + to_string(item.atk)).c_str(),("DEF Bonus: " + to_string(item.def)).c_str());
+	frameprintf("%-15s%-15s",("RES Bonus: " + to_string(item.res)).c_str(),(string("Type: ") + weaponkindname(item.kind)).c_str());
+	waitforreturn();
+}
+
+void weaponmenu(){
+	menu pmenu;
+	pmenu.pre = []{frameprintf("Weapons\n");};
+	for(const weapon &item : weaponpin){
+		if(item.id == -1 || item.sumhave <= 0)continue;
+		int equipped;
+		pmenu.add(weaponlabel(item,equipped),[&item]{weaponinfo(item);});
+	}
+	showinventory(pmenu,"No weapons owned.");
 }

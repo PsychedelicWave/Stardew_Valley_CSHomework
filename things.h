@@ -4,7 +4,6 @@
 
 enum WeaponId{
 	GunId = 0,NewId = 1,SniperId = 2,TechId = 3,ExusiaiId = 4,
-	WoodId = 5,MetalId = 6,SteelId = 7,FireId = 8,JusticeId = 9,
 	OldId = 10,GoodId = 11,WizardId = 12,StormId = 13,DestroyId = 14,
 	SwordId = 15,SharpId = 16,KingId = 17,HeroId = 18,HopeId = 19,
 	WornId = 20,PlocieId = 21,MilitaryId = 22,ArmorId = 23,FutureId = 24,

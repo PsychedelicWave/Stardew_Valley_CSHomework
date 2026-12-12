@@ -69,11 +69,21 @@ void initSkill(skill &item,const string &name,int mode,bool open,int needsp,int 
 	item = skill{name,open,mode,needsp,last};
 }
 
+const char *weaponkindname(int kind){
+	switch(kind){
+		case RifleKind:return "Rifle";
+		case WandKind:return "Wand";
+		case SwordKind:return "Sword";
+		case ArmorKind:return "Armor";
+		default:return "Unknown";
+	}
+}
+
 weapon weaponpin[catalogCapacity];
 void initWeapon(int id,const string &name,int kind,int star,int atk,int def,int res){
 	assert(id >= 0 && id < catalogCapacity);
 	assert(weaponpin[id].id == -1 || weaponpin[id].name == name);
-	weaponpin[id] = weapon{atk,def,res,star,0,kind,id,kind == 0,name};
+	weaponpin[id] = weapon{atk,def,res,star,0,kind,id,kind == RifleKind,name};
 }
 
 character Nullchar;
