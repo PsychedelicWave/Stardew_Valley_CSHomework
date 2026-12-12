@@ -37,6 +37,8 @@ std::string code(std::string str);
 
 const int catalogCapacity = 110;
 
+struct char_bat;
+
 struct skill{
 	std::string name; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing).
 	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
@@ -44,6 +46,8 @@ struct skill{
 	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
 	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
 	std::string descrip;
+	std::function<void(char_bat &self,char_bat allies[],int allyCount,
+	                   char_bat enemies[],int enemyCount)> effect;
 }; // needsp = -1 means passive. last = -1 means permanent.
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
@@ -151,7 +155,6 @@ std::array<char_bat,N> charcpy(character *const (&characters)[N]){
 double cal_atk(char_bat subj);
 double cal_def(char_bat subj);
 int cal_res(char_bat subj);
-void skill_start(char_bat,char_bat[]);
 void skill_done(char_bat);
 
 struct settle{
@@ -164,6 +167,7 @@ struct Fight{
 	int alsum,ensum;int alleft,enleft;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	bool endgame();
+	void skill_start(char_bat &self,char_bat allies[],int allyCount,char_bat enemies[],int enemyCount);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void changesupply(int i);

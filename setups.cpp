@@ -192,10 +192,31 @@ int cal_res(char_bat subj){return between(0,subj.res + subj.wea.res + subj.upres
 
 bool Fight::endgame(){return !alleft || !enleft;}
 
+static int updatealive(char_bat side[],int size){
+	int living = 0;
+	for(int i = 0;i < size;i++){
+		if(side[i].hp <= 0){
+			side[i].hp = 0;
+			side[i].alive = false;
+		}
+		if(side[i].alive)living++;
+	}
+	return living;
+}
+
+void Fight::skill_start(char_bat &self,char_bat allies[],int allyCount,char_bat enemies[],int enemyCount){
+	self.sp = 0;
+	self.inskill = self.sk.last;
+	if(!self.sk.effect)return;
+
+	self.sk.effect(self,allies,allyCount,enemies,enemyCount);
+	alleft = updatealive(chara,alsum);
+	enleft = updatealive(frisk,ensum);
+}
+
 void Fight::skillmenu(int i){
 	chara[i].acted = true;
-	chara[i].sp = 0;chara[i].inskill = chara[i].sk.last;
-	skill_start(chara[i],frisk);
+	skill_start(chara[i],chara,alsum,frisk,ensum);
 }
 
 void Fight::atkmenu(int i){
@@ -289,11 +310,10 @@ bool Fight::fightmain(){
 			printfightUI();
 			linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
 		}
-		for(int i = 0;i < ensum;i++){
+		for(int i = 0;i < ensum && !endgame();i++){
 			if(frisk[i].stun || !frisk[i].alive)continue;
 			if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
-				frisk[i].sp = 0;frisk[i].inskill = frisk[i].sk.last;
-				skill_start(frisk[i],chara);
+				skill_start(frisk[i],frisk,ensum,chara,alsum);
 			}
 			else{
 				vector<int> atkord;for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
@@ -458,10 +478,6 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 }
 
 skill sk;
-void skill_start(char_bat subj,char_bat obj[]){
-	
-}
-
 void skill_done(char_bat subj){
 	
 }
