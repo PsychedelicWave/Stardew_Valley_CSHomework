@@ -112,12 +112,6 @@ bool manageteam_beforegame(){
 	return gamein;
 }
 
-static void waitforreturn(){
-	frameprintf("\n\nPress [c] to return");
-	drawframe();
-	while(GetDirection() != 0){}
-}
-
 static void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = falsefunc){
 	if(pmenu.opts.empty()){
 		clearScreen();

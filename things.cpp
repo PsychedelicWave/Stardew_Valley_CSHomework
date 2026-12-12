@@ -52,14 +52,15 @@ void Weapons_Starting(){
 skill Charge,Bursting,OverLoad,Salvation,Invul,Indes,Impreg,Black_F,ECore,SakuB;
 skill Cure,Spring,Target,Lava,Meteor,Key,MEGALO,REAN,GLAMOUR,F_S,Arcana,Penti;
 void Skills_Starting(){
-	initSkill(F_S,"Fallen Star",1,18,0);
-	F_S.firsp = 17;
+	initSkill(F_S,"Fallen Star",1,18,0,17,true);
 	F_S.atk_rate = 190;
-	F_S.up_tar = 1;
+	F_S.tar = 2;
+	F_S.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate);
+	};
 	F_S.descrip = "Deals 190% ATK as physical damage and hits one extra target.";
 
-	initSkill(Black_F,"Black Mist",2,14,5);
-	Black_F.firsp = 12;
+	initSkill(Black_F,"Black Mist",2,14,5,12);
 	Black_F.upatk_rate = 120;
 	Black_F.updef_rate = 95;
 	Black_F.upres_c = 82;
@@ -68,38 +69,34 @@ void Skills_Starting(){
 	initSkill(Lava,"Burn",2,7,0);
 	Lava.atk_rate = 210;
 
-	initSkill(Meteor,"Meteorolite",2,18,0);
+	initSkill(Meteor,"Meteorolite",2,18,0,15);
 	Meteor.atk_rate = 460;
-	Meteor.firsp = 15;
 	Meteor.up_tar = 127;
 
-	initSkill(Key,"Key to the Order",2,18,7);
+	initSkill(Key,"Key to the Order",2,18,7,15);
 	Key.upatk_rate = 190;
 	Key.upres_c = 90;
 	Key.anti_stun = 3;
-	Key.weak = 45;
+	Key.anti_weak = 45;
 	Key.up_tar = 127;
-	Key.firsp = 15;
 
 	initSkill(Charge,"Charge",1,5,0);
 	Charge.atk_rate = 240;
 	Charge.up_combo = 2;
 
-	initSkill(Bursting,"Bursting Mode",1,15,3);
+	initSkill(Bursting,"Bursting Mode",1,15,3,7);
 	Bursting.upatk_rate = 60;
 	Bursting.up_combo = 3;
-	Bursting.firsp = 7;
 	Bursting.begin_upbullets = 20;
 	Bursting.descrip = "Loads 20 rounds. For 3 turns, grants ATK +60% and 3 extra hits.";
 
-	initSkill(OverLoad,"Overloading Mode",1,15,3);
+	initSkill(OverLoad,"Overloading Mode",1,15,3,10);
 	OverLoad.upatk_rate = 56;
 	OverLoad.updef_c = -170;
 	OverLoad.upres_c = -17;
 	OverLoad.begin_upbullets = 1000;
 	OverLoad.up_combo = 4;
 	OverLoad.stunself = 1;
-	OverLoad.firsp = 10;
 	OverLoad.done_upbullets = -114514;
 
 	initSkill(Salvation,"Salvation Mode",1,16,3);
@@ -120,8 +117,7 @@ void Skills_Starting(){
 	Spring.upatk_c = 400;
 	Spring.up_tar = 2;
 
-	initSkill(Target,"Targeted Medicine",4,6,5);
-	Target.firsp = 16;
+	initSkill(Target,"Targeted Medicine",4,6,5,16);
 	Target.uphp = 3900;
 	Target.upatk_c = 1500;
 	Target.updef_c = 900;
@@ -131,20 +127,18 @@ void Skills_Starting(){
 	Invul.updef_rate = 100;
 	Invul.upres_c = 24;
 
-	initSkill(Indes,"Indestructible",0,15,8);
+	initSkill(Indes,"Indestructible",0,15,8,12);
 	Indes.uphp = 170;
 	Indes.upatk_rate = 80;
 	Indes.updef_rate = 130;
 	Indes.upres_c = 84;
-	Indes.firsp = 12;
-	Indes.weak = 90;
+	Indes.anti_weak = 90;
 	Indes.anti_def_rate = -30;
 
-	initSkill(Impreg,"Impregnable",0,18,9);
+	initSkill(Impreg,"Impregnable",0,18,9,8);
 	Impreg.uphp = 410;
 	Impreg.updef_rate = 430;
 	Impreg.upres_c = 40;
-	Impreg.firsp = 8;
 	Impreg.anti_atk_rate = -30;
 	Impreg.anti_stun = 2;
 	Impreg.selfweak = -55;

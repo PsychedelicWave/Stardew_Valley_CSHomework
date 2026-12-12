@@ -27,6 +27,7 @@ void frameprintf(const char *format,Args... args){
 void clearScreen();
 void drawframe();
 int GetDirection();
+void waitforreturn();
 int W_cos(int x);
 int between(int le,int targ,int ri);
 void linepreep(const char st[],int minisec);
@@ -38,16 +39,17 @@ std::string code(std::string str);
 const int catalogCapacity = 110;
 
 struct char_bat;
+struct Fight;
 
 struct skill{
 	std::string name; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing).
-	int mode,needsp,last,atk = 0,atk_rate = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
-	int firsp = 0,uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0;
-	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0,every_stun = 0;
-	int silentime = 0,weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;
+	int mode,needsp,last,firsp,atk_C = 0,atk_rate = 0,tar = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
+	int uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0; //anothermode:change the damage mode to <anothermode> prefix_anti:means dothis to enemy
+	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0;
+	int silentime = 0,anti_weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;//silentim: slient your enemy for <silentim> rounds.up_tar:increase normal attack targets
+	bool consumeact = false;
 	std::string descrip;
-	std::function<void(char_bat &self,char_bat allies[],int allyCount,
-	                   char_bat enemies[],int enemyCount)> effect;
+	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect;
 }; // needsp = -1 means passive. last = -1 means permanent.
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
@@ -90,7 +92,7 @@ extern character charapin[catalogCapacity];
 extern shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
 
 const char *weaponkindname(int kind);
-void initSkill(skill &item,const std::string &name,int mode,int needsp,int last);
+void initSkill(skill &item,const std::string &name,int mode,int needsp,int last,int firsp = 0,bool consumeact = false);
 void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
@@ -167,15 +169,18 @@ struct Fight{
 	int alsum,ensum;int alleft,enleft;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	bool endgame();
-	void skill_start(char_bat &self,char_bat allies[],int allyCount,char_bat enemies[],int enemyCount);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void changesupply(int i);
 	void opt_menu(int i);
 	bool fightmain();
 	void printfightUI();
-	int cal_dam(char_bat subj,char_bat obj);
+	int cal_dam(const char_bat &subj,const char_bat &obj);
+	void syncalive();
+	void applyDamage(const char_bat &self,char_bat &targ,int damage,int mode);
+	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
+	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate);
 	void fight(int y,char_bat en[],std::string fightn,settle z);
 };

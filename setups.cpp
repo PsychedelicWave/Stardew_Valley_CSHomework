@@ -43,6 +43,12 @@ int GetDirection(){
     return ret;
 }
 
+void waitforreturn(){
+	frameprintf("\n\nPress [c] to return");
+	drawframe();
+	while(GetDirection() != 0){}
+}
+
 int W_cos(int x){
 	if(!x)return 0;
 	return 1 + W_cos(x / 10);
@@ -65,8 +71,9 @@ void exprinp(const char st[],int minisec){
 void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
 void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 
-void initSkill(skill &item,const string &name,int mode,int needsp,int last){
-	item = skill{name,mode,needsp,last};
+void initSkill(skill &item,const string &name,int mode,int needsp,int last,int firsp/* = 0*/,bool consumeact/*=false*/){
+	item = skill{name,mode,needsp,last,firsp};
+	item.consumeact = consumeact;
 }
 
 const char *weaponkindname(int kind){
@@ -204,19 +211,48 @@ static int updatealive(char_bat side[],int size){
 	return living;
 }
 
-void Fight::skill_start(char_bat &self,char_bat allies[],int allyCount,char_bat enemies[],int enemyCount){
-	self.sp = 0;
-	self.inskill = self.sk.last;
-	if(!self.sk.effect)return;
-
-	self.sk.effect(self,allies,allyCount,enemies,enemyCount);
+void Fight::syncalive(){
 	alleft = updatealive(chara,alsum);
 	enleft = updatealive(frisk,ensum);
 }
 
+static bool skillready(const char_bat &who){
+	return who.sk.effect && who.sk.needsp >= 0 && who.sp >= who.sk.needsp && !who.inskill;
+}
+
+void Fight::applySkill(char_bat &self,char_bat &targ){
+	self.sk.effect(*this,self,targ);
+	syncalive();
+}
+
 void Fight::skillmenu(int i){
-	chara[i].acted = true;
-	skill_start(chara[i],chara,alsum,frisk,ensum);
+	char_bat &exct = chara[i];
+	int atked = 0;
+	const int limit = min(max(1,exct.sk.tar),enleft);
+	bool att[5]{};
+	menu pmenu;
+	pmenu.pre = [&]{
+		printfightUI();
+		frameprintf("Choose an enemy to use the skill:");
+		pmenu.opts.clear();
+		for(int j = 0;j < ensum;j++){
+			char_bat &targ = frisk[j];
+			string name = targ.name;
+			if(!targ.alive)name += "   Defeated";
+			else if(att[j])name += "   Selected";
+			pmenu.add(name,[&,j]{
+				if(atked == 0){
+					exct.sp = 0;
+					exct.inskill = exct.sk.last;
+					exct.acted = exct.sk.consumeact;
+				}
+				att[j] = true;
+				atked++;
+				applySkill(exct,frisk[j]);
+			},nullreq,[&,j]{return !frisk[j].alive || att[j];});
+		}
+	};
+	showmenu(pmenu,[&]{return endgame() || !exct.alive || atked >= limit;});
 }
 
 void Fight::atkmenu(int i){
@@ -232,17 +268,8 @@ void Fight::atkmenu(int i){
 		pmenu.add(name,[&,j]{
 			int truedam = cal_dam(exct,targ);
 			if(exct.wea.usebullets)exct.bullets -= exct.combo;
-			targ.hp = max(0,targ.hp-truedam);
 			atked++;
-			clearScreen();
-			printfightUI();
-			if(exct.mode == 1)frameprintf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-			if(exct.mode == 2)frameprintf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-			linepreep("!",1500);
-			if(targ.hp == 0){
-				targ.alive = false,enleft--;
-				linepreep(targ.name+" has been defeated!",2000);
-			}
+			applyDamage(exct,targ,truedam,exct.mode);
 			att[j]=exct.acted=true;
 		},{make_pair([&,j]{return !att[j];},"This enemy has been attacked by the same character previously."),
 		make_pair([&,j]{return !exct.wea.usebullets || exct.bullets >= exct.combo;},"Not enough bullets!")},disabled);
@@ -272,16 +299,17 @@ void Fight::opt_menu(int i){
 		frameprintf("%s",chara[i].name.c_str());
 		if(chara[i].silent)frameprintf("   Silenced   %d",chara[i].silent);
 		if(chara[i].inskill)frameprintf("   Skill Continuing   %d",chara[i].inskill);
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && !chara[i].silent)frameprintf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
+		bool ready = skillready(chara[i]);
+		if(ready && !chara[i].silent)frameprintf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
 		pmenu.opts.clear();
 		string skilname = "Use the skill";
-		funcbool disabled = [&]{return chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent;};
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill && chara[i].silent)skilname += "   Silenced";
+		funcbool disabled = [&]{return chara[i].silent != 0;};
+		if(ready && chara[i].silent)skilname += "   Silenced";
 		pmenu.add("Normal Attack",[&]{atkmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
-		if(chara[i].sp >= chara[i].sk.needsp && !chara[i].inskill)pmenu.add(skilname,[&]{skillmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")},disabled);
+		if(ready)pmenu.add(skilname,[&]{skillmenu(i);},{make_pair([&]{return !chara[i].insupply;},"Supplying...")},disabled);
 		if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i);});
 	};
-	showmenu(pmenu,[&]{return endgame() || chara[i].acted;});
+	showmenu(pmenu,[&]{return endgame() || !chara[i].alive || chara[i].acted;});
 }
 
 bool Fight::fightmain(){
@@ -295,7 +323,7 @@ bool Fight::fightmain(){
 			for(int i = 0;i < alsum;i++){
 				string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
 				if(!chara[i].alive)name += "   Defeated";
-				else if(chara[i].sp == chara[i].sk.needsp && !chara[i].silent)name += " !";
+				else if(skillready(chara[i]) && !chara[i].silent)name += " !";
 				pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
 				make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
 			}
@@ -305,33 +333,42 @@ bool Fight::fightmain(){
 		if(endgame())break;
 		bool autoskip = true;
 		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
+		for(int i = 0;i < ensum;i++)if(frisk[i].alive){
+			if(frisk[i].sp < frisk[i].sk.needsp && !frisk[i].inskill)frisk[i].sp++;
+			if(frisk[i].inskill){
+				if(frisk[i].sk.last != -1)if(!--frisk[i].inskill)skill_done(frisk[i]);
+			}
+			if(frisk[i].stun)frisk[i].stun--;
+			if(frisk[i].silent)frisk[i].silent--;
+		}
 		if(autoskip){
 			clearScreen();
 			printfightUI();
 			linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
 		}
 		for(int i = 0;i < ensum && !endgame();i++){
-			if(frisk[i].stun || !frisk[i].alive)continue;
-			if(!frisk[i].silent && frisk[i].sp >= frisk[i].sk.needsp && !frisk[i].inskill){
-				skill_start(frisk[i],frisk,ensum,chara,alsum);
-			}
-			else{
-				vector<int> atkord;for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
-				random_shuffle(atkord.begin(),atkord.end());int siz = atkord.size();
-				for(int j = 0;j < min(frisk[i].targ,siz);j++){
-					char_bat &exct=frisk[i],&targ = chara[atkord[j]];
-					int truedam = cal_dam(exct,targ);
-					targ.hp = max(0,targ.hp-truedam);
-					clearScreen();
-					printfightUI();
-					if(exct.mode == 1)frameprintf("%s has done %d physical damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-					if(exct.mode == 2)frameprintf("%s has done %d arts damage to %s",exct.name.c_str(),truedam,targ.name.c_str());
-					linepreep("!",1500);
-					if(targ.hp == 0){
-						targ.alive = false;--alleft;
-						linepreep(targ.name+" has been defeated!",2000);
-					}
+			char_bat &exct = frisk[i];
+			if(exct.stun || !exct.alive)continue;
+			vector<int> atkord;
+			for(int j = 0;j < alsum;j++)if(chara[j].alive)atkord.push_back(j);
+			random_shuffle(atkord.begin(),atkord.end());
+			int siz = atkord.size();
+			if(skillready(exct) && !exct.silent){
+				exct.sp = 0;
+				exct.inskill = exct.sk.last;
+				const int limit = min(max(1,exct.sk.tar),siz);
+				for(int j = 0;j < limit && exct.alive && !endgame();j++){
+					if(chara[atkord[j]].alive)applySkill(exct,chara[atkord[j]]);
 				}
+				if(exct.sk.consumeact || !exct.alive || endgame())continue;
+			}
+			int atked = 0;
+			for(int j : atkord){
+				if(atked >= exct.targ || endgame())break;
+				char_bat &targ = chara[j];
+				if(!targ.alive)continue;
+				applyDamage(exct,targ,cal_dam(exct,targ),exct.mode);
+				atked++;
 			}
 		}
 		if(endgame())break;
@@ -346,14 +383,6 @@ bool Fight::fightmain(){
 			if(chara[i].stun)chara[i].stun--;
 			if(chara[i].silent)chara[i].silent--;
 			if(chara[i].insupply)chara[i].bullets += 3;
-		}
-		for(int i = 0;i < ensum;i++)if(frisk[i].alive){
-			if(frisk[i].sp < frisk[i].sk.needsp && !frisk[i].inskill)frisk[i].sp++;
-			if(frisk[i].inskill){
-				if(frisk[i].sk.last != -1)if(!--frisk[i].inskill)skill_done(frisk[i]);
-			}
-			if(frisk[i].stun)frisk[i].stun--;
-			if(frisk[i].silent)frisk[i].silent--;
 		}
 	}
 	clearScreen();
@@ -430,11 +459,35 @@ void Fight::printfightUI(){
 	frameprintf("\n\n");
 }
 
-int Fight::cal_dam(char_bat subj,char_bat obj){
-	double subatk = cal_atk(subj);
-	if(subj.mode == 1)return max(1,(int)(max(subatk / 20,subatk - cal_def(obj)) * max(0,100 + obj.weaken) / 100)) * subj.combo;
-	else if(subj.mode == 2)return max(1,(int)(max(subatk / 20,subatk * (100 - cal_res(obj)) / 100) * max(0,100 + obj.weaken) / 100)) * subj.combo;
-	else return subatk;//mode = 4
+static int damageagainst(double attack,const char_bat &target,int mode){
+	if(mode == 1)return max(1,(int)(max(attack / 20,attack - cal_def(target)) * max(0,100 + target.weaken) / 100));
+	if(mode == 2)return max(1,(int)(max(attack / 20,attack * (100 - cal_res(target)) / 100) * max(0,100 + target.weaken) / 100));
+	return attack;
+}
+
+int Fight::cal_dam(const char_bat &subj,const char_bat &obj){
+	int damage = damageagainst(cal_atk(subj),obj,subj.mode);
+	return subj.mode == 1 || subj.mode == 2 ? damage * subj.combo : damage;
+}
+
+void Fight::dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate){
+	double attack = cal_atk(self) * atkRate / 100.0;
+	applyDamage(self,targ,damageagainst(attack,targ,mode),mode);
+}
+
+void Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode){
+	if(!targ.alive)return;
+	targ.hp = max(0,targ.hp-damage);
+	clearScreen();
+	printfightUI();
+	if(mode == 1)frameprintf("%s has done %d physical damage to %s",self.name.c_str(),damage,targ.name.c_str());
+	if(mode == 2)frameprintf("%s has done %d arts damage to %s",self.name.c_str(),damage,targ.name.c_str());
+	linepreep("!",1500);
+	if(targ.hp == 0){
+		targ.alive = false;
+		syncalive();
+		linepreep(targ.name+" has been defeated!",2000);
+	}
 }
 
 void Fight::settlement(){
@@ -469,12 +522,7 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	for(int i = 0;i < y;i++)frisk[i]=en[i];
 	if(fightmain())settlement();
 	else linepreep("You Lose......",3000);
-	frameprintf("\nPress [c] to return.\n");
-	drawframe();
-	int rrr = 1;
-	while(rrr){
-		rrr = GetDirection();
-	}
+	waitforreturn();
 }
 
 skill sk;
