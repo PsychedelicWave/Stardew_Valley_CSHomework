@@ -41,16 +41,40 @@ const int catalogCapacity = 110;
 struct char_bat;
 struct Fight;
 
+enum SkillTarget{SkillEnemy,SkillAlly,SkillSelf};
+
 struct skill{
-	std::string name; // Modes are 0 (no attack), 1 (physical), 2 (arts), 3 (mixed damage), and 4 (healing).
-	int mode,needsp,last,firsp,atk_C = 0,atk_rate = 0,tar = 0,upatk_c = 0,upatk_rate = 0,updef_c = 0,updef_rate = 0;
-	int uphp = 0,upres_c = 0,anothermode = 0,anti_def_c = 0,anti_def_rate = 0; //anothermode:change the damage mode to <anothermode> prefix_anti:means dothis to enemy
-	int anti_atk_rate = 0,anti_atk_c = 0,anti_res = 0,up_combo = 0,stunself = 0,anti_stun = 0;
-	int silentime = 0,anti_weak = 0,begin_upbullets = 0,done_upbullets = 0,up_tar = 0,selfweak = 0;//silentim: slient your enemy for <silentim> rounds.up_tar:increase normal attack targets
-	bool consumeact = false;
-	std::string descrip;
-	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect;
-}; // needsp = -1 means passive. last = -1 means permanent.
+	std::string name;
+	int mode; // 0: no hit, 1: physical, 2: arts, 3: mixed, 4: healing.
+	int needsp; // SP required to cast. -1 denotes a passive-only skill.
+	int last; // 0: instant, positive: duration in turns, -1: permanent.
+	int firsp; // Starting SP for each battle.
+	int atk_C = 0; // Flat damage parameter for skill effects.
+	int atk_rate = 0; // Skill damage as a percentage of ATK.
+	int tar = 0; // Number of cast targets. 0 defaults to one.
+	int upatk_c = 0,upatk_rate = 0; // Flat ATK and percentage ATK changes.
+	int updef_c = 0,updef_rate = 0; // Flat DEF and percentage DEF changes.
+	int uphp = 0; // Immediate HP change. A negative value costs HP.
+	int upres_c = 0; // Flat change in arts resistance.
+	int anothermode = 0; // Replacement damage mode for effects that change it.
+	int anti_def_c = 0,anti_def_rate = 0; // Signed flat DEF and percentage DEF changes on the enemy.
+	int anti_atk_rate = 0,anti_atk_c = 0; // Signed percentage ATK and flat ATK changes on the enemy.
+	int anti_res = 0; // Signed change in the enemy's arts resistance.
+	int up_combo = 0; // Extra hits for an attack or during a buff.
+	int stunself = 0,anti_stun = 0; // Actions the caster or enemy loses to stun.
+	int silentime = 0; // Enemy turns in which skills cannot be used.
+	int anti_weak = 0; // Extra damage taken by the enemy, in percentage points.
+	int begin_upbullets = 0,done_upbullets = 0; // Ammo changes used by the cast and cleanup callbacks.
+	int up_tar = 0; // Extra normal attack targets during a buff.
+	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
+	bool consumeact = false; // Whether casting uses the character's action for this round.
+	SkillTarget target = SkillEnemy; // Side from which the cast target is chosen.
+	std::string descrip; // Text displayed in the character menu.
+	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
+	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectvanish; // Optional cleanup for each target of a timed skill.
+	std::function<int(const char_bat &self,const char_bat &targ,int damage)> modifyDamage; // Adjusts outgoing damage after mitigation.
+	std::function<void(char_bat &self)> revive; // Runs once on lethal damage for this character's battle copy.
+};
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
 
@@ -77,6 +101,7 @@ struct char_bat{
 	bool insupply,alive,acted;
 	skill sk;
 	weapon wea;
+	int nextAtkBonus = 0; // Flat ATK bonus spent on the next normal attack action.
 };
 
 struct shopthing{
@@ -154,10 +179,9 @@ std::array<char_bat,N> charcpy(character *const (&characters)[N]){
 	return battle;
 }
 
-double cal_atk(char_bat subj);
-double cal_def(char_bat subj);
-int cal_res(char_bat subj);
-void skill_done(char_bat);
+double cal_atk(const char_bat &subj);
+double cal_def(const char_bat &subj);
+int cal_res(const char_bat &subj);
 
 struct settle{
 	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
@@ -168,7 +192,20 @@ struct Fight{
 	private:
 	int alsum,ensum;int alleft,enleft;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
+	struct SkillStat{
+		char_bat *caster,*target;
+		int char_bat::*field;
+		int amount;
+	};
+	struct SkillCastTarget{
+		char_bat *caster,*target;
+	};
+	std::vector<SkillStat> skillStats;
+	std::vector<SkillCastTarget> skillCastTargets;
 	bool endgame();
+	void updatealive(char_bat side[],int size);
+	void skill_done(char_bat &self);
+	void tickSkill(char_bat &self);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void changesupply(int i);
@@ -181,6 +218,8 @@ struct Fight{
 	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
-	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate);
+	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1);
+	// Apply a signed change to a battle stat and undo it when a timed skill expires.
+	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount);
 	void fight(int y,char_bat en[],std::string fightn,settle z);
 };

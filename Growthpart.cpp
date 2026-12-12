@@ -79,15 +79,19 @@ static void chooseteamchar(int pos){
 	showmenu(pmenu,[&]{return chosen;});
 }
 
+static void addTeamSlots(menu &pmenu){
+	for(int i = 0;i < 5;i++){
+		character *who = playerteam.ch[i];
+		pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
+	}
+}
+
 void manageteam(){
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
-		for(int i = 0;i < 5;i++){
-			character *who = playerteam.ch[i];
-			pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
-		}
+		addTeamSlots(pmenu);
 	};
 	showmenu(pmenu);
 }
@@ -97,10 +101,7 @@ bool manageteam_beforegame(){
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
-		for(int i = 0;i < 5;i++){
-			character *who = playerteam.ch[i];
-			pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
-		}
+		addTeamSlots(pmenu);
 		pmenu.add("Start Battle",[&]{gamein = true;},{{[]{
 			for(const character *who : playerteam.ch){
 				if(who && who != &Nullchar)return true;
