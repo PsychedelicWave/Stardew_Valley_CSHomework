@@ -1,36 +1,11 @@
 #include"things.h"
-#include"Challenges.h"
+#include"fight.h"
 
 #include<algorithm>
 #include<cstdlib>
 #include<ctime>
 
 using namespace std;
-
-/* Previous challenge initialization for reference.
-int progress[11],cougoldg,expg;
-string ChapName[11];
-void Challenges_Starting(){
-	progress[0] = 1;
-	progress[1] = 5;
-	cougoldg = 1;
-	expg = 1;
-	ChapName[0] = "Great Days";
-	ChapName[1] = "Approaching Crisis";
-	ChapName[2] = "Adverse Prelude";
-	ChapName[3] = "Unavoidable Conflict";
-	ChapName[4] = "Vicious Labyrinth";
-	ChapName[5] = "Infinite Strife,";
-	ChapName[6] = "Inmutable Fate";
-	ChapName[7] = "Roaring Flare";
-	ChapName[8] = "Final Verdict";
-	ChapName[9] = "Great Days";
-	ChapName[10] = "Hidden End";
-}
-*/
-void Challenges_Starting(){
-	resetDungeonProgress();
-}
 
 /* Previous weapon catalog for reference.
 void Weapons_Starting(){
@@ -387,7 +362,7 @@ void Skills_Starting(){
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
 	wizard6AltSkill.descrip = "For the next two enemy phases, the caster gains 70 RES and 190% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
 
-	initSkill(sniper5AltSkill,"Mujika",1,4,0,2,true);
+	initSkill(sniper5AltSkill,"Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
 	sniper5AltSkill.tar = 2;
 	sniper5AltSkill.ammoCost = 2;
@@ -515,7 +490,7 @@ void Characters_Starting(){
 void Characters_Starting(){
 	player = play{"","",1,0,30};
 
-	initCharacter(TravellerId,"Traveller",SwordKind,5,1,137,46,12,1320,knight5Skill,weaponpin[TrainingSwordId],true);
+	initCharacter(TravellerId,"Traveller",SwordKind,5,1,137,46,12,1320,knight5Skill,nullptr,true);
 	initCharacter(Knight6Id,"Yamada Ryo",SwordKind,6,1,150,54,14,1560,knight6Skill,weaponpin[TrainingSwordId],false);
 	initCharacter(Wizard5Id,"Gotoh Hitori",WandKind,5,2,126,24,20,980,wizard5Skill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Wizard6Id,"Mortis",WandKind,6,2,141,28,24,1110,wizard6Skill,weaponpin[WhitewoodWandId],false);
@@ -534,7 +509,6 @@ void Characters_Starting(){
 	initCharacter(Defender6AltId,"Sakoyori Iroha",ArmorKind,6,1,94,84,18,1840,defender6AltSkill,weaponpin[IronArmorId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
-	weaponpin[TrainingSwordId].sumhave = 1;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
 }
 
@@ -559,31 +533,31 @@ void Shop_Starting(){
 }
 */
 void Shop_Starting(){
-	wea(GuardsLongswordId,145,0,0);
-	wea(MistCrystalWandId,145,0,1);
-	wea(PrecisionRifleId,155,0,2);
-	wea(RivetedPlateId,155,0,3);
-	wea(OathboundSwordId,390,2,4);
-	wea(MorningStarWandId,400,2,5);
-	wea(HawkeyeRifleId,440,2,6);
-	wea(BulwarkPlateId,420,2,7);
+	wea(GuardsLongswordId,145,0);
+	wea(MistCrystalWandId,145,1);
+	wea(PrecisionRifleId,155,2);
+	wea(RivetedPlateId,155,3);
+	wea(OathboundSwordId,390,4);
+	wea(MorningStarWandId,400,5);
+	wea(HawkeyeRifleId,440,6);
+	wea(BulwarkPlateId,420,7);
 
-	cha(Wizard5Id,210,0,8);
-	cha(Sniper5Id,240,0,9);
-	cha(Defender5Id,230,0,10);
-	cha(Knight6Id,530,2,11);
-	cha(Wizard6Id,540,2,12);
-	cha(Sniper6Id,580,2,13);
-	cha(Defender6Id,560,2,14);
+	cha(Wizard5Id,210,8);
+	cha(Sniper5Id,240,9);
+	cha(Defender5Id,230,10);
+	cha(Knight6Id,530,11);
+	cha(Wizard6Id,540,12);
+	cha(Sniper6Id,580,13);
+	cha(Defender6Id,560,14);
 
-	cha(Knight5AltId,230,0,15);
-	cha(Wizard5AltId,220,0,16);
-	cha(Sniper5AltId,240,0,17);
-	cha(Defender5AltId,230,0,18);
-	cha(Knight6AltId,540,2,19);
-	cha(Wizard6AltId,560,2,20);
-	cha(Sniper6AltId,580,2,21);
-	cha(Defender6AltId,570,2,22);
+	cha(Knight5AltId,230,15);
+	cha(Wizard5AltId,220,16);
+	cha(Sniper5AltId,240,17);
+	cha(Defender5AltId,230,18);
+	cha(Knight6AltId,540,19);
+	cha(Wizard6AltId,560,20);
+	cha(Sniper6AltId,580,21);
+	cha(Defender6AltId,570,22);
 }
 
 /* Previous enemy catalog for reference.
@@ -699,9 +673,6 @@ void Loading(){
 	drawframe();
 	Shop_Starting();
 	clearScreen();
-	frameprintf("Loading Challenges......");
-	drawframe();
-	Challenges_Starting();
 	frameprintf("Loading Enemies......");
 	drawframe();
 	Enemies_Starting();

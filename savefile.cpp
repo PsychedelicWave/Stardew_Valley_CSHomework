@@ -1,7 +1,6 @@
 #include"savefile.h"
-#include"setups.h"
+#include"fight.h"
 
-#include<algorithm>
 #include<cerrno>
 #include<cstdio>
 #include<fstream>
@@ -23,10 +22,9 @@ struct SaveData{
 	play profile{};
 	string teamName;
 	int teamIds[teamSize]{};
-	int equipped[catalogCapacity];
+	bool owned[catalogCapacity]{};
+	int equipped[catalogCapacity]{};
 	int stock[catalogCapacity]{};
-
-	SaveData(){fill_n(equipped,catalogCapacity,-1);}
 };
 
 static bool validCharacterId(int id){return id >= 0 && id < catalogCapacity && charapin[id].id == id;}
@@ -39,18 +37,21 @@ static bool validSave(const SaveData &data){
 	int used[catalogCapacity]{};
 	bool anyOwned = false;
 	for(int id = 0;id < catalogCapacity;id++){
+		if(!data.owned[id])continue;
+		if(!validCharacterId(id))return false;
+		anyOwned = true;
+
 		const int gear = data.equipped[id];
 		if(gear == -1)continue;
-		if(!validCharacterId(id) || !validWeaponId(gear) || charapin[id].kind != weaponpin[gear].kind)return false;
+		if(!validWeaponId(gear) || charapin[id].kind != weaponpin[gear].kind)return false;
 		if(++used[gear] > data.stock[gear])return false;
-		anyOwned = true;
 	}
 	if(!anyOwned)return false;
 
 	bool onTeam[catalogCapacity]{};
 	for(int id : data.teamIds){
 		if(id == -1)continue;
-		if(!validCharacterId(id) || data.equipped[id] == -1 || onTeam[id])return false;
+		if(!validCharacterId(id) || !data.owned[id] || onTeam[id])return false;
 		onTeam[id] = true;
 	}
 	return true;
@@ -73,7 +74,8 @@ static bool readSave(istream &file,SaveData &data,string &error){
 		int id,value;
 		if(!(file >> id >> value))return false;
 		if(tag == "CHARACTER"){
-			if(!validCharacterId(id) || !validWeaponId(value) || data.equipped[id] != -1)return false;
+			if(!validCharacterId(id) || data.owned[id] || (value != -1 && !validWeaponId(value)))return false;
+			data.owned[id] = true;
 			data.equipped[id] = value;
 		}
 		else if(tag == "WEAPON"){
@@ -110,9 +112,10 @@ LoadResult loadGame(string &error){
 	for(int id = 0;id < catalogCapacity;id++){
 		if(validWeaponId(id))weaponpin[id].sumhave = data.stock[id];
 		if(!validCharacterId(id))continue;
+		charapin[id].have = data.owned[id];
+		if(!data.owned[id])continue;
 		const int gear = data.equipped[id];
-		charapin[id].have = gear != -1;
-		if(gear != -1)charapin[id].wea = &weaponpin[gear];
+		charapin[id].wea = gear == -1 ? nullptr : &weaponpin[gear];
 	}
 	for(int pos = 0;pos < teamSize;pos++){
 		int id = data.teamIds[pos];
@@ -126,7 +129,7 @@ static void writeSave(ostream &file){
 	file << "PLAYER " << quoted(player.name) << ' ' << quoted(player.per_sig) << ' '
 		<< player.lv << ' ' << player.exp << ' ' << player.gold << '\n';
 	for(const character &who : charapin){
-		if(who.id != -1 && who.have)file << "CHARACTER " << who.id << ' ' << who.wea->id << '\n';
+		if(who.id != -1 && who.have)file << "CHARACTER " << who.id << ' ' << (who.wea ? who.wea->id : -1) << '\n';
 	}
 	for(const weapon &item : weaponpin){
 		if(item.id != -1 && item.sumhave > 0)file << "WEAPON " << item.id << ' ' << item.sumhave << '\n';

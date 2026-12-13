@@ -43,7 +43,6 @@ enum EnemyId{
 
 extern char_bat enemyCatalog[EnemyCount];
 
-void Challenges_Starting();
 void Weapons_Starting();
 void Skills_Starting();
 void Characters_Starting();

@@ -59,14 +59,13 @@ static void startNewGame(){
 	linepreep("Now,goto the recruitment place immediately,and start the assessment!",5500);
 */
 	char_ac(charapin[TravellerId]);
-	wea_ac(weaponpin[TrainingSwordId],charapin[TravellerId].name);
 }
 
 int main(){
 	platformInit();
 	Loading();
 	string error;
-	const LoadResult result = loadGame(error);
+	/*const LoadResult result = loadGame(error);
 	if(result == LoadResult::Failed){
 		menu pmenu;
 		pmenu.pre = [&]{
@@ -82,7 +81,7 @@ int main(){
 			return 0;
 		}
 	}
-	if(result != LoadResult::Loaded)startNewGame();
+	if(result != LoadResult::Loaded)*/startNewGame();
 	mainmenu();
 	platformShutdown();
 	return 0;
@@ -96,7 +95,6 @@ void mainmenu(){
 	};
 	menu pmenu;
 	pmenu.pre = pre;
-	pmenu.add("Dungeon",fights);
 	pmenu.add("Shop",shop);
 	pmenu.add("Categories",upgrade);
 	pmenu.add("Others",others);

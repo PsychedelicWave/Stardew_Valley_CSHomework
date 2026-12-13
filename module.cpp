@@ -1,5 +1,4 @@
 #include"module.h"
-#include"ChallengeMenu.h"
 #include"Growthpart.h"
 #include"savefile.h"
 #include"setups.h"
@@ -110,10 +109,6 @@ void shop(){
 	pmenu.add("Materials",stilldeveloping,
 		{make_pair([]{return player.lv >= 7;},"You must get Level 7!")});
 	showmenu(pmenu);
-}
-
-void fights(){
-	dungeonmenu();
 }
 
 void upgrade(){

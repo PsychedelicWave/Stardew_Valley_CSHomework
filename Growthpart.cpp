@@ -1,8 +1,8 @@
 #include"Growthpart.h"
-#include"Challenges.h"
 #include"setups.h"
+#include"things.h"
+#include"fight.h"
 
-#include<algorithm>
 #include<cstdio>
 #include<iomanip>
 #include<iostream>
@@ -11,6 +11,9 @@
 #include<utility>
 
 using namespace std;
+
+static void characterinfo(character &x,bool allowWeaponChange = true);
+static void weaponinfo(const weapon &item);
 
 static bool validShopItem(const shopthing &item){
 	if(item.id == -1 || item.itemId < 0 || item.itemId >= catalogCapacity || item.sunning < 0)return false;
@@ -25,35 +28,31 @@ static bool shopItemOwned(const shopthing &item){
 	return item.tybuy ? charapin[item.itemId].have : weaponpin[item.itemId].sumhave > 0;
 }
 
-static bool shopItemUnlocked(const shopthing &item){
-	return item.requiredFloor == 0 || dungeonFinalCleared(item.requiredFloor);
-}
-
 static const string &shopItemName(const shopthing &item){
 	return item.tybuy ? charapin[item.itemId].name : weaponpin[item.itemId].name;
 }
 
 bool buy_prog(const shopthing &item){
 	if(!validShopItem(item))return false;
-	if(shopItemOwned(item) || !shopItemUnlocked(item) || player.gold < item.sunning){
+	if(shopItemOwned(item) || player.gold < item.sunning){
 		clearScreen();
 		if(shopItemOwned(item))linepreep("You already own this item.",2000);
-		else if(!shopItemUnlocked(item)){
-			linepreep("Clear the final stage of Floor " + to_string(item.requiredFloor) + " first.",2000);
-		}
 		else linepreep("Your gold isn't enough!",3000);
 		return false;
 	}
 	const string &name = shopItemName(item);
-	const char *action = item.tybuy ? "hire" : "buy";
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("Are you sure you want to %s \"%s\" for %d gold?\n",action,name.c_str(),item.sunning);
+		frameprintf("%s\nPrice: %d gold\nGold: %d\n",name.c_str(),item.sunning,player.gold);
 	};
-	bool answered = false,confirmed = false;
-	pmenu.add("Yes",[&]{confirmed = true;answered = true;});
-	pmenu.add("No",[&]{answered = true;});
-	showmenu(pmenu,[&]{return answered;});
+	pmenu.footer = "Press [c] to cancel";
+	bool confirmed = false;
+	pmenu.add("See Info",[&]{
+		if(item.tybuy)characterinfo(charapin[item.itemId],false);
+		else weaponinfo(weaponpin[item.itemId]);
+	});
+	pmenu.add(item.tybuy ? "Hire" : "Buy",[&]{confirmed = true;});
+	showmenu(pmenu,[&]{return confirmed;});
 	if(!confirmed)return false;
 
 	player.gold -= item.sunning;
@@ -81,7 +80,6 @@ static void openShop(const char *title,const shopthing (&items)[catalogCapacity]
 			ostringstream label;
 			label << left << setw(24) << shopItemName(item) << star << "*  " << item.sunning << " gold";
 			if(shopItemOwned(item))label << (item.tybuy ? "  (Hired)" : "  (Sold)");
-			else if(!shopItemUnlocked(item))label << "  (Locked until Floor " << item.requiredFloor << " final clear)";
 			pmenu.add(label.str(),[&item]{buy_prog(item);});
 		}
 	};
@@ -226,7 +224,7 @@ static void printSkillDescription(const string &description){
 	}
 }
 
-static void characterinfo(character &x){
+static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("%s\n",x.name.c_str());
@@ -239,6 +237,12 @@ static void characterinfo(character &x){
 		else frameprintf("\nNo skill equipped.\n");
 		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->name.c_str() : "None");
 	};
+	if(!allowWeaponChange){
+		clearScreen();
+		pmenu.pre();
+		waitforreturn();
+		return;
+	}
 	pmenu.add("Change the weapon",[&]{weaponchange(x);});
 	showmenu(pmenu);
 }
@@ -276,24 +280,12 @@ void weaponmenu(){
 	showinventory(pmenu,"No weapons owned.");
 }
 
-static bool enemyAppearsOnFloor(EnemyId id,int floor){
-	for(int stage = 1;stage <= dungeonStageCount(floor);stage++){
-		const auto &enemies = dungeonStage(floor,stage)->enemies;
-		if(find(enemies.begin(),enemies.end(),id) != enemies.end())return true;
-	}
-	return false;
-}
-
 static void enemyinfo(EnemyId id){
 	const char_bat &x = enemyCatalog[id];
 	clearScreen();
 	frameprintf("%s\n",x.name.c_str());
 	frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.maxhp)).c_str());
 	frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
-	frameprintf("\nAppears on floors:");
-	for(int floor = 1;floor <= dungeonFloorCount;floor++){
-		if(enemyAppearsOnFloor(id,floor))frameprintf(" %d",floor);
-	}
 	if(x.sk.effect){
 		frameprintf("\n\nSkill: %s   SP: %d/%d\n",x.sk.name.c_str(),x.sk.firsp,x.sk.needsp);
 		printSkillDescription(x.sk.descrip.empty() ? "No skill description." : x.sk.descrip);
@@ -302,21 +294,12 @@ static void enemyinfo(EnemyId id){
 	waitforreturn();
 }
 
-static void enemyfloormenu(int floor){
-	menu pmenu;
-	pmenu.pre = [floor]{frameprintf("Floor %d Enemies\n",floor);};
-	for(int i = 0;i < EnemyCount;i++){
-		const EnemyId id = static_cast<EnemyId>(i);
-		if(enemyAppearsOnFloor(id,floor))pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
-	}
-	showinventory(pmenu,"No enemies on this floor.");
-}
-
 void enemymenu(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Enemies\n");};
-	for(int floor = 1;floor <= dungeonFloorCount;floor++){
-		pmenu.add("Floor " + to_string(floor),[floor]{enemyfloormenu(floor);});
+	for(int i = 0;i < EnemyCount;i++){
+		const EnemyId id = static_cast<EnemyId>(i);
+		pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
 	}
 	showmenu(pmenu);
 }

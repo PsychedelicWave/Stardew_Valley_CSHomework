@@ -105,7 +105,7 @@ struct char_bat{
 struct shopthing{
 	int itemId = -1;
 	bool tybuy; // true: character, false: weapon
-	int sunning,requiredFloor; // Price and the final floor needed to unlock this item.
+	int sunning; // Price in gold.
 	int id = -1;
 };
 
@@ -118,10 +118,13 @@ const char *weaponkindname(int kind);
 void initSkill(skill &item,const std::string &name,int mode,int needsp,int last,int firsp = 0,bool consumeact = false);
 void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
+                   int atk,int def,int res,int hp,skill &sk,weapon *wea,
+                   bool have,int firbullets = 0,int combo = 1);
+void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
                    bool have,int firbullets = 0,int combo = 1);
-void wea(int itemId,int price,int floor,int id);
-void cha(int itemId,int price,int floor,int id);
+void wea(int itemId,int price,int id);
+void cha(int itemId,int price,int id);
 
 extern funcvoid nullfunc;
 extern funcbool truefunc,falsefunc;
@@ -148,64 +151,77 @@ void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = fals
 const int maxPlayerLevel = 30;
 extern int lvneed[maxPlayerLevel + 1];
 
+enum gameItem{
+	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,hoeId,Count
+};
+constexpr int gameItemCount = static_cast<int>(gameItem::Count);
+const std::string itemName[gameItemCount];
+
+enum class mapcnt{
+	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,Count
+};
+constexpr int mapcntCount = static_cast<int>(mapcnt::Count);
+
+struct farm{
+	bool developed=false,planted=false;
+	bool crop=false;//true:carrot false:pumpkin
+	int days_to_harvest = 0;
+};
+extern farm farmland[12];
+
+struct resource{
+	short type;//0:tree 1:rock 2.mine
+	int days_to_revive = 0;
+};
+extern resource resland[20];
+
+struct land;
+
+struct portal{
+	funcbool unlockIdentity;
+	land* transland;
+};
+extern portal portals[20];
+
+struct challenge{
+	std::vector<int> enemies;
+	int gold,exp;
+	portal* port = nullptr;
+	bool cleared = false;
+};
+
+enum landKind{
+	farmId,resId,wayid,portalId,wallId,monsterId,bedId,shopId,taskId
+};
+
+struct land{
+	landKind type;
+	mapcnt belong;
+	union{
+		farm* farmx;
+		resource* resx;
+		portal* portx;
+		challenge* challx;
+	};
+	int locationX,locationY;
+};
+
+struct gamemap{
+	land content[30][30]{};
+	int sizx=0,sizy=0;
+	std::string name;
+	void print() const;
+};
+extern gamemap world[mapcntCount];
+
 struct play{
 	std::string name,per_sig;
-	int lv,exp,gold;
+	int lv,exp,gold,day,stamina,maxstamina,locX,locY;
+	mapcnt maploc;
+	int categoryThings[gameItemCount]{};
+	int facing = 4; // Same arrow codes as GetDirection.
 };
+
 extern play player;
 
-struct team{
-	character *ch[5]{};
-	std::string teamname;
-};
-
-extern team playerteam;
-
-char_bat charcpy(const character &char2);
-
-double cal_atk(const char_bat &subj);
-double cal_def(const char_bat &subj);
-int cal_res(const char_bat &subj);
-
-struct settle{
-	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
-	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc){goldex =x,exp=y,goldextra=z,expextra=w,extraif=eif,extrado=edo;}
-};
-
-struct Fight{
-	private:
-	int alsum,ensum;int alleft,enleft;
-	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
-	struct SkillStat{
-		char_bat *caster,*target;
-		int char_bat::*field;
-		int amount;
-	};
-	struct SkillCastTarget{
-		char_bat *caster,*target;
-	};
-	std::vector<SkillStat> skillStats;
-	std::vector<SkillCastTarget> skillCastTargets;
-	bool endgame();
-	void updatealive(char_bat side[],int size);
-	void skill_done(char_bat &self);
-	void tickSkill(char_bat &self);
-	void skillmenu(int i);
-	void atkmenu(int i);
-	void attackAll(int i);
-	bool playerAttack(char_bat &self,char_bat &targ);
-	void changesupply(int i);
-	void opt_menu(int i);
-	bool fightmain();
-	void printfightUI();
-	void normalAttack(const char_bat &self,char_bat &targ);
-	void syncalive();
-	void applyDamage(const char_bat &self,char_bat &targ,int damage,int mode);
-	void applySkill(char_bat &self,char_bat &targ);
-	void settlement();
-	public:
-	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1);
-	// Undo timed stat changes on expiration. Set once for a change shared by all targets of a cast.
-	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
-	void fight(int y,char_bat en[],std::string fightn,settle z);
-};
+void daypass();
