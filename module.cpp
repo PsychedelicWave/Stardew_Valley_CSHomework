@@ -93,16 +93,6 @@ void others(){
 	showmenu(pmenu);
 }
 
-void activity(){
-	menu pmenu;
-	pmenu.pre = []{frameprintf("Events\n");};
-	funcvoid comingsoon = []{linepreep("\nComing Soon......",3000);};
-	pmenu.add("UNDERTALE Collection",comingsoon);
-	pmenu.add("Arknights Collection",comingsoon);
-	pmenu.add("Arcaea&Phigros Collection",comingsoon);
-	showmenu(pmenu);
-}
-
 void shop(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Gold:%d\n",player.gold);};

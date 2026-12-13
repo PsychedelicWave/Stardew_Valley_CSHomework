@@ -3,6 +3,7 @@
 
 #include<algorithm>
 #include<cassert>
+#include<cstddef>
 #include<cctype>
 #include<cstring>
 #include<windows.h>

@@ -1,6 +1,5 @@
 #pragma once
 
-#include<array>
 #include<functional>
 #include<cstddef>
 #include<cstdio>
@@ -82,7 +81,7 @@ struct weapon{
 	int atk,def,res,star,sumhave,kind;
 	int id = -1;
 	bool usebullets;
-	std::string name;
+	std::string name,descrip;
 };
 
 struct character{
@@ -162,22 +161,6 @@ struct team{
 extern team playerteam;
 
 char_bat charcpy(const character &char2);
-
-template <std::size_t N>
-std::array<char_bat,N> charcpy(const character (&characters)[N]){
-	std::array<char_bat,N> battle{};
-	for(std::size_t i = 0;i < N;i++)battle[i] = charcpy(characters[i]);
-	return battle;
-}
-
-template <std::size_t N>
-std::array<char_bat,N> charcpy(character *const (&characters)[N]){
-	std::array<char_bat,N> battle{};
-	for(std::size_t i = 0;i < N;i++){
-		if(characters[i])battle[i] = charcpy(*characters[i]);
-	}
-	return battle;
-}
 
 double cal_atk(const char_bat &subj);
 double cal_def(const char_bat &subj);
