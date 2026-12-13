@@ -1,6 +1,7 @@
 #include"module.h"
 #include"ChallengeMenu.h"
 #include"Growthpart.h"
+#include"savefile.h"
 #include"setups.h"
 #include"platform.h"
 
@@ -90,6 +91,13 @@ void others(){
 	pmenu.add("Settings",settings);
 	pmenu.add("Achievements",[]{linepreep("\nStill developing......",3000);});
 	pmenu.add("Player Center",pl_cent);
+	pmenu.add("Save Game",[]{
+		clearScreen();
+		string error;
+		if(saveGame(error))frameprintf("Game saved.");
+		else frameprintf("Could not save the game.\n%s",error.c_str());
+		waitforreturn();
+	});
 	showmenu(pmenu);
 }
 

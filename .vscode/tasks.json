@@ -16,6 +16,7 @@
                 "${workspaceFolder}/ChallengeMenu.cpp",
                 "${workspaceFolder}/Growthpart.cpp",
                 "${workspaceFolder}/module.cpp",
+                "${workspaceFolder}/savefile.cpp",
                 "-o",
                 "${workspaceFolder}/MainGame.exe"
             ],

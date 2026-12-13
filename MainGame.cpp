@@ -1,6 +1,7 @@
 #include"Animeach.h"
 #include"Growthpart.h"
 #include"module.h"
+#include"savefile.h"
 #include"things.h"
 #include"platform.h"
 
@@ -12,9 +13,7 @@ using namespace std;
 
 void mainmenu();
 
-int main(){
-	platformInit();
-	Loading();
+static void startNewGame(){
 	linepreep("Psychedelic_Wave Games",3000);
 	string shorttime = "";
 	bool fi = true;
@@ -61,7 +60,30 @@ int main(){
 */
 	char_ac(charapin[TravellerId]);
 	wea_ac(weaponpin[TrainingSwordId],charapin[TravellerId].name);
-	mainmenu(); 
+}
+
+int main(){
+	platformInit();
+	Loading();
+	string error;
+	const LoadResult result = loadGame(error);
+	if(result == LoadResult::Failed){
+		menu pmenu;
+		pmenu.pre = [&]{
+			frameprintf("Could not load the save.\n%s\n",error.c_str());
+			frameprintf("Saving a new game will replace the current save.\n");
+		};
+		pmenu.footer = "Press [c] to exit the game";
+		bool start = false;
+		pmenu.add("Start a New Game",[&]{start = true;});
+		showmenu(pmenu,[&]{return start;});
+		if(!start){
+			platformShutdown();
+			return 0;
+		}
+	}
+	if(result != LoadResult::Loaded)startNewGame();
+	mainmenu();
 	platformShutdown();
 	return 0;
 }
