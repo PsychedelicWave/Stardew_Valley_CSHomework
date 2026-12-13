@@ -9,47 +9,47 @@
 | 角色 | 职业 / 星级 | 生命 | 攻击 | 防御 | 法抗 | 初始弹药 | 雇佣金币 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Traveller | Knight / 5★ | 1320 | 137 | 46 | 12 | — | 初始拥有 |
-| `knight_5star_2` | Knight / 5★ | 1260 | 145 | 40 | 11 | — | 230 |
-| `knight_6star` | Knight / 6★ | 1560 | 150 | 54 | 14 | — | 530 |
+| Kaguya | Knight / 5★ | 1260 | 145 | 40 | 11 | — | 230 |
+| Yamada Ryo | Knight / 6★ | 1560 | 150 | 54 | 14 | — | 530 |
 | Hikari | Knight / 6★ | 1510 | 154 | 52 | 15 | — | 540 |
-| Hitori | Wizard / 5★ | 980 | 126 | 24 | 20 | — | 210 |
+| Gotoh Hitori | Wizard / 5★ | 980 | 126 | 24 | 20 | — | 210 |
 | Warfarin | Wizard / 5★ | 1030 | 118 | 25 | 22 | — | 220 |
 | Mortis | Wizard / 6★ | 1110 | 141 | 28 | 24 | — | 540 |
 | Mostima | Wizard / 6★ | 1030 | 153 | 25 | 25 | — | 560 |
-| `sniper_5star` | Sniper / 5★ | 840 | 177 | 17 | 6 | 6 | 240 |
-| `sniper_5star_2` | Sniper / 5★ | 800 | 181 | 16 | 5 | 7 | 240 |
+| Kita Ikuyo | Sniper / 5★ | 840 | 177 | 17 | 6 | 6 | 240 |
+| Oblivious | Sniper / 5★ | 800 | 181 | 16 | 5 | 7 | 240 |
 | Lemuen | Sniper / 6★ | 930 | 201 | 20 | 8 | 7 | 580 |
 | Exusiai | Sniper / 6★ | 900 | 207 | 19 | 7 | 8 | 580 |
-| `defender_5star` | Defender / 5★ | 1690 | 86 | 67 | 12 | — | 230 |
+| Ijichi Nijika | Defender / 5★ | 1690 | 86 | 67 | 12 | — | 230 |
 | Sakuzyo | Defender / 5★ | 1620 | 83 | 70 | 14 | — | 230 |
-| `defender_6star` | Defender / 6★ | 1900 | 99 | 76 | 16 | — | 560 |
-| `defender_6star_2` | Defender / 6★ | 1840 | 94 | 84 | 18 | — | 570 |
+| Tsukimi yachiyo | Defender / 6★ | 1900 | 99 | 76 | 16 | — | 560 |
+| Sakoyori Iroha | Defender / 6★ | 1840 | 94 | 84 | 18 | — | 570 |
 
 | 角色 | 技能 | 初始 / 所需技力 | 消耗行动 | 效果 |
 | --- | --- | ---: | --- | --- |
-| Traveller | `knight_5star_skill` | 3 / 4 | 是 | 对一名敌人造成 170% 攻击力的物理伤害。自身承伤降低 20%，覆盖接下来的 1 个敌方行动阶段。 |
-| `knight_5star_2` | `knight_5star_2_skill` | 3 / 5 | 是 | 选一至两名敌人，各造成 130% 攻击力的物理伤害。施法者承伤降低 15%，覆盖接下来的 1 个敌方行动阶段。 |
-| `knight_6star` | `knight_6star_skill` | 3 / 5 | 否 | 选一至两名不同的存活友方（可选自己），使其攻击提高 50%、承伤降低 30%，持续 2 个敌方行动阶段。 |
+| Traveller | Fallen Star | 3 / 4 | 是 | 对一名敌人造成 170% 攻击力的物理伤害。自身承伤降低 20%，覆盖接下来的 1 个敌方行动阶段。 |
+| Kaguya | Reply | 3 / 5 | 是 | 选一至两名敌人，各造成 130% 攻击力的物理伤害。施法者承伤降低 15%，覆盖接下来的 1 个敌方行动阶段。 |
+| Yamada Ryo | Ano Band | 3 / 5 | 否 | 选一至两名不同的存活友方（可选自己），使其攻击提高 35%、防御提高 50%、承伤降低 30%，持续 2 个敌方行动阶段。 |
 | Hikari | Testity | 3 / 5 | 是 | 对全体存活敌人造成 165% 攻击力的物理伤害。随后自身承伤降低 22%，所有存活敌人的承伤增加 15%，持续 2 个敌方行动阶段。 |
-| Hitori | Guitar to Kodoku to Aoihoshi | 3 / 5 | 是 | 选一至三名敌人，使其法抗降低 30 点、攻击降低 30%，持续 2 个敌方行动阶段。 |
+| Gotoh Hitori | Guitar to Kodoku to Aoihoshi | 3 / 5 | 是 | 选一至三名敌人，使其法抗降低 30 点、攻击降低 30%，持续 2 个敌方行动阶段。 |
 | Warfarin | Blood of Combat | 3 / 5 | 是 | 立即为一名友方恢复 370 生命，并使其攻击提高 60%，持续 3 个敌方行动阶段。 |
 | Mortis | Armor Break | 4 / 6 | 否 | 选一至三名敌人，使其防御降低 60%、承伤增加 20%，持续 3 个敌方行动阶段。 |
 | Mostima | Key to the order | 7 / 12 | 否 | 全体存活敌人的承伤增加 45%。自身法抗增加 70 点、攻击提高 190%，选择普攻时直接攻击全体存活敌人。以上效果持续 2 个敌方行动阶段。 |
-| `sniper_5star` | `sniper_5star_skill` | 2 / 4 | 是 | 消耗 1 发弹药，对一名敌人造成 220% 攻击力的物理伤害。 |
-| `sniper_5star_2` | `sniper_5star_2_skill` | 2 / 4 | 是 | 消耗 2 发弹药，选一至两名敌人，各造成 155% 攻击力的物理伤害。 |
+| Kita Ikuyo | Seiza Ni Naretara | 2 / 4 | 是 | 消耗 1 发弹药，对一名敌人造成 220% 攻击力的物理伤害。 |
+| Oblivious | Mujika | 2 / 4 | 是 | 消耗 2 发弹药，选一至两名敌人，各造成 155% 攻击力的物理伤害。 |
 | Lemuen | Salute Bombing | 3 / 5 | 是 | 每次施法共消耗 3 发弹药，对每名存活敌人造成 3 段物理伤害，每段为攻击力的 270%。 |
 | Exusiai | Overloading Mode | 3 / 5 | 否 | 开启时无需消耗弹药，立即获得 12 发。持续 3 回合，普攻改为对同一目标连射 5 次，共消耗 5 发弹药，每发造成 100% 攻击力的物理伤害。期间攻击提高 25%，防御和法抗各降低 999 点，按下限视为 0。效果结束后眩晕 1 回合。 |
-| `defender_5star` | `defender_5star_skill` | 4 / 4 | 否 | 选一名友方（可选自己），使其承伤降低 48%，持续 2 个敌方行动阶段。 |
+| Ijichi Nijika | Wasurete Yaranai | 4 / 4 | 否 | 选一名友方（可选自己），使其承伤降低 48%，持续 2 个敌方行动阶段。 |
 | Sakuzyo | 2000VOLT | 3 / 5 | 否 | 选择一名友方，使其防御提高 80%、法抗增加 20 点，持续 2 个敌方行动阶段。立即增加目标 2 点技力，上限为该角色的技能所需技力。 |
-| `defender_6star` | `defender_6star_skill` | 5 / 5 | 否 | 全体存活友方承伤降低 32%，持续 2 个敌方行动阶段。 |
-| `defender_6star_2` | `defender_6star_2_skill` | 5 / 5 | 否 | 选一名友方（可选自己），使其防御增加 75 点、承伤降低 50%、法抗增加 20 点，持续 2 个敌方行动阶段。 |
+| Tsukimi yachiyo | Ex-Otogibanashi | 5 / 5 | 否 | 全体存活友方承伤降低 32%，持续 2 个敌方行动阶段。 |
+| Sakoyori Iroha | Remember | 5 / 5 | 否 | 选一名友方（可选自己），使其防御增加 75 点、承伤降低 50%、法抗增加 20 点，持续 2 个敌方行动阶段。 |
 
 选择友方的技能，可以把施法者本人选作目标。作用于全体存活友方的技能也会覆盖施法者。
 
-- Knight 在物理输出和保护之间补位。Traveller 擅长打单体，`knight_5star_2` 擅长清双目标。`knight_6star` 能为两名友方提供保护和加攻后继续普攻，Hikari 能打击全体敌人并增加其承伤。
-- Wizard 用法术打高防御、低法抗的敌人。Hitori 降低敌人法抗和攻击，Mortis 削防并增加承伤，Warfarin 提供治疗和加攻，Mostima 擅长覆盖全场。
+- Knight 在物理输出和保护之间补位。Traveller 擅长打单体，Kaguya 擅长清双目标。Yamada Ryo 能为两名友方提供保护和加攻后继续普攻，Hikari 能打击全体敌人并增加其承伤。
+- Wizard 用法术打高防御、低法抗的敌人。Gotoh Hitori 降低敌人法抗和攻击，Mortis 削防并增加承伤，Warfarin 提供治疗和加攻，Mostima 擅长覆盖全场。
 - Sniper 有单体爆发、双目标射击、Lemuen 的全体三段轰击和 Exusiai 的过载五连发。普攻按连发段数消耗弹药，补给每回合恢复 3 发。Exusiai 过载时需要队友减轻其承受的伤害。
-- Defender 提供单人或全队保护。Sakuzyo 能同时提高一名队友的防御、法抗和技力，`defender_6star_2` 擅长保住脆弱的核心输出。
+- Defender 提供单人或全队保护。Sakuzyo 能同时提高一名队友的防御、法抗和技力，Sakoyori Iroha 擅长保住脆弱的核心输出。
 
 保护沿用战斗内的承伤修正。削攻先作用于敌方攻击力，再按物理防御或法抗结算。持续阶段从本回合接下来的敌方行动开始计算，结束后撤销各自的数值。
 
@@ -100,61 +100,66 @@
 
 ## 关卡与首通奖励
 
+每层最终关有一名带技能的首领，只在该层最终关出现。首领名称以 `[BOSS]` 开头，使用和普通怪相同的敌人数据和技力规则。
+
 | 关卡 | 怪物配置 | 敌方总生命 | 首通金币 | 首通经验 |
 | --- | --- | ---: | ---: | ---: |
-| 1-1 | `enemy_1_1` | 230 | 125 | 40 |
-| 1-2 | `enemy_1_2` | 370 | 175 | 50 |
-| 1-3 | `enemy_1_1`、`enemy_1_2` | 600 | 245 | 60 |
-| **1-4 最终关** | `enemy_1_1` ×2、`enemy_1_2` | 830 | **305** | **320** |
-| 2-1 | `enemy_2_1`、`enemy_2_2` | 1060 | 385 | 90 |
-| 2-2 | `enemy_2_2`、`enemy_2_3` | 1430 | 425 | 110 |
-| 2-3 | `enemy_2_1`、`enemy_2_3` | 1470 | 460 | 120 |
-| 2-4 | `enemy_2_1`、`enemy_2_2` ×2 | 1570 | 490 | 130 |
-| **2-5 最终关** | `enemy_2_1`、`enemy_2_2`、`enemy_2_3` | 1980 | **610** | **1100** |
-| 3-1 | `enemy_3_1` ×2、`enemy_3_3` | 2030 | 410 | 140 |
-| 3-2 | `enemy_3_2`、`enemy_3_4` | 2100 | 455 | 160 |
-| 3-3 | `enemy_3_1`、`enemy_3_3` ×2 | 2290 | 490 | 180 |
-| 3-4 | `enemy_3_2`、`enemy_3_3`、`enemy_3_4` | 2950 | 525 | 200 |
-| **3-5 最终关** | `enemy_3_1`、`enemy_3_2`、`enemy_3_3`、`enemy_3_4` | 3540 | **650** | **2000** |
-| 4-1 | `enemy_4_1` ×2、`enemy_4_2` | 2650 | 465 | 210 |
-| 4-2 | `enemy_4_2` ×2、`enemy_4_3` | 2970 | 520 | 230 |
-| 4-3 | `enemy_4_1` ×2、`enemy_4_2`、`enemy_4_3` | 3720 | 560 | 260 |
-| 4-4 | `enemy_4_1`、`enemy_4_2` ×2、`enemy_4_3` | 3820 | 595 | 290 |
-| **4-5 最终关** | `enemy_4_1`、`enemy_4_2`、`enemy_4_3`、`enemy_4_4` | 4550 | **750** | **3250** |
-| 5-1 | `enemy_5_1`、`enemy_5_2`、`enemy_5_3` | 3230 | 540 | 310 |
-| 5-2 | `enemy_5_2` ×2、`enemy_5_3` | 3310 | 600 | 350 |
-| 5-3 | `enemy_5_1` ×2、`enemy_5_2`、`enemy_5_3` | 4230 | 650 | 400 |
-| 5-4 | `enemy_5_1`、`enemy_5_2`、`enemy_5_3`、`enemy_5_4` | 4730 | 695 | 450 |
-| **5-5 最终关** | `enemy_5_1`、`enemy_5_2`、`enemy_5_3`、`enemy_5_5` | 5780 | **865** | **6250** |
+| 1-1 | Dust Crawler | 230 | 125 | 40 |
+| 1-2 | Rust Sentry | 370 | 175 | 50 |
+| 1-3 | Dust Crawler、Rust Sentry | 600 | 245 | 60 |
+| **1-4 最终关** | Dust Crawler ×2、`[BOSS]Rustjaw` | 830 | **305** | **320** |
+| 2-1 | Fang Stalker、Spark Wisp | 1060 | 385 | 90 |
+| 2-2 | Spark Wisp、Iron Guard | 1430 | 425 | 110 |
+| 2-3 | Fang Stalker、Iron Guard | 1470 | 460 | 120 |
+| 2-4 | Fang Stalker、Spark Wisp ×2 | 1570 | 490 | 130 |
+| **2-5 最终关** | Fang Stalker、Spark Wisp、`[BOSS]Rampart` | 1980 | **610** | **1100** |
+| 3-1 | Slate Scout ×2、Wallbreaker | 2030 | 410 | 140 |
+| 3-2 | Ash Acolyte、Granite Guard | 2100 | 455 | 160 |
+| 3-3 | Slate Scout、Wallbreaker ×2 | 2290 | 490 | 180 |
+| 3-4 | Ash Acolyte、Wallbreaker、Granite Guard | 2950 | 525 | 200 |
+| **3-5 最终关** | Slate Scout、Ash Acolyte、Wallbreaker、`[BOSS]Gravemaw` | 3540 | **650** | **2000** |
+| 4-1 | Ember Adept ×2、Cinder Hound | 2650 | 465 | 210 |
+| 4-2 | Cinder Hound ×2、Forge Sentry | 2970 | 520 | 230 |
+| 4-3 | Ember Adept ×2、Cinder Hound、Forge Sentry | 3720 | 560 | 260 |
+| 4-4 | Ember Adept、Cinder Hound ×2、Forge Sentry | 3820 | 595 | 290 |
+| **4-5 最终关** | Ember Adept、Cinder Hound、Forge Sentry、`[BOSS]Furnace` | 4550 | **750** | **3250** |
+| 5-1 | Abyss Priest、Rift Hunter、Onyx Sentry | 3230 | 540 | 310 |
+| 5-2 | Rift Hunter ×2、Onyx Sentry | 3310 | 600 | 350 |
+| 5-3 | Abyss Priest ×2、Rift Hunter、Onyx Sentry | 4230 | 650 | 400 |
+| 5-4 | Abyss Priest、Rift Hunter、Onyx Sentry、Void Vanguard | 4730 | 695 | 450 |
+| **5-5 最终关** | Abyss Priest、Rift Hunter、Onyx Sentry、`[BOSS]Voidroot` | 5780 | **865** | **6250** |
 
 最终关金币比本层奖励最高的普通关多约 24% 至 26%。普通关合计贡献了每层约三分之二至四分之三的金币。最终关给更多经验，让直接闯关的玩家也能接近满级。
 
 ## 怪物属性
 
-同种怪物出现多只时分别行动。普通攻击选一个存活目标。标了回合招式的怪物在第 3、6、9 等回合用招式替换普攻。首领双目标招式选两名不同的存活角色，只剩一人时命中一人。
+同种怪物出现多只时分别行动。普通攻击选一个存活目标。第 1、2 层由首领使用技能，第 3、4 层也有会使用技能的普通怪，第 5 层每种怪物都有技能。标了回合招式的怪物在第 3、6、9 等回合用招式替换普攻。首领双目标招式选两名不同的存活角色，只剩一人时命中一人。
 
 | 层数 | 怪物 | 生命 | 攻击 | 防御 | 法抗 | 普攻 | 回合招式 |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | `enemy_1_1` | 230 | 105 | 22 | 6 | 物理 | — |
-| 1 | `enemy_1_2` | 370 | 135 | 32 | 10 | 物理 | — |
-| 2 | `enemy_2_1` | 550 | 210 | 34 | 12 | 物理 | — |
-| 2 | `enemy_2_2` | 510 | 170 | 28 | 18 | 法术 | — |
-| 2 | `enemy_2_3` | 920 | 190 | 108 | 8 | 物理 | — |
-| 3 | `enemy_3_1` | 590 | 165 | 28 | 7 | 物理 | — |
-| 3 | `enemy_3_2` | 750 | 185 | 36 | 27 | 法术 | `enemy_3_2_skill` 给怪物一方生命比例最低的存活单位治疗 150。 |
-| 3 | `enemy_3_3` | 850 | 218 | 49 | 12 | 物理 | — |
-| 3 | `enemy_3_4` | 1350 | 188 | 115 | 9 | 物理 | — |
-| 4 | `enemy_4_1` | 850 | 190 | 44 | 30 | 法术 | `enemy_4_1_skill` 对一名玩家角色造成 135% 攻击力的法术伤害。 |
-| 4 | `enemy_4_2` | 950 | 222 | 53 | 12 | 物理 | — |
-| 4 | `enemy_4_3` | 1070 | 175 | 118 | 8 | 物理 | — |
-| 4 | `enemy_4_4` | 1680 | 220 | 80 | 17 | 物理 | `enemy_4_4_skill` 对最多两名玩家角色各造成 110% 攻击力的物理伤害。 |
-| 5 | `enemy_5_1` | 1000 | 199 | 38 | 30 | 法术 | `enemy_5_1_skill` 给怪物一方生命比例最低的存活单位治疗 240。 |
-| 5 | `enemy_5_2` | 1080 | 235 | 47 | 14 | 物理 | — |
-| 5 | `enemy_5_3` | 1150 | 185 | 125 | 10 | 物理 | — |
-| 5 | `enemy_5_4` | 1500 | 215 | 75 | 14 | 物理 | — |
-| 5 | `enemy_5_5` | 2550 | 244 | 82 | 20 | 物理 | `enemy_5_5_skill` 对最多两名玩家角色各造成 120% 攻击力的物理伤害。 |
+| 1 | Dust Crawler | 230 | 105 | 22 | 6 | 物理 | — |
+| 1 | Rust Sentry | 370 | 135 | 32 | 10 | 物理 | — |
+| 1 | `[BOSS]Rustjaw` | 370 | 135 | 32 | 10 | 物理 | Rusted Cleave 对一名玩家角色造成 140% 攻击力的物理伤害。 |
+| 2 | Fang Stalker | 550 | 210 | 34 | 12 | 物理 | — |
+| 2 | Spark Wisp | 510 | 170 | 28 | 18 | 法术 | — |
+| 2 | Iron Guard | 920 | 190 | 108 | 8 | 物理 | — |
+| 2 | `[BOSS]Rampart` | 920 | 190 | 108 | 8 | 物理 | Iron Bash 对一名玩家角色造成 160% 攻击力的物理伤害。 |
+| 3 | Slate Scout | 590 | 165 | 28 | 7 | 物理 | — |
+| 3 | Ash Acolyte | 750 | 185 | 36 | 27 | 法术 | Mend Ash 给怪物一方生命比例最低的存活单位治疗 210。 |
+| 3 | Wallbreaker | 850 | 218 | 49 | 12 | 物理 | — |
+| 3 | Granite Guard | 1350 | 188 | 115 | 9 | 物理 | — |
+| 3 | `[BOSS]Gravemaw` | 1350 | 188 | 115 | 9 | 物理 | Fault Line 对最多两名玩家角色各造成 130% 攻击力的物理伤害。 |
+| 4 | Ember Adept | 850 | 190 | 44 | 30 | 法术 | Ember Burst 对一名玩家角色造成 145% 攻击力的法术伤害。 |
+| 4 | Cinder Hound | 950 | 222 | 53 | 12 | 物理 | — |
+| 4 | Forge Sentry | 1070 | 175 | 118 | 8 | 物理 | — |
+| 4 | `[BOSS]Furnace` | 1680 | 220 | 80 | 17 | 物理 | Furnace Sweep 对最多两名玩家角色各造成 155% 攻击力的法术伤害。 |
+| 5 | Abyss Priest | 1000 | 199 | 38 | 30 | 法术 | Greater Mend 给怪物一方生命比例最低的存活单位治疗 330。 |
+| 5 | Rift Hunter | 1080 | 235 | 47 | 14 | 物理 | Rift Strike 对一名玩家角色造成 145% 攻击力的物理伤害。 |
+| 5 | Onyx Sentry | 1150 | 185 | 125 | 10 | 物理 | Onyx Renewal 为自身治疗 300。 |
+| 5 | Void Vanguard | 1500 | 215 | 75 | 14 | 物理 | Void Lance 对一名玩家角色造成 145% 攻击力的法术伤害。 |
+| 5 | `[BOSS]Voidroot` | 2550 | 244 | 82 | 20 | 物理 | Abyssal Sweep 对全体存活玩家角色各造成 155% 攻击力的物理伤害。 |
 
-最终关敌方总生命为 **830 → 1980 → 3540 → 4550 → 5780**。每层最终关都比本层最厚的普通关多约 19% 至 38% 总生命。后两层的最终关还加入双目标攻击，普通关可以先练习集火和保护。
+最终关敌方总生命为 **830 → 1980 → 3540 → 4550 → 5780**。每层最终关都比本层最厚的普通关多约 19% 至 38% 总生命。第 3、4 层首领的技能最多攻击两名玩家角色，第 5 层首领的技能攻击全体存活玩家角色。
 
 ## 等级与经验
 
@@ -205,12 +210,12 @@
 
 ## 通关路线和数值验算
 
-**第 1 层纸面路线。** Traveller 装 Training Sword 后有 158 攻击和 56 防御。三个普通关用初始装备分别约 2、3、5 回合通过。若想开局直打 1-4，第 1 回合普攻第一只 `enemy_1_1`，第 2 回合对满血的另一只用 `knight_5star_skill`，约 246 伤害，能直接击败它。第 3 回合补掉第一只，第 4 至 6 回合普攻击败`enemy_1_2`，最后约剩 **804 / 1320 生命**。
+**第 1 层纸面路线。** Traveller 装 Training Sword 后有 158 攻击和 56 防御。三个普通关用初始装备分别约 2、3、5 回合通过。若想开局直打 1-4，第 1 回合普攻第一只 Dust Crawler，第 2 回合对满血的另一只用 Fallen Star，约 246 伤害，能直接击败它。第 3 回合补掉第一只，第 4 至 6 回合普攻击败 `[BOSS]Rustjaw`，最后约剩 **750 / 1320 生命**。
 
-**第 2 层开始的配队。** 打完第 1 层后可以从 7 名 5★中任选 3 名雇佣。Traveller、Hitori、`sniper_5star` 和 `defender_5star` 可以组成一套初始 4★装备阵容。先集火猎手和术士，再用 Hitori 的法伤处理 `enemy_2_3`。
+**第 2 层开始的配队。** 打完第 1 层后可以从 7 名 5★中任选 3 名雇佣。Traveller、Gotoh Hitori、Kita Ikuyo 和 Ijichi Nijika 可以组成一套初始 4★装备阵容。先集火 Fang Stalker 和 Spark Wisp，再用 Gotoh Hitori 的法伤处理防御较高的 Iron Guard 或 `[BOSS]Rampart`。
 
-**Exusiai 物理爆发队。** 以 Exusiai、Mortis、Warfarin 为核心，第 4、5 个位置按关卡配置。让 Mortis 先削防并提高敌人的承伤，Warfarin 为 Exusiai 治疗并提高 60% 攻击，再由 Exusiai 开启过载打五连发。用 `defender_6star_2` 的减伤保护过载中的 Exusiai。需要全体爆发时，可以让 Hikari 先给敌人施加易伤，再让 Lemuen 用 Salute Bombing 攻击全体。
+**Exusiai 物理爆发队。** 以 Exusiai、Mortis、Warfarin 为核心，第 4、5 个位置按关卡配置。让 Mortis 先削防并提高敌人的承伤，Warfarin 为 Exusiai 治疗并提高 60% 攻击，再由 Exusiai 开启过载打五连发。用 Sakoyori Iroha 的减伤保护过载中的 Exusiai。需要全体爆发时，可以让 Hikari 先给敌人施加易伤，再让 Lemuen 用 Salute Bombing 攻击全体。
 
-**Mostima 法术群攻队。** 以 Mostima、Sakuzyo、Hitori 为核心。让 Sakuzyo 在 Mostima 行动前补技力，让 Hitori 先降低敌方法抗，再由 Mostima 开启技能并普攻全体。优先把 Hitori 的减益给法抗高或需要集火的敌人。其余位置可选 Knight 补物理输出，或选 Warfarin、Defender 保持生存。
+**Mostima 法术群攻队。** 以 Mostima、Sakuzyo、Gotoh Hitori 为核心。让 Sakuzyo 在 Mostima 行动前补技力，让 Gotoh Hitori 先降低敌方法抗，再由 Mostima 开启技能并普攻全体。优先把 Gotoh Hitori 的减益给法抗高或需要集火的敌人。其余位置可选 Knight 补物理输出，或选 Warfarin、Defender 保持生存。
 
 以上配队是新版技能的打法建议。第二层起的通关回合数需要按当前技能再次验算。

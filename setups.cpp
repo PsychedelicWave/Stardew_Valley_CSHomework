@@ -176,6 +176,17 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 	}
 }
 
+void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu/*=falsefunc*/){
+	if(pmenu.opts.empty()){
+		clearScreen();
+		if(pmenu.pre)pmenu.pre();
+		frameprintf("%s",empty);
+		waitforreturn();
+		return;
+	}
+	showmenu(pmenu,exitmenu);
+}
+
 // Each entry is the EXP cost to reach the level at that index.
 int lvneed[maxPlayerLevel + 1] = {
 	0,0,20,30,45,60,80,100,125,155,190,

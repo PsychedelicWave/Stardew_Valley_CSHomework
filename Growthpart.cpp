@@ -2,11 +2,13 @@
 #include"Challenges.h"
 #include"setups.h"
 
+#include<algorithm>
 #include<cstdio>
 #include<iomanip>
 #include<iostream>
 #include<sstream>
 #include<string>
+#include<utility>
 
 using namespace std;
 
@@ -110,6 +112,7 @@ static void chooseteamchar(int pos){
 	showmenu(pmenu,[&]{return chosen;});
 }
 
+
 static void addTeamSlots(menu &pmenu){
 	for(int i = 0;i < 5;i++){
 		character *who = playerteam.ch[i];
@@ -144,20 +147,9 @@ bool manageteam_beforegame(){
 	return gamein;
 }
 
-static void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = falsefunc){
-	if(pmenu.opts.empty()){
-		clearScreen();
-		pmenu.pre();
-		frameprintf("%s",empty);
-		waitforreturn();
-		return;
-	}
-	showmenu(pmenu,exitmenu);
-}
-
-static vector<const character*> weaponOwners(const weapon &item){
-	vector<const character*> owners;
-	for(const character &who : charapin){
+static vector<character*> weaponOwners(const weapon &item){
+	vector<character*> owners;
+	for(character &who : charapin){
 		if(who.id != -1 && who.have && who.wea == &item)owners.push_back(&who);
 	}
 	return owners;
@@ -166,7 +158,7 @@ static vector<const character*> weaponOwners(const weapon &item){
 // Leave room for the selection marker in an 80-column terminal.
 static const size_t weaponLabelMax = 72;
 
-static string weaponlabel(const weapon &item,const vector<const character*> &owners,bool shorten = true){
+static string weaponlabel(const weapon &item,const vector<character*> &owners,bool shorten = true){
 	const string stock = item.name + " (" + to_string(item.sumhave);
 	if(owners.empty())return stock + ")";
 
@@ -181,6 +173,21 @@ static string weaponlabel(const weapon &item,const vector<const character*> &own
 	return stock + ", " + to_string(owners.size()) + " equipped)";
 }
 
+static bool exchangeWeapon(character &x,const weapon &item,const vector<character*> &owners){
+	menu pmenu;
+	pmenu.pre = [&]{frameprintf("No more %s left,exchange weapon with someone?",item.name.c_str());};
+	pmenu.footer = "Press [c] to cancel";
+	bool exchanged = false;
+	for(character *owner : owners){
+		pmenu.add(owner->name,[&x,owner,&exchanged]{
+			swap(x.wea,owner->wea);
+			exchanged = true;
+		});
+	}
+	showmenu(pmenu,[&]{return exchanged;});
+	return exchanged;
+}
+
 static void weaponchange(character &x){
 	menu pmenu;
 	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.name.c_str());};
@@ -189,9 +196,13 @@ static void weaponchange(character &x){
 		if(item.id == -1 || item.sumhave <= 0 || item.kind != x.kind)continue;
 		const auto owners = weaponOwners(item);
 		string name = weaponlabel(item,owners);
-		bool available = x.wea == &item || static_cast<int>(owners.size()) < item.sumhave;
-		pmenu.add(name,[&item,&x,&changed]{x.wea = &item;changed = true;},
-			{make_pair([available]{return available;},"All copies of this weapon are equipped.")});
+		pmenu.add(name,[&item,&x,&changed,owners]{
+			if(x.wea == &item || static_cast<int>(owners.size()) < item.sumhave){
+				x.wea = &item;
+				changed = true;
+			}
+			else changed = exchangeWeapon(x,item,owners);
+		});
 	}
 	showinventory(pmenu,"No weapons owned.",[&]{return changed;});
 }
@@ -263,4 +274,49 @@ void weaponmenu(){
 		pmenu.add(weaponlabel(item,weaponOwners(item)),[&item]{weaponinfo(item);});
 	}
 	showinventory(pmenu,"No weapons owned.");
+}
+
+static bool enemyAppearsOnFloor(EnemyId id,int floor){
+	for(int stage = 1;stage <= dungeonStageCount(floor);stage++){
+		const auto &enemies = dungeonStage(floor,stage)->enemies;
+		if(find(enemies.begin(),enemies.end(),id) != enemies.end())return true;
+	}
+	return false;
+}
+
+static void enemyinfo(EnemyId id){
+	const char_bat &x = enemyCatalog[id];
+	clearScreen();
+	frameprintf("%s\n",x.name.c_str());
+	frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.maxhp)).c_str());
+	frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
+	frameprintf("\nAppears on floors:");
+	for(int floor = 1;floor <= dungeonFloorCount;floor++){
+		if(enemyAppearsOnFloor(id,floor))frameprintf(" %d",floor);
+	}
+	if(x.sk.effect){
+		frameprintf("\n\nSkill: %s   SP: %d/%d\n",x.sk.name.c_str(),x.sk.firsp,x.sk.needsp);
+		printSkillDescription(x.sk.descrip.empty() ? "No skill description." : x.sk.descrip);
+	}
+	else frameprintf("\n\nNo skill equipped.");
+	waitforreturn();
+}
+
+static void enemyfloormenu(int floor){
+	menu pmenu;
+	pmenu.pre = [floor]{frameprintf("Floor %d Enemies\n",floor);};
+	for(int i = 0;i < EnemyCount;i++){
+		const EnemyId id = static_cast<EnemyId>(i);
+		if(enemyAppearsOnFloor(id,floor))pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
+	}
+	showinventory(pmenu,"No enemies on this floor.");
+}
+
+void enemymenu(){
+	menu pmenu;
+	pmenu.pre = []{frameprintf("Enemies\n");};
+	for(int floor = 1;floor <= dungeonFloorCount;floor++){
+		pmenu.add("Floor " + to_string(floor),[floor]{enemyfloormenu(floor);});
+	}
+	showmenu(pmenu);
 }

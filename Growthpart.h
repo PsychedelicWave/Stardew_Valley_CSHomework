@@ -12,3 +12,4 @@ void manageteam();
 bool manageteam_beforegame();
 void charactermenu();
 void weaponmenu();
+void enemymenu();

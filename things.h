@@ -37,6 +37,7 @@ enum EnemyId{
 	Enemy3_1,Enemy3_2,Enemy3_3,Enemy3_4,
 	Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4,
 	Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4,Enemy5_5,
+	Enemy1Boss,Enemy2Boss,Enemy3Boss,
 	EnemyCount
 };
 

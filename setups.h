@@ -143,6 +143,7 @@ struct menu{
 
 void drawmenu(const menu &pmenu,int now,const char *marker = "     \u2190");
 void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc);
+void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = falsefunc);
 
 const int maxPlayerLevel = 30;
 extern int lvneed[maxPlayerLevel + 1];
