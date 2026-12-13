@@ -6,6 +6,7 @@ struct team;
 extern team playerteam;
 
 bool buy_prog(const shopthing &whatpro);
+void charactershop();
 void weaponshop();
 void manageteam();
 bool manageteam_beforegame();

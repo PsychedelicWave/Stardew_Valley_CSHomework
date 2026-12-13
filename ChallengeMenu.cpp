@@ -1,64 +1,46 @@
 #include"ChallengeMenu.h"
 #include"Challenges.h"
 #include"Growthpart.h"
-#include"things.h"
 
-#include<cstdio>
 #include<string>
 
 using namespace std;
 
-void Chap1(){
+static void dungeonfloormenu(int floor){
+	if(floor < 1 || floor > unlockedDungeonFloor())return;
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("Prologue - %s",ChapName[0].c_str());
+		frameprintf("Floor %d\nGold: %d\nNormal stages are optional.",floor,player.gold);
 		pmenu.opts.clear();
-		for(int i = 0;i < progress[1] && i < 5;i++){
-			pmenu.add("0." + to_string(i + 1),[i]{
-				if(manageteam_beforegame()){
-					if(i == 0)_0_1();
-					if(i == 1)_0_2();
-					if(i == 2)_0_3();
-					if(i == 3)_0_4();
-					if(i == 4)_0_5();
-				}
+		for(int stage = 1;stage <= dungeonStageCount(floor);stage++){
+			const DungeonStage &entry = *dungeonStage(floor,stage);
+			string label = to_string(floor) + "-" + to_string(stage);
+			if(stage == dungeonStageCount(floor))label += " [Final]";
+			if(dungeonStageCleared(floor,stage)){
+				label += " [Cleared]   Repeat: 0 gold, " + to_string(dungeonStageRepeatExp(floor,stage)) + " EXP";
+			}
+			else label += "   First clear: " + to_string(entry.gold) + " gold, " + to_string(entry.exp) + " EXP";
+			pmenu.add(label,[floor,stage]{
+				if(manageteam_beforegame())fightDungeonStage(floor,stage);
 			});
 		}
 	};
-	pmenu.footer = "Coming Soon......\n\n" + pmenu.footer;
 	showmenu(pmenu);
 }
 
-void Chap2(){
-}
-
-void Shift(){
+void dungeonmenu(){
 	menu pmenu;
-	pmenu.pre = []{frameprintf("Main Story");};
-	for(int i = 0;i < progress[0];i++){
-		string title = i == 0 ? "Prologue - " : "Chapter " + to_string(i) + ":";
-		pmenu.add(title + ChapName[i],[i]{
-			if(i == 0)Chap1();
-			if(i == 1)Chap2();
-		});
-	}
-	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
+	pmenu.pre = [&]{
+		frameprintf("Dungeon\nDefeat a final stage to unlock the next floor.");
+		pmenu.opts.clear();
+		for(int floor = 1;floor <= dungeonFloorCount;floor++){
+			string label = "Floor " + to_string(floor);
+			if(floor > unlockedDungeonFloor())label += " [Locked]";
+			else if(dungeonFinalCleared(floor))label += " [Final Cleared]";
+			pmenu.add(label,[floor]{dungeonfloormenu(floor);},
+				{{[floor]{return floor <= unlockedDungeonFloor();},
+					"Defeat the final stage of Floor " + to_string(floor - 1) + " first."}});
+		}
+	};
 	showmenu(pmenu);
 }
-
-void Skadi(){
-	menu pmenu;
-	pmenu.pre = []{frameprintf("Gold Getting");};
-	pmenu.add("Gold Getting 1",[]{if(manageteam_beforegame())Gold1();});
-	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
-	showmenu(pmenu);
-}
-
-void Sans(){
-	menu pmenu;
-	pmenu.pre = []{frameprintf("Exp Getting");};
-	pmenu.add("Exp Getting 1",[]{if(manageteam_beforegame())Exp1();});
-	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
-	showmenu(pmenu);
-}
-

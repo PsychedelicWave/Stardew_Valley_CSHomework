@@ -40,7 +40,7 @@ const int catalogCapacity = 110;
 struct char_bat;
 struct Fight;
 
-enum SkillTarget{SkillEnemy,SkillAlly,SkillSelf};
+enum SkillTarget{SkillEnemy,SkillAlly,SkillSelf,SkillAllAllies,SkillAllEnemies};
 
 struct skill{
 	std::string name;
@@ -64,15 +64,14 @@ struct skill{
 	int silentime = 0; // Enemy turns in which skills cannot be used.
 	int anti_weak = 0; // Extra damage taken by the enemy, in percentage points.
 	int begin_upbullets = 0,done_upbullets = 0; // Ammo changes used by the cast and cleanup callbacks.
+	int ammoCost = 0; // Bullets spent once when the skill is cast.
 	int up_tar = 0; // Extra normal attack targets during a buff.
 	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
-	SkillTarget target = SkillEnemy; // Side from which the cast target is chosen.
+	SkillTarget target = SkillEnemy; // Which side or set of characters the skill can target.
 	std::string descrip; // Text displayed in the character menu.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectvanish; // Optional cleanup for each target of a timed skill.
-	std::function<int(const char_bat &self,const char_bat &targ,int damage)> modifyDamage; // Adjusts outgoing damage after mitigation.
-	std::function<void(char_bat &self)> revive; // Runs once on lethal damage for this character's battle copy.
 };
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
@@ -98,15 +97,15 @@ struct char_bat{
 	int bullets,mode,hp,maxhp,sp,res,upres_c,def,updef_c,updef_rate;
 	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
 	bool insupply,alive,acted;
+	bool hitAll = false; // Normal attacks hit all living opponents.
 	skill sk;
 	weapon wea;
-	int nextAtkBonus = 0; // Flat ATK bonus spent on the next normal attack action.
 };
 
 struct shopthing{
 	int itemId = -1;
 	bool tybuy; // true: character, false: weapon
-	int sunning,nlv;
+	int sunning,requiredFloor; // Price and the final floor needed to unlock this item.
 	int id = -1;
 };
 
@@ -121,8 +120,8 @@ void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
                    bool have,int firbullets = 0,int combo = 1);
-void wea(int itemId,int price,int level,int id);
-void cha(int itemId,int price,int level,int id);
+void wea(int itemId,int price,int floor,int id);
+void cha(int itemId,int price,int floor,int id);
 
 extern funcvoid nullfunc;
 extern funcbool truefunc,falsefunc;
@@ -145,7 +144,8 @@ struct menu{
 void drawmenu(const menu &pmenu,int now,const char *marker = "     \u2190");
 void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc);
 
-extern int lvneed[101];
+const int maxPlayerLevel = 30;
+extern int lvneed[maxPlayerLevel + 1];
 
 struct play{
 	std::string name,per_sig;
@@ -191,18 +191,20 @@ struct Fight{
 	void tickSkill(char_bat &self);
 	void skillmenu(int i);
 	void atkmenu(int i);
+	void attackAll(int i);
+	bool playerAttack(char_bat &self,char_bat &targ);
 	void changesupply(int i);
 	void opt_menu(int i);
 	bool fightmain();
 	void printfightUI();
-	int cal_dam(const char_bat &subj,const char_bat &obj);
+	void normalAttack(const char_bat &self,char_bat &targ);
 	void syncalive();
 	void applyDamage(const char_bat &self,char_bat &targ,int damage,int mode);
 	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
 	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1);
-	// Apply a signed change to a battle stat and undo it when a timed skill expires.
-	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount);
+	// Undo timed stat changes on expiration. Set once for a change shared by all targets of a cast.
+	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
 	void fight(int y,char_bat en[],std::string fightn,settle z);
 };

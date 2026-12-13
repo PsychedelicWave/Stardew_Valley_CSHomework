@@ -1,12 +1,13 @@
 #include"things.h"
+#include"Challenges.h"
 
 #include<algorithm>
-#include<cstdio>
 #include<cstdlib>
 #include<ctime>
 
 using namespace std;
 
+/* Previous challenge initialization for reference.
 int progress[11],cougoldg,expg;
 string ChapName[11];
 void Challenges_Starting(){
@@ -26,7 +27,12 @@ void Challenges_Starting(){
 	ChapName[9] = "Great Days";
 	ChapName[10] = "Hidden End";
 }
+*/
+void Challenges_Starting(){
+	resetDungeonProgress();
+}
 
+/* Previous weapon catalog for reference.
 void Weapons_Starting(){
 	initWeapon(GunId,"Normal Pistol",RifleKind,1,120,0,0);
 	initWeapon(NewId,"New Type Pistol",RifleKind,2,200,0,0);
@@ -49,7 +55,23 @@ void Weapons_Starting(){
 	initWeapon(ArmorId,"Armor",ArmorKind,4,140,1200,33);
 	initWeapon(FutureId,"Future Armor",ArmorKind,6,1200,1750,47);
 }
+*/
+void Weapons_Starting(){
+	initWeapon(TrainingSwordId,"Training Sword",SwordKind,4,21,10,0);
+	initWeapon(GuardsLongswordId,"Guard's Longsword",SwordKind,5,31,17,2);
+	initWeapon(OathboundSwordId,"Oathbound Sword",SwordKind,6,41,24,4);
+	initWeapon(WhitewoodWandId,"Whitewood Wand",WandKind,4,22,0,4);
+	initWeapon(MistCrystalWandId,"Mist Crystal Wand",WandKind,5,32,0,8);
+	initWeapon(MorningStarWandId,"Morning Star Wand",WandKind,6,43,0,12);
+	initWeapon(ServiceRifleId,"Service Rifle",RifleKind,4,26,0,0);
+	initWeapon(PrecisionRifleId,"Precision Rifle",RifleKind,5,38,0,0);
+	initWeapon(HawkeyeRifleId,"Hawkeye Rifle",RifleKind,6,51,0,0);
+	initWeapon(IronArmorId,"Iron Armor",ArmorKind,4,6,19,3);
+	initWeapon(RivetedPlateId,"Riveted Plate",ArmorKind,5,11,30,6);
+	initWeapon(BulwarkPlateId,"Bulwark Plate",ArmorKind,6,16,43,9);
+}
 
+/* Previous skill catalog for reference.
 skill Charge,Bursting,OverLoad,Salvation,Invul,Indes,Impreg,Black_F,ECore,SakuB;
 skill Cure,Spring,Target,Lava,Meteor,Key,MEGALO,REAN,GLAMOUR,F_S,Arcana,Penti;
 static void applySkillStatus(int &counter,int rounds){
@@ -216,22 +238,10 @@ void Skills_Starting(){
 	// Missing-HP scaling: 85%.
 	MEGALO.upatk_c = 2400;
 	MEGALO.target = SkillSelf;
-	MEGALO.effect = [](Fight &,char_bat &self,char_bat &){
-		self.nextAtkBonus = self.sk.upatk_c;
-	};
-	MEGALO.modifyDamage = [](const char_bat &self,const char_bat &,int damage){
-		if(self.maxhp <= 0)return damage;
-		const int missingHP = max(0,self.maxhp - self.hp);
-		return damage + static_cast<int>(85LL * damage * missingHP / (100LL * self.maxhp));
-	};
 
 	initSkill(REAN,"REANIMATION",0,-1,0);
 	// Revival HP: 60%.
 	REAN.target = SkillSelf;
-	REAN.revive = [](char_bat &self){
-		self.hp = max(1,static_cast<int>(60LL * self.maxhp / 100));
-		self.alive = true;
-	};
 
 	initSkill(GLAMOUR,"MEGALOGLAMOUR",1,14,0);
 	// Execute threshold: 19%. Target HP scaling: 26%.
@@ -239,12 +249,215 @@ void Skills_Starting(){
 		targ.maxhp = max(1,static_cast<int>(74LL * targ.maxhp / 100));
 		targ.hp = min(targ.hp,targ.maxhp);
 	};
-	GLAMOUR.modifyDamage = [](const char_bat &,const char_bat &targ,int damage){
-		if(damage > 0 && 100LL * (targ.hp - damage) < 19LL * targ.maxhp)return max(damage,targ.hp);
-		return damage;
-	};
+}
+*/
+static skill knight5Skill,knight6Skill,wizard5Skill,wizard6Skill;
+static skill sniper5Skill,sniper6Skill,defender5Skill,defender6Skill;
+static skill knight5AltSkill,knight6AltSkill,wizard5AltSkill,wizard6AltSkill;
+static skill sniper5AltSkill,sniper6AltSkill,defender5AltSkill,defender6AltSkill;
+static skill enemy32Skill,enemy41Skill,enemy44Skill,enemy51Skill,enemy55Skill;
+
+static void dealSkillDamage(Fight &battle,char_bat &self,char_bat &targ){
+	battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate);
 }
 
+static void protectSkillTarget(Fight &battle,char_bat &self,char_bat &targ){
+	battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.selfweak);
+}
+
+static void healSkillTarget(Fight &,char_bat &self,char_bat &targ){
+	targ.hp = min(targ.maxhp,targ.hp + self.sk.uphp);
+}
+
+void Skills_Starting(){
+	initSkill(knight5Skill,"knight_5star_skill",1,4,1,3,true);
+	knight5Skill.atk_rate = 170;
+	knight5Skill.selfweak = -20;
+	knight5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		protectSkillTarget(battle,self,self);
+		dealSkillDamage(battle,self,targ);
+	};
+	knight5Skill.descrip = "Deals 170% ATK as physical damage to one enemy. The caster takes 20% less damage during the next enemy phase.";
+
+	initSkill(knight6Skill,"knight_6star_skill",0,5,2,3);
+	knight6Skill.selfweak = -30;
+	knight6Skill.upatk_rate = 50;
+	knight6Skill.target = SkillAlly;
+	knight6Skill.tar = 2;
+	knight6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		protectSkillTarget(battle,self,targ);
+		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+	};
+	knight6Skill.descrip = "Up to two allies gain 50% ATK and take 30% less damage for the next two enemy phases.";
+
+	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,2,3,true);
+	wizard5Skill.anti_res = -30;
+	wizard5Skill.anti_atk_rate = -30;
+	wizard5Skill.tar = 3;
+	wizard5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.anti_res);
+		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
+	};
+	wizard5Skill.descrip = "Lowers up to three enemies' RES by 30 and ATK by 30% for the next two enemy phases.";
+
+	initSkill(wizard6Skill,"Armor Break",0,6,3,4);
+	wizard6Skill.anti_def_rate = -60;
+	wizard6Skill.anti_weak = 20;
+	wizard6Skill.tar = 3;
+	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
+		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+	};
+	wizard6Skill.descrip = "Lowers up to three enemies' DEF by 60% and increases the damage they take by 20% for the next three enemy phases.";
+
+	initSkill(sniper5Skill,"sniper_5star_skill",1,4,0,2,true);
+	sniper5Skill.atk_rate = 220;
+	sniper5Skill.ammoCost = 1;
+	sniper5Skill.effect = dealSkillDamage;
+	sniper5Skill.descrip = "Spends 1 round of ammo to deal 220% ATK as physical damage to one enemy.";
+
+	initSkill(sniper6Skill,"Salute Bombing",1,5,0,3,true);
+	sniper6Skill.atk_rate = 270;
+	sniper6Skill.ammoCost = 3;
+	sniper6Skill.target = SkillAllEnemies;
+	sniper6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate,3);
+	};
+	sniper6Skill.descrip = "Spends 3 rounds of ammo and deals three hits of 270% ATK as physical damage to every living enemy.";
+
+	initSkill(defender5Skill,"defender_5star_skill",0,4,2,4);
+	defender5Skill.selfweak = -48;
+	defender5Skill.target = SkillAlly;
+	defender5Skill.effect = protectSkillTarget;
+	defender5Skill.descrip = "One ally takes 48% less damage for the next two enemy phases.";
+
+	initSkill(defender6Skill,"defender_6star_skill",0,5,2,5);
+	defender6Skill.selfweak = -32;
+	defender6Skill.target = SkillAllAllies;
+	defender6Skill.effect = protectSkillTarget;
+	defender6Skill.descrip = "All living allies take 32% less damage for the next two enemy phases.";
+
+	initSkill(knight5AltSkill,"knight_5star_2_skill",1,5,1,3,true);
+	knight5AltSkill.atk_rate = 130;
+	knight5AltSkill.tar = 2;
+	knight5AltSkill.selfweak = -15;
+	knight5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		dealSkillDamage(battle,self,targ);
+	};
+	knight5AltSkill.descrip = "Deals 130% ATK as physical damage to each of up to two enemies. The caster takes 15% less damage during the next enemy phase.";
+
+	initSkill(knight6AltSkill,"Testity",1,5,2,3,true);
+	knight6AltSkill.atk_rate = 165;
+	knight6AltSkill.selfweak = -22;
+	knight6AltSkill.anti_weak = 15;
+	knight6AltSkill.target = SkillAllEnemies;
+	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		dealSkillDamage(battle,self,targ);
+		if(targ.alive)battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+	};
+	knight6AltSkill.descrip = "Deals 165% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage.";
+
+	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
+	wizard5AltSkill.uphp = 370;
+	wizard5AltSkill.upatk_rate = 60;
+	wizard5AltSkill.target = SkillAlly;
+	wizard5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		healSkillTarget(battle,self,targ);
+		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+	};
+	wizard5AltSkill.descrip = "Restores 370 HP to one ally and increases their ATK by 60% for the next three enemy phases.";
+
+	initSkill(wizard6AltSkill,"Key to the order",0,12,2,7);
+	wizard6AltSkill.upres_c = 70;
+	wizard6AltSkill.upatk_rate = 190;
+	wizard6AltSkill.anti_weak = 45;
+	wizard6AltSkill.target = SkillAllEnemies;
+	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,self,&char_bat::upres_c,self.sk.upres_c,true);
+		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+		self.hitAll = true;
+		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+	};
+	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
+	wizard6AltSkill.descrip = "For the next two enemy phases, the caster gains 70 RES and 190% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
+
+	initSkill(sniper5AltSkill,"sniper_5star_2_skill",1,4,0,2,true);
+	sniper5AltSkill.atk_rate = 155;
+	sniper5AltSkill.tar = 2;
+	sniper5AltSkill.ammoCost = 2;
+	sniper5AltSkill.effect = dealSkillDamage;
+	sniper5AltSkill.descrip = "Spends 2 rounds of ammo to deal 155% ATK as physical damage to each of up to two enemies.";
+
+	initSkill(sniper6AltSkill,"Overloading Mode",0,5,3,3);
+	sniper6AltSkill.begin_upbullets = 12;
+	sniper6AltSkill.up_combo = 4;
+	sniper6AltSkill.upatk_rate = 25;
+	sniper6AltSkill.updef_c = -999;
+	sniper6AltSkill.upres_c = -999;
+	sniper6AltSkill.target = SkillSelf;
+	sniper6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+		self.bullets += self.sk.begin_upbullets;
+		battle.addSkillStat(self,self,&char_bat::combo,self.sk.up_combo);
+		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
+		battle.addSkillStat(self,self,&char_bat::updef_c,self.sk.updef_c);
+		battle.addSkillStat(self,self,&char_bat::upres_c,self.sk.upres_c);
+	};
+	sniper6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
+		if(self.alive)self.stun = max(self.stun,1);
+	};
+	sniper6AltSkill.descrip = "Loads 12 rounds without spending ammo. For three turns, normal attacks fire five shots and spend 5 rounds, ATK rises by 25%, and DEF and RES fall by 999. Stuns the caster for one turn on expiration.";
+
+	initSkill(defender5AltSkill,"2000VOLT",0,5,2,3);
+	defender5AltSkill.updef_rate = 80;
+	defender5AltSkill.upres_c = 20;
+	defender5AltSkill.target = SkillAlly;
+	defender5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
+		if(targ.sk.effect && targ.sp < targ.sk.needsp)targ.sp = min(targ.sk.needsp,targ.sp + 2);
+	};
+	defender5AltSkill.descrip = "Grants one ally 80% DEF and 20 RES for the next two enemy phases and restores up to 2 SP.";
+
+	initSkill(defender6AltSkill,"defender_6star_2_skill",0,5,2,5);
+	defender6AltSkill.selfweak = -50;
+	defender6AltSkill.updef_c = 75;
+	defender6AltSkill.upres_c = 20;
+	defender6AltSkill.target = SkillAlly;
+	defender6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		protectSkillTarget(battle,self,targ);
+		battle.addSkillStat(self,targ,&char_bat::updef_c,self.sk.updef_c);
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
+	};
+	defender6AltSkill.descrip = "One ally gains 75 DEF and 20 RES and takes 50% less damage for the next two enemy phases.";
+
+	initSkill(enemy32Skill,"enemy_3_2_skill",4,3,0,0,true);
+	enemy32Skill.uphp = 150;
+	enemy32Skill.target = SkillAlly;
+	enemy32Skill.effect = healSkillTarget;
+
+	initSkill(enemy41Skill,"enemy_4_1_skill",2,3,0,0,true);
+	enemy41Skill.atk_rate = 135;
+	enemy41Skill.effect = dealSkillDamage;
+
+	initSkill(enemy44Skill,"enemy_4_4_skill",1,3,0,0,true);
+	enemy44Skill.atk_rate = 110;
+	enemy44Skill.tar = 2;
+	enemy44Skill.effect = dealSkillDamage;
+
+	initSkill(enemy51Skill,"enemy_5_1_skill",4,3,0,0,true);
+	enemy51Skill.uphp = 240;
+	enemy51Skill.target = SkillAlly;
+	enemy51Skill.effect = healSkillTarget;
+
+	initSkill(enemy55Skill,"enemy_5_5_skill",1,3,0,0,true);
+	enemy55Skill.atk_rate = 120;
+	enemy55Skill.tar = 2;
+	enemy55Skill.effect = dealSkillDamage;
+}
+
+/* Previous character catalog for reference.
 void Characters_Starting(){
 	player.lv = 1;
 	player.exp = 0;
@@ -257,7 +470,34 @@ void Characters_Starting(){
 	initCharacter(CesiumId,"CsOH",RifleKind,6,1,1939,299,5,3645,Bursting,weaponpin[ExusiaiId],true,3);
 	weaponpin[ExusiaiId].sumhave = 1;
 }
+*/
+void Characters_Starting(){
+	player = play{"","",1,0,30};
 
+	initCharacter(TravellerId,"Traveller",SwordKind,5,1,137,46,12,1320,knight5Skill,weaponpin[TrainingSwordId],true);
+	initCharacter(Knight6Id,"knight_6star",SwordKind,6,1,150,54,14,1560,knight6Skill,weaponpin[TrainingSwordId],false);
+	initCharacter(Wizard5Id,"Hitori",WandKind,5,2,126,24,20,980,wizard5Skill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6Id,"Mortis",WandKind,6,2,141,28,24,1110,wizard6Skill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Sniper5Id,"sniper_5star",RifleKind,5,1,177,17,6,840,sniper5Skill,weaponpin[ServiceRifleId],false,6);
+	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,201,20,8,930,sniper6Skill,weaponpin[ServiceRifleId],false,7);
+	initCharacter(Defender5Id,"defender_5star",ArmorKind,5,1,86,67,12,1690,defender5Skill,weaponpin[IronArmorId],false);
+	initCharacter(Defender6Id,"defender_6star",ArmorKind,6,1,99,76,16,1900,defender6Skill,weaponpin[IronArmorId],false);
+
+	initCharacter(Knight5AltId,"knight_5star_2",SwordKind,5,1,145,40,11,1260,knight5AltSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Knight6AltId,"Hikari",SwordKind,6,1,154,52,15,1510,knight6AltSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Wizard5AltId,"Warfarin",WandKind,5,2,118,25,22,1030,wizard5AltSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6AltId,"Mostima",WandKind,6,2,153,25,25,1030,wizard6AltSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Sniper5AltId,"sniper_5star_2",RifleKind,5,1,181,16,5,800,sniper5AltSkill,weaponpin[ServiceRifleId],false,7);
+	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,207,19,7,900,sniper6AltSkill,weaponpin[ServiceRifleId],false,8);
+	initCharacter(Defender5AltId,"Sakuzyo",ArmorKind,5,1,83,70,14,1620,defender5AltSkill,weaponpin[IronArmorId],false);
+	initCharacter(Defender6AltId,"defender_6star_2",ArmorKind,6,1,94,84,18,1840,defender6AltSkill,weaponpin[IronArmorId],false);
+
+	for(weapon &item : weaponpin)item.sumhave = 0;
+	weaponpin[TrainingSwordId].sumhave = 1;
+	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
+}
+
+/* Previous shop catalog for reference.
 void Shop_Starting(){
 	wea(GunId,100,5,0);
 	wea(NewId,250,8,1);
@@ -276,7 +516,36 @@ void Shop_Starting(){
 	wea(ArmorId,900,15,18);
 	wea(FutureId,1300,20,19);
 }
+*/
+void Shop_Starting(){
+	wea(GuardsLongswordId,145,0,0);
+	wea(MistCrystalWandId,145,0,1);
+	wea(PrecisionRifleId,155,0,2);
+	wea(RivetedPlateId,155,0,3);
+	wea(OathboundSwordId,390,2,4);
+	wea(MorningStarWandId,400,2,5);
+	wea(HawkeyeRifleId,440,2,6);
+	wea(BulwarkPlateId,420,2,7);
 
+	cha(Wizard5Id,210,0,8);
+	cha(Sniper5Id,240,0,9);
+	cha(Defender5Id,230,0,10);
+	cha(Knight6Id,530,2,11);
+	cha(Wizard6Id,540,2,12);
+	cha(Sniper6Id,580,2,13);
+	cha(Defender6Id,560,2,14);
+
+	cha(Knight5AltId,230,0,15);
+	cha(Wizard5AltId,220,0,16);
+	cha(Sniper5AltId,240,0,17);
+	cha(Defender5AltId,230,0,18);
+	cha(Knight6AltId,540,2,19);
+	cha(Wizard6AltId,560,2,20);
+	cha(Sniper6AltId,580,2,21);
+	cha(Defender6AltId,570,2,22);
+}
+
+/* Previous enemy catalog for reference.
 char_bat Aoli[3],WTF[3],Greed[6],Violent[6],HCLO4,Pizza;
 static void initEnemy(char_bat &enemy,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk){
 	enemy.name = name;
@@ -323,6 +592,49 @@ void Enemies_Starting(){
 	Pizza.sp = Pizza.sk.firsp;
 	Pizza.combo = 2;
 	Pizza.weaken = 50;
+}
+*/
+char_bat enemyCatalog[EnemyCount];
+static const skill noEnemySkill{"",0,-1,0,0};
+
+static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill){
+	char_bat &enemy = enemyCatalog[id];
+	enemy = char_bat{};
+	enemy.name = name;
+	enemy.mode = mode;
+	enemy.atk = atk;
+	enemy.def = def;
+	enemy.res = res;
+	enemy.hp = enemy.maxhp = hp;
+	enemy.sk = sk;
+	enemy.sp = sk.firsp;
+	enemy.combo = enemy.targ = 1;
+	enemy.alive = true;
+}
+
+void Enemies_Starting(){
+	initEnemy(Enemy1_1,"enemy_1_1",1,105,22,6,230);
+	initEnemy(Enemy1_2,"enemy_1_2",1,135,32,10,370);
+
+	initEnemy(Enemy2_1,"enemy_2_1",1,210,34,12,550);
+	initEnemy(Enemy2_2,"enemy_2_2",2,170,28,18,510);
+	initEnemy(Enemy2_3,"enemy_2_3",1,190,108,8,920);
+
+	initEnemy(Enemy3_1,"enemy_3_1",1,165,28,7,590);
+	initEnemy(Enemy3_2,"enemy_3_2",2,185,36,27,750,enemy32Skill);
+	initEnemy(Enemy3_3,"enemy_3_3",1,218,49,12,850);
+	initEnemy(Enemy3_4,"enemy_3_4",1,188,115,9,1350);
+
+	initEnemy(Enemy4_1,"enemy_4_1",2,190,44,30,850,enemy41Skill);
+	initEnemy(Enemy4_2,"enemy_4_2",1,222,53,12,950);
+	initEnemy(Enemy4_3,"enemy_4_3",1,175,118,8,1070);
+	initEnemy(Enemy4_4,"enemy_4_4",1,220,80,17,1680,enemy44Skill);
+
+	initEnemy(Enemy5_1,"enemy_5_1",2,199,38,30,1000,enemy51Skill);
+	initEnemy(Enemy5_2,"enemy_5_2",1,235,47,14,1080);
+	initEnemy(Enemy5_3,"enemy_5_3",1,185,125,10,1150);
+	initEnemy(Enemy5_4,"enemy_5_4",1,215,75,14,1500);
+	initEnemy(Enemy5_5,"enemy_5_5",1,244,82,20,2550,enemy55Skill);
 }
 
 void Loading(){

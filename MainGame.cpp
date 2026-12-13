@@ -60,9 +60,7 @@ int main(){
 	linepreep("Now,goto the recruitment place immediately,and start the assessment!",5500);
 */
 	char_ac(charapin[TravellerId]);
-	playerteam.ch[0] = &charapin[TravellerId];
-	weaponpin[SwordId].sumhave++;
-	wea_ac(weaponpin[SwordId],charapin[TravellerId].name);
+	wea_ac(weaponpin[TrainingSwordId],charapin[TravellerId].name);
 	mainmenu(); 
 	platformShutdown();
 	return 0;
@@ -70,13 +68,14 @@ int main(){
 
 void mainmenu(){
 	funcvoid pre = [&]{
-		frameprintf("Welcome,%s!       Lv.%d     Exp:%d",player.name.c_str(),player.lv,player.exp);
-		if(player.lv < 100)frameprintf("/%d",lvneed[player.lv + 1]);
+		frameprintf("Welcome,%s!       Lv.%d     ",player.name.c_str(),player.lv);
+		if(player.lv < maxPlayerLevel)frameprintf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
+		else frameprintf("Max Level");
 	};
 	menu pmenu;
 	pmenu.pre = pre;
-	pmenu.add("Challenges",fights);
-	pmenu.add("Shop",shop,{make_pair([]{return player.lv >= 5;},"You must get level 5!")});
+	pmenu.add("Dungeon",fights);
+	pmenu.add("Shop",shop);
 	pmenu.add("Categories",upgrade);
 	pmenu.add("Others",others);
 	pmenu.footer = "Press [c] to exit the game";

@@ -1,44 +1,92 @@
 #include"Challenges.h"
-#include"things.h"
-void _0_1(){
-	char_bat ene[5] = {Aoli[0]};
-	Fight{}.fight(1,ene,"0.1",
-	              settle(5,10,10,20,[]{return progress[1] <= 1;},[]{progress[1]++;}));
+
+#include<cstring>
+#include<string>
+
+using namespace std;
+
+static const vector<DungeonStage> dungeonStages[dungeonFloorCount] = {
+	{
+		{{Enemy1_1},125,40},
+		{{Enemy1_2},175,50},
+		{{Enemy1_1,Enemy1_2},245,60},
+		{{Enemy1_1,Enemy1_1,Enemy1_2},305,320}
+	},
+	{
+		{{Enemy2_1,Enemy2_2},385,90},
+		{{Enemy2_2,Enemy2_3},425,110},
+		{{Enemy2_1,Enemy2_3},460,120},
+		{{Enemy2_1,Enemy2_2,Enemy2_2},490,130},
+		{{Enemy2_1,Enemy2_2,Enemy2_3},610,1100}
+	},
+	{
+		{{Enemy3_1,Enemy3_1,Enemy3_3},410,140},
+		{{Enemy3_2,Enemy3_4},455,160},
+		{{Enemy3_1,Enemy3_3,Enemy3_3},490,180},
+		{{Enemy3_2,Enemy3_3,Enemy3_4},525,200},
+		{{Enemy3_1,Enemy3_2,Enemy3_3,Enemy3_4},650,2000}
+	},
+	{
+		{{Enemy4_1,Enemy4_1,Enemy4_2},465,210},
+		{{Enemy4_2,Enemy4_2,Enemy4_3},520,230},
+		{{Enemy4_1,Enemy4_1,Enemy4_2,Enemy4_3},560,260},
+		{{Enemy4_1,Enemy4_2,Enemy4_2,Enemy4_3},595,290},
+		{{Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4},750,3250}
+	},
+	{
+		{{Enemy5_1,Enemy5_2,Enemy5_3},540,310},
+		{{Enemy5_2,Enemy5_2,Enemy5_3},600,350},
+		{{Enemy5_1,Enemy5_1,Enemy5_2,Enemy5_3},650,400},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4},695,450},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_5},865,6250}
+	}
+};
+
+static bool cleared[dungeonFloorCount][5]{};
+
+int dungeonStageCount(int floor){
+	if(floor < 1 || floor > dungeonFloorCount)return 0;
+	return static_cast<int>(dungeonStages[floor - 1].size());
 }
 
-void _0_2(){
-	char_bat ene[5] = {WTF[0]};
-	Fight{}.fight(1,ene,"0.2",
-	              settle(5,10,10,20,[]{return progress[1] <= 2;},[]{progress[1]++;}));
+const DungeonStage *dungeonStage(int floor,int stage){
+	if(stage < 1 || stage > dungeonStageCount(floor))return nullptr;
+	return &dungeonStages[floor - 1][stage - 1];
 }
 
-void _0_3(){
-	char_bat ene[5] = {Aoli[0],WTF[0]};
-	Fight{}.fight(2,ene,"0.3",
-	              settle(5,10,15,25,[]{return progress[1] <= 3;},[]{progress[1]++;}));
+bool dungeonStageCleared(int floor,int stage){
+	return dungeonStage(floor,stage) && cleared[floor - 1][stage - 1];
 }
 
-void _0_4(){
-	char_bat ene[5] = {HCLO4,Aoli[0],WTF[0],Greed[0],Violent[0]};
-	Fight{}.fight(5,ene,"0.4",
-	              settle(5,10,15,25,[]{return progress[1] <= 4;},[]{progress[1]++;}));
+bool dungeonFinalCleared(int floor){
+	return dungeonStageCleared(floor,dungeonStageCount(floor));
 }
 
-void _0_5(){
-	char_bat pizza1 = Pizza,pizza2 = Pizza;pizza1.name = "Pizza Hut1",pizza2.name = "Pizza Hut2";
-	char_bat ene[5] = {Pizza,Pizza};
-	Fight{}.fight(2,ene,"0.5",
-	              settle(15,25,25,155,[]{return progress[1] <= 5;},[]{progress[1]++;}));
+int unlockedDungeonFloor(){
+	int floor = 1;
+	while(floor < dungeonFloorCount && dungeonFinalCleared(floor))floor++;
+	return floor;
 }
 
-void Gold1(){
-	char_bat ene[5] = {Greed[0]};
-	Fight{}.fight(1,ene,"Gold Getting 1",
-	              settle(100,5,100,10,[]{return cougoldg <= 1;},[]{cougoldg++;}));
+int dungeonStageRepeatExp(int floor,int stage){
+	if(floor != dungeonFloorCount || !dungeonFinalCleared(floor) || !dungeonStageCleared(floor,stage))return 0;
+	return stage == dungeonStageCount(floor) ? 1000 : 300;
 }
 
-void Exp1(){
-	char_bat ene[5] = {Violent[0]};
-	Fight{}.fight(1,ene,"Exp Getting 1",
-	              settle(5,50,10,100,[]{return expg <= 1;},[]{expg++;}));
+void resetDungeonProgress(){
+	memset(cleared,0,sizeof(cleared));
+}
+
+void fightDungeonStage(int floor,int stage){
+	const DungeonStage *entry = dungeonStage(floor,stage);
+	if(!entry || floor > unlockedDungeonFloor())return;
+
+	char_bat enemies[5]{};
+	for(size_t i = 0;i < entry->enemies.size();i++)enemies[i] = enemyCatalog[entry->enemies[i]];
+	string name = "Dungeon " + to_string(floor) + "-" + to_string(stage);
+	if(stage == dungeonStageCount(floor))name += " - Final";
+	Fight{}.fight(static_cast<int>(entry->enemies.size()),enemies,name,
+		settle(0,dungeonStageRepeatExp(floor,stage),entry->gold,entry->exp,
+			[floor,stage]{return !dungeonStageCleared(floor,stage);},
+			[floor,stage]{cleared[floor - 1][stage - 1] = true;}));
 }

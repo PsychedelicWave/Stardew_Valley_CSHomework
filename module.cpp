@@ -33,8 +33,8 @@ void pl_cent(){
 		frameprintf("\nPersonal Signature:");
 		frameprintf("%s",player.per_sig.c_str());
 		frameprintf("\n\nLevel:%-14d",player.lv);
-		frameprintf("Exp:%d",player.exp);
-		if(player.lv < 100)frameprintf("/%d",lvneed[player.lv + 1]);
+		if(player.lv < maxPlayerLevel)frameprintf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
+		else frameprintf("Max Level");
 		frameprintf("\nGold:%-15d",player.gold);
 	};
 	pmenu.add("Change your name",[]{
@@ -97,7 +97,7 @@ void shop(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Gold:%d\n",player.gold);};
 	funcvoid stilldeveloping = []{linepreep("\nStill Developing......",3000);};
-	pmenu.add("Characters",stilldeveloping);
+	pmenu.add("Characters",charactershop);
 	pmenu.add("Weapons",weaponshop);
 	pmenu.add("Materials",stilldeveloping,
 		{make_pair([]{return player.lv >= 7;},"You must get Level 7!")});
@@ -105,14 +105,7 @@ void shop(){
 }
 
 void fights(){
-	menu pmenu;
-	pmenu.pre = []{frameprintf("Level:%d\n",player.lv);};
-	pmenu.add("Main Story",Shift);
-	pmenu.add("Gold Getting",Skadi,
-		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
-	pmenu.add("Exp Getting",Sans,
-		{make_pair([]{return player.lv >= 5;},"You must get Level 5!")});
-	showmenu(pmenu);
+	dungeonmenu();
 }
 
 void upgrade(){

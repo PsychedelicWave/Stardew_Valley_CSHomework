@@ -1,4 +1,5 @@
 #include"Growthpart.h"
+#include"Challenges.h"
 #include"setups.h"
 
 #include<cstdio>
@@ -9,55 +10,85 @@
 
 using namespace std;
 
-bool buy_prog(const shopthing &whatpro){
-	if(whatpro.itemId < 0 || whatpro.itemId >= catalogCapacity)return false;
-	if(whatpro.tybuy ? charapin[whatpro.itemId].id == -1 : weaponpin[whatpro.itemId].id == -1)return false;
-	const string &name = whatpro.tybuy ? charapin[whatpro.itemId].name : weaponpin[whatpro.itemId].name;
+static bool validShopItem(const shopthing &item){
+	if(item.id == -1 || item.itemId < 0 || item.itemId >= catalogCapacity || item.sunning < 0)return false;
+	if(item.tybuy){
+		const character &who = charapin[item.itemId];
+		return who.id == item.itemId && who.wea;
+	}
+	return weaponpin[item.itemId].id == item.itemId;
+}
+
+static bool shopItemOwned(const shopthing &item){
+	return item.tybuy ? charapin[item.itemId].have : weaponpin[item.itemId].sumhave > 0;
+}
+
+static bool shopItemUnlocked(const shopthing &item){
+	return item.requiredFloor == 0 || dungeonFinalCleared(item.requiredFloor);
+}
+
+static const string &shopItemName(const shopthing &item){
+	return item.tybuy ? charapin[item.itemId].name : weaponpin[item.itemId].name;
+}
+
+bool buy_prog(const shopthing &item){
+	if(!validShopItem(item))return false;
+	if(shopItemOwned(item) || !shopItemUnlocked(item) || player.gold < item.sunning){
+		clearScreen();
+		if(shopItemOwned(item))linepreep("You already own this item.",2000);
+		else if(!shopItemUnlocked(item)){
+			linepreep("Clear the final stage of Floor " + to_string(item.requiredFloor) + " first.",2000);
+		}
+		else linepreep("Your gold isn't enough!",3000);
+		return false;
+	}
+	const string &name = shopItemName(item);
+	const char *action = item.tybuy ? "hire" : "buy";
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("Are you sure to buy \"%s\" in %d gold?\n",name.c_str(),whatpro.sunning);
+		frameprintf("Are you sure you want to %s \"%s\" for %d gold?\n",action,name.c_str(),item.sunning);
 	};
 	bool answered = false,confirmed = false;
 	pmenu.add("Yes",[&]{confirmed = true;answered = true;});
 	pmenu.add("No",[&]{answered = true;});
 	showmenu(pmenu,[&]{return answered;});
-	if(confirmed){
-		clearScreen();
-		if(player.gold < whatpro.sunning){
-			linepreep("Your gold isn't enough!",3000);
-			return false;
-		}
-		player.gold -= whatpro.sunning;
-		if(whatpro.tybuy){
-			character &who = charapin[whatpro.itemId];
-			if(!who.have && who.wea)who.wea->sumhave++;
-			who.have = true;
-		}
-		else weaponpin[whatpro.itemId].sumhave++;
-		frameprintf("You use %d gold to buy \"",whatpro.sunning);
-		frameprintf("%s",name.c_str());
-		frameprintf("\".You left %d ",player.gold);
-		linepreep("gold.",5000);
-		return true;
+	if(!confirmed)return false;
+
+	player.gold -= item.sunning;
+	if(item.tybuy){
+		character &who = charapin[item.itemId];
+		who.have = true;
+		who.wea->sumhave++;
 	}
-	return false;
+	else weaponpin[item.itemId].sumhave++;
+
+	clearScreen();
+	frameprintf("%s \"%s\" for %d gold. ",item.tybuy ? "Hired" : "Bought",name.c_str(),item.sunning);
+	linepreep("Gold remaining: " + to_string(player.gold),3000);
+	return true;
 }
 
-void weaponshop(){
+static void openShop(const char *title,const shopthing (&items)[catalogCapacity]){
 	menu pmenu;
-	pmenu.pre = []{
-		frameprintf("Weapons Shop\n");
-		frameprintf("Gold:%d",player.gold);
+	pmenu.pre = [&]{
+		frameprintf("%s\nGold: %d\n",title,player.gold);
+		pmenu.opts.clear();
+		for(const shopthing &item : items){
+			if(!validShopItem(item))continue;
+			const int star = item.tybuy ? charapin[item.itemId].star : weaponpin[item.itemId].star;
+			ostringstream label;
+			label << left << setw(24) << shopItemName(item) << star << "*  " << item.sunning << " gold";
+			if(shopItemOwned(item))label << (item.tybuy ? "  (Hired)" : "  (Sold)");
+			else if(!shopItemUnlocked(item))label << "  (Locked until Floor " << item.requiredFloor << " final clear)";
+			pmenu.add(label.str(),[&item]{buy_prog(item);});
+		}
 	};
-	pmenu.footer = "Coming Soon......\n\nPress [c] to return";
-	for(const shopthing &item : shopweapin){
-		if(item.id == -1 || player.lv < item.nlv)continue;
-		ostringstream label;
-		label << left << setw(20) << weaponpin[item.itemId].name << item.sunning << "gold";
-		pmenu.add(label.str(),[&item]{buy_prog(item);});
-	}
 	showmenu(pmenu);
 }
+
+void charactershop(){openShop("Character Shop",shopcharpin);}
+
+void weaponshop(){openShop("Weapons Shop",shopweapin);}
 
 static void chooseteamchar(int pos){
 	menu pmenu;
@@ -124,16 +155,30 @@ static void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu
 	showmenu(pmenu,exitmenu);
 }
 
-static string weaponlabel(const weapon &item,int &equipped){
-	string name = item.name + " (" + to_string(item.sumhave);
-	equipped = 0;
+static vector<const character*> weaponOwners(const weapon &item){
+	vector<const character*> owners;
 	for(const character &who : charapin){
-		if(who.id == -1 || !who.have || who.wea != &item)continue;
-		name += equipped == 0 ? ", Equipped by:" : ", ";
-		name += who.name;
-		equipped++;
+		if(who.id != -1 && who.have && who.wea == &item)owners.push_back(&who);
 	}
-	return name + ")";
+	return owners;
+}
+
+// Leave room for the selection marker in an 80-column terminal.
+static const size_t weaponLabelMax = 72;
+
+static string weaponlabel(const weapon &item,const vector<const character*> &owners,bool shorten = true){
+	const string stock = item.name + " (" + to_string(item.sumhave);
+	if(owners.empty())return stock + ")";
+
+	const string first = stock + ", Equipped by:" + owners.front()->name;
+	string label = first;
+	for(size_t i = 1;i < owners.size();i++)label += ", " + owners[i]->name;
+	label += ")";
+	if(!shorten || label.size() <= weaponLabelMax)return label;
+
+	const string compact = first + " +" + to_string(owners.size() - 1) + ")";
+	if(owners.size() > 1 && compact.size() <= weaponLabelMax)return compact;
+	return stock + ", " + to_string(owners.size()) + " equipped)";
 }
 
 static void weaponchange(character &x){
@@ -141,14 +186,33 @@ static void weaponchange(character &x){
 	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.name.c_str());};
 	bool changed = false;
 	for(weapon &item : weaponpin){
-		if(item.id == -1 || item.sumhave <= 0)continue;
-		int equipped;
-		string name = weaponlabel(item,equipped);
-		bool available = x.wea == &item || equipped < item.sumhave;
+		if(item.id == -1 || item.sumhave <= 0 || item.kind != x.kind)continue;
+		const auto owners = weaponOwners(item);
+		string name = weaponlabel(item,owners);
+		bool available = x.wea == &item || static_cast<int>(owners.size()) < item.sumhave;
 		pmenu.add(name,[&item,&x,&changed]{x.wea = &item;changed = true;},
 			{make_pair([available]{return available;},"All copies of this weapon are equipped.")});
 	}
 	showinventory(pmenu,"No weapons owned.",[&]{return changed;});
+}
+
+static void printSkillDescription(const string &description){
+	const size_t lineWidth = 70;
+	istringstream paragraphs(description);
+	string paragraph;
+	while(getline(paragraphs,paragraph)){
+		istringstream words(paragraph);
+		string line,word;
+		while(words >> word){
+			if(!line.empty() && line.size() + 1 + word.size() > lineWidth){
+				frameprintf("%s\n",line.c_str());
+				line.clear();
+			}
+			if(!line.empty())line += ' ';
+			line += word;
+		}
+		frameprintf("%s\n",line.c_str());
+	}
 }
 
 static void characterinfo(character &x){
@@ -159,7 +223,7 @@ static void characterinfo(character &x){
 		frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
 		if(x.sk){
 			frameprintf("\nSkill: %s   SP: %d/%d\n",x.sk->name.c_str(),x.sk->firsp,x.sk->needsp);
-			frameprintf("%s\n",x.sk->descrip.empty() ? "No skill description." : x.sk->descrip.c_str());
+			printSkillDescription(x.sk->descrip.empty() ? "No skill description." : x.sk->descrip);
 		}
 		else frameprintf("\nNo skill equipped.\n");
 		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->name.c_str() : "None");
@@ -183,6 +247,11 @@ static void weaponinfo(const weapon &item){
 	for(int i = 0;i < item.star;i++)frameprintf("\u2605");
 	frameprintf("\n%-15s%-15s\n",("ATK Bonus: " + to_string(item.atk)).c_str(),("DEF Bonus: " + to_string(item.def)).c_str());
 	frameprintf("%-15s%-15s",("RES Bonus: " + to_string(item.res)).c_str(),(string("Type: ") + weaponkindname(item.kind)).c_str());
+	const auto owners = weaponOwners(item);
+	if(weaponlabel(item,owners,false).size() > weaponLabelMax){
+		frameprintf("\nEquipped by:");
+		for(const character *who : owners)frameprintf("\n%s",who->name.c_str());
+	}
 	waitforreturn();
 }
 
@@ -191,8 +260,7 @@ void weaponmenu(){
 	pmenu.pre = []{frameprintf("Weapons\n");};
 	for(const weapon &item : weaponpin){
 		if(item.id == -1 || item.sumhave <= 0)continue;
-		int equipped;
-		pmenu.add(weaponlabel(item,equipped),[&item]{weaponinfo(item);});
+		pmenu.add(weaponlabel(item,weaponOwners(item)),[&item]{weaponinfo(item);});
 	}
 	showinventory(pmenu,"No weapons owned.");
 }

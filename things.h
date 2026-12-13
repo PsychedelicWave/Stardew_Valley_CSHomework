@@ -2,6 +2,7 @@
 
 #include"setups.h"
 
+/* Previous catalog declarations for reference.
 enum WeaponId{
 	GunId = 0,NewId = 1,SniperId = 2,TechId = 3,ExusiaiId = 4,
 	OldId = 10,GoodId = 11,WizardId = 12,StormId = 13,DestroyId = 14,
@@ -16,6 +17,30 @@ enum CharacterId{TravellerId = 0,HitoriId = 1,CesiumId = 2};
 extern int progress[11],cougoldg,expg;
 extern std::string ChapName[11];
 extern char_bat Aoli[3],WTF[3],Greed[6],Violent[6],HCLO4,Pizza;
+*/
+
+enum WeaponId{
+	TrainingSwordId,GuardsLongswordId,OathboundSwordId,
+	WhitewoodWandId,MistCrystalWandId,MorningStarWandId,
+	ServiceRifleId,PrecisionRifleId,HawkeyeRifleId,
+	IronArmorId,RivetedPlateId,BulwarkPlateId
+};
+
+enum CharacterId{
+	TravellerId,Knight6Id,Wizard5Id,Wizard6Id,Sniper5Id,Sniper6Id,Defender5Id,Defender6Id,
+	Knight5AltId,Knight6AltId,Wizard5AltId,Wizard6AltId,Sniper5AltId,Sniper6AltId,Defender5AltId,Defender6AltId
+};
+
+enum EnemyId{
+	Enemy1_1,Enemy1_2,
+	Enemy2_1,Enemy2_2,Enemy2_3,
+	Enemy3_1,Enemy3_2,Enemy3_3,Enemy3_4,
+	Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4,
+	Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4,Enemy5_5,
+	EnemyCount
+};
+
+extern char_bat enemyCatalog[EnemyCount];
 
 void Challenges_Starting();
 void Weapons_Starting();
