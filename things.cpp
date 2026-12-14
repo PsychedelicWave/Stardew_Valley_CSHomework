@@ -44,18 +44,18 @@ void Weapons_Starting(){
 }
 */
 static void Weapons_Starting(){
-	initWeapon(TrainingSwordId,"Training Sword",SwordKind,4,21,10,0);
-	initWeapon(GuardsLongswordId,"Guard's Longsword",SwordKind,5,31,17,2);
-	initWeapon(OathboundSwordId,"Oathbound Sword",SwordKind,6,41,24,4);
-	initWeapon(WhitewoodWandId,"Whitewood Wand",WandKind,4,22,0,4);
-	initWeapon(MistCrystalWandId,"Mist Crystal Wand",WandKind,5,32,0,8);
-	initWeapon(MorningStarWandId,"Morning Star Wand",WandKind,6,43,0,12);
-	initWeapon(ServiceRifleId,"Service Rifle",RifleKind,4,26,0,0);
-	initWeapon(PrecisionRifleId,"Precision Rifle",RifleKind,5,38,0,0);
-	initWeapon(HawkeyeRifleId,"Hawkeye Rifle",RifleKind,6,51,0,0);
-	initWeapon(IronArmorId,"Iron Armor",ArmorKind,4,6,19,3);
-	initWeapon(RivetedPlateId,"Riveted Plate",ArmorKind,5,11,30,6);
-	initWeapon(BulwarkPlateId,"Bulwark Plate",ArmorKind,6,16,43,9);
+	initWeapon(TrainingSwordId,"Hero's Sword",SwordKind,4,21,10,0);
+	initWeapon(GuardsLongswordId,"Sword of Hope",SwordKind,5,31,17,2);
+	initWeapon(OathboundSwordId,"Excalibur",SwordKind,6,41,24,4);
+	initWeapon(WhitewoodWandId,"Wand of Storm",WandKind,4,22,0,4);
+	initWeapon(MistCrystalWandId,"Wand of Destroy",WandKind,5,32,0,8);
+	initWeapon(MorningStarWandId,"The Elder Wand",WandKind,6,43,0,12);
+	initWeapon(ServiceRifleId,"Sniper Rifle",RifleKind,4,26,0,0);
+	initWeapon(PrecisionRifleId,"Rifle of Technology",RifleKind,5,38,0,0);
+	initWeapon(HawkeyeRifleId,"Laterano Guardian",RifleKind,6,51,0,0);
+	initWeapon(IronArmorId,"Police Shield",ArmorKind,4,6,19,3);
+	initWeapon(RivetedPlateId,"Future Armor",ArmorKind,5,11,30,6);
+	initWeapon(BulwarkPlateId,"Last Defender",ArmorKind,6,16,43,9);
 }
 
 /* Previous skill catalog for reference.
