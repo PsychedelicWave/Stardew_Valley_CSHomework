@@ -289,19 +289,21 @@ static void Skills_Starting(){
 	knight5Skill.descrip = "Deals 170% ATK as physical damage to one enemy. The caster takes 20% less damage during the next enemy phase.";
 
 	initSkill(knight6Skill,"Ano Band",0,5,2,3);
+	knight6Skill.uphp = 200;
 	knight6Skill.selfweak = -30;
 	knight6Skill.upatk_rate = 35;
 	knight6Skill.updef_rate = 50;
 	knight6Skill.target = SkillAlly;
 	knight6Skill.tar = 2;
 	knight6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
 		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
-		battle.logSkill(self.name+" used Ano Band: granted "+targ.name
-			+" +35% ATK, +50% DEF, and 30% Protection for 2 rounds!",1000);
+		battle.logSkill(self.name+" used Ano Band: restored "+to_string(healed)
+			+" HP and granted "+targ.name+" +35% ATK, +50% DEF, and 30% Protection for 2 rounds!",1000);
 	};
-	knight6Skill.descrip = "Up to two allies gain 35% ATK and 50% DEF and take 30% less damage for the next two enemy phases.";
+	knight6Skill.descrip = "Restores 200 HP to up to two allies; they also gain 35% ATK and 50% DEF and take 30% less damage for the next two enemy phases.";
 
 	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,2,3,true);
 	wizard5Skill.anti_res = -30;
@@ -356,25 +358,29 @@ static void Skills_Starting(){
 	sniper6Skill.descrip = "Spends 3 rounds of ammo, deals three hits of 270% ATK as physical damage to every living enemy, and stuns them for two enemy phases.";
 
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
-	defender5Skill.selfweak = -38;
+	defender5Skill.uphp = 170;
+	defender5Skill.selfweak = -31;
 	defender5Skill.tar = 2;
 	defender5Skill.target = SkillAlly;
 	defender5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
-		battle.logSkill(self.name+" used Wasurete Yaranai: granted "+targ.name
-			+" 38% Protection for 2 rounds!",1000);
+		battle.logSkill(self.name+" used Wasurete Yaranai: restored "+to_string(healed)
+			+" HP and granted "+targ.name+" 31% Protection for 2 rounds!",1000);
 	};
-	defender5Skill.descrip = "Up to two allies take 38% less damage for the next two enemy phases.";
+	defender5Skill.descrip = "Restores 170 HP to up to two allies and reduces the damage they take by 31% for the next two enemy phases.";
 
 	initSkill(defender6Skill,"Ex-Otogibanashi",0,5,3,5);
-	defender6Skill.selfweak = -32;
+	defender6Skill.uphp = 168;
+	defender6Skill.selfweak = -27;
 	defender6Skill.target = SkillAllAllies;
 	defender6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
-		battle.logSkill(self.name+" used Ex-Otogibanashi: granted "+targ.name
-			+" 32% Protection for 3 rounds!",750);
+		battle.logSkill(self.name+" used Ex-Otogibanashi: restored "+to_string(healed)
+			+" HP and granted "+targ.name+" 27% Protection for 3 rounds!",750);
 	};
-	defender6Skill.descrip = "All living allies take 32% less damage for the next three enemy phases.";
+	defender6Skill.descrip = "Restores 168 HP to all living allies and reduces the damage they take by 27% for the next three enemy phases.";
 
 	initSkill(knight5AltSkill,"Reply",1,3,1,3,true);
 	knight5AltSkill.atk_rate = 130;
@@ -388,7 +394,7 @@ static void Skills_Starting(){
 	};
 	knight5AltSkill.descrip = "Deals 130% ATK as physical damage to each of up to two enemies. The caster takes 15% less damage during the next enemy phase.";
 
-	initSkill(knight6AltSkill,"Testity",1,5,2,3,true);
+	initSkill(knight6AltSkill,"Testify",1,5,2,3,true);
 	knight6AltSkill.atk_rate = 165;
 	knight6AltSkill.selfweak = -22;
 	knight6AltSkill.anti_weak = 15;
@@ -401,13 +407,13 @@ static void Skills_Starting(){
 			battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
 		}
-		battle.logSkill(self.name+" used Testity: dealt "+to_string(dmg)+" physical damage"
+		battle.logSkill(self.name+" used Testify: dealt "+to_string(dmg)+" physical damage"
 			+(targ.alive ? ", applied 15% Weak and 1 round of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
 	knight6AltSkill.descrip = "Deals 165% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage; surviving enemies are also stunned for one enemy phase.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
-	wizard5AltSkill.uphp = 370;
+	wizard5AltSkill.uphp = 676;
 	wizard5AltSkill.upatk_rate = 60;
 	wizard5AltSkill.target = SkillAlly;
 	wizard5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -416,7 +422,7 @@ static void Skills_Starting(){
 		battle.logSkill(self.name+" used Blood of Combat: restored "+to_string(healed)
 			+" HP and granted +60% ATK (3 rounds) to "+targ.name+"!",1500);
 	};
-	wizard5AltSkill.descrip = "Restores 370 HP to one ally and increases their ATK by 60% for the next three enemy phases.";
+	wizard5AltSkill.descrip = "Restores 676 HP to one ally and increases their ATK by 60% for the next three enemy phases.";
 
 	initSkill(wizard6AltSkill,"Key to the order",0,12,2,7);
 	wizard6AltSkill.upres_c = 70;
@@ -467,7 +473,7 @@ static void Skills_Starting(){
 	};
 	sniper6AltSkill.descrip = "Loads 12 rounds without spending ammo. For three turns, normal attacks fire five shots and spend 5 rounds, ATK rises by 25%, and DEF and RES fall by 999. Stuns the caster for one turn on expiration.";
 
-	initSkill(defender5AltSkill,"2000VOLT",0,5,2,3);
+	initSkill(defender5AltSkill,"2000VOLT",0,5,2,4);
 	defender5AltSkill.updef_rate = 80;
 	defender5AltSkill.upres_c = 20;
 	defender5AltSkill.target = SkillAlly;
