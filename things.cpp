@@ -342,7 +342,7 @@ static void Skills_Starting(){
 	};
 	sniper5Skill.descrip = "Spends 1 round of ammo to deal 220% ATK as physical damage to one enemy and stuns them for three enemy phases.";
 
-	initSkill(sniper6Skill,"Salute Bombing",1,5,0,3,true);
+	initSkill(sniper6Skill,"Salute Bombing",1,6,0,5,true);
 	sniper6Skill.atk_rate = 270;
 	sniper6Skill.ammoCost = 3;
 	sniper6Skill.target = SkillAllEnemies;
