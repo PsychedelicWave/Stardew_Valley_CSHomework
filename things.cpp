@@ -491,6 +491,7 @@ void Characters_Starting(){
 */
 void Characters_Starting(){
 	player = play{"","",1,0,30};
+	player.stamina = player.maxstamina = 28 + player.lv * 2;
 
 	initCharacter(TravellerId,"Traveller",SwordKind,5,1,137,46,12,1320,knight5Skill,nullptr,true);
 	initCharacter(Knight6Id,"Yamada Ryo",SwordKind,6,1,150,54,14,1560,knight6Skill,weaponpin[TrainingSwordId],false);
@@ -666,6 +667,7 @@ void Loading(){
 	frameprintf("Loading Weapons......");
 	drawframe();
 	Weapons_Starting();
+	items_starting();
 	clearScreen(); 
 	frameprintf("Loading Characters......");
 	drawframe();
@@ -905,6 +907,7 @@ static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
 	map.sizx = sizx;
 	map.sizy = sizy;
 	map.neighborMap = neighbors;
+	map.id = id;
 }
 
 struct MapTileCounts{
@@ -914,7 +917,7 @@ struct MapTileCounts{
 static portal *InitPortal(MapTileCounts &used){
 	assert(used.portals < sizeof(portals) / sizeof(portals[0]));
 	portal &gate = portals[used.portals++];
-	gate = portal{falsefunc,nullptr};
+	gate = portal{truefunc,nullptr};
 	return &gate;
 }
 
@@ -957,7 +960,6 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 					assert(used.farms < farmlandCount);
 					tile.type = farmId;
 					tile.farmx = &farmland[used.farms++];
-					*tile.farmx = farm{symbol == '~'};
 					break;
 				case 'T':
 				case 'R':
@@ -1039,4 +1041,21 @@ void map_starting(){
 	player.maploc = mapcnt::homeId;
 	player.locX = 1;
 	player.locY = 2;
+}
+
+static void InitItem(const string &name,gameItemId id,bool equippable = false){
+	categoryThings[id] = gameitem{0,id,name,equippable};
+}
+
+void items_starting(){
+	InitItem("Carrot",carrotId);
+	InitItem("Carrot Seed",carrotSeedId);
+	InitItem("Pumpkin",pumpkinId);
+	InitItem("Pumpkin Seed",pumSeedId);
+	InitItem("Wood",woodId);
+	InitItem("Rock",rockId);
+	InitItem("Ore",mineId);
+	InitItem("Axe",axeId,true);
+	InitItem("Pickaxe",pickaxeId,true);
+	InitItem("Hoe",hoeId,true);
 }

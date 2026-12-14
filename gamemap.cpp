@@ -1,4 +1,6 @@
 #include"gamemap.h"
+#include"Growthpart.h"
+#include"things.h"
 using namespace std;
 
 farm farmland[24];
@@ -6,10 +8,13 @@ resource resland[resourceCount];
 portal portals[20];
 challenge mineChallenges[mineChallengeCount];
 gamemap world[mapcntCount];
-int categoryThings[gameItemCount];
+
+static bool portalOpen(const portal &gate){
+	return !gate.unlockIdentity || gate.unlockIdentity();
+}
 
 static char portalSymbol(const portal *gate){
-	return gate && gate->unlockIdentity && !gate->unlockIdentity() ? 'L' : 'P';
+	return gate && !portalOpen(*gate) ? 'L' : 'P';
 }
 
 void gamemap::print() const{
@@ -66,6 +71,192 @@ void gamemap::print() const{
 		const int destination = static_cast<int>(neighbor.second);
 		if(destination < 0 || destination >= mapcntCount)continue;
 		frameprintf("%-10s  ",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
+	}
+	drawframe();
+}
+
+static const int dx[4] = {0,-1,0,1},dy[4] = {-1,0,1,0};//Left,Up,Right,Down,the same with GetDirection.
+
+static bool out_of_border(const gamemap &maploc,int x,int y){
+	return(x < 0 || x >= maploc.sizx || y < 0 || y >= maploc.sizy);
+}
+
+static bool blocked(const gamemap &maploc,const int x,const int y){
+	if(out_of_border(maploc,x,y))return true;
+	const land &tile = maploc.content[x][y];
+	switch(tile.type){
+		case wayid:return false;
+		case wallId:
+		case bedId:
+		case taskId:
+		case shopId:return true;
+		case farmId:return tile.farmx && tile.farmx->days_to_harvest > 0;
+		case resId:return tile.resx && tile.resx->days_to_revive <= 0;
+		case monsterId:
+			if(!tile.challx)return false;
+			if(!tile.challx->port)return tile.challx->days_to_revive == 0;
+			return !tile.challx->cleared || !portalOpen(*tile.challx->port);
+		case portalId:return !tile.portx || !portalOpen(*tile.portx);
+	}
+	return true;
+}
+
+static bool hasEquipment(gameItemId id){
+	return player.equipment && player.equipment->id == id;
+}
+
+static void plantProcess(farm* here){
+	menu pmenu;bool selected = false;
+	pmenu.pre = []{frameprintf("Choose one kind of crop to plant(You can harvest 2 days later):\n");};
+	function<void(gameItemId,string,bool)>addcate=[&](gameItemId id,string name,bool type){
+		if(categoryThings[id].stock <= 0)return;
+		pmenu.add("Plant "+name+" ("+to_string(categoryThings[id].stock)+" seeds left)",[here,id,type,&selected]{
+			here->planted = true;
+			here->crop = type;
+			here->days_to_harvest = 2;
+			categoryThings[id].stock--;
+			player.stamina -= 2;
+			selected = true;
+		},{{[]{return player.stamina >= 2;},"Not enough stamina!"},
+			{[]{return hasEquipment(hoeId);},"You need to equip a hoe."}});
+	};
+	addcate(carrotSeedId,"carrot",true);
+	addcate(pumSeedId,"pumpkin",false);
+	showinventory(pmenu,"You have no seed left.",[&]{return selected;});
+}
+
+static void harvestProcess(farm &here){
+	if(here.days_to_harvest > 0){
+		linepreep("This crop is still growing.",1500);
+		return;
+	}
+	gameitem &crop = categoryThings[here.crop ? carrotId : pumpkinId];
+	if(!confirmmenu([&]{frameprintf("\nHarvest %s?\n",crop.name.c_str());}))return;
+	crop.stock++;
+	here.planted = false;
+	here.days_to_harvest = 0;
+}
+
+static void gatherProcess(resource &here,gameItemId item,gameItemId tool,int stamina,const string &action){
+	if(here.days_to_revive > 0)return;
+	if(!hasEquipment(tool)){
+		linepreep("You need to equip the "+categoryThings[tool].name+".",1500);
+		return;
+	}
+	if(player.stamina < stamina){
+		linepreep("Not enough stamina!",1500);
+		return;
+	}
+	if(!confirmmenu([&]{frameprintf("\n%s (%d stamina)?\n",action.c_str(),stamina);}))return;
+	player.stamina -= stamina;
+	categoryThings[item].stock++;
+	here.days_to_revive = 3;
+}
+
+static void chopProcess(resource &here){
+	gatherProcess(here,woodId,axeId,2,"Chop Tree");
+}
+
+static void miningProcess(resource &here){
+	if(here.type == 1)gatherProcess(here,rockId,pickaxeId,2,"Mine Rock");
+	else if(here.type == 2)gatherProcess(here,mineId,pickaxeId,3,"Mine Ore");
+}
+
+static void challengeProcess(challenge &here,const string &mapName){
+	if(here.days_to_revive > 0 || (here.port && here.cleared))return;
+	char_bat enemies[5];
+	const size_t count = here.enemies.size();
+	if(count == 0 || count > sizeof(enemies) / sizeof(enemies[0]))return;
+	for(size_t i = 0;i < count;i++){
+		const EnemyId id = here.enemies[i];
+		if(id < 0 || id >= EnemyCount)return;
+		enemies[i] = enemyCatalog[id];
+	}
+
+	const string name = mapName + (here.port ? " - Final Challenge" : " - Challenge");
+	const int stamina = 3;
+	menu pmenu;
+	bool accepted = false;
+	pmenu.pre = [&]{
+		frameprintf("%s\n",name.c_str());
+		for(size_t i = 0;i < count;i++)frameprintf("%s\n",enemies[i].name.c_str());
+	};
+	pmenu.add("Challenge ("+to_string(stamina)+" stamina)",[&]{accepted = true;},
+		{{[stamina]{return player.stamina >= stamina;},"Not enough stamina!"}});
+	showmenu(pmenu,[&]{return accepted;});
+	if(!accepted || !manageteam_beforegame())return;
+	for(const character *who : playerteam.ch){
+		if(who && who != &Nullchar && (!who->wea || !who->sk)){
+			clearScreen();
+			linepreep("Every team member needs a weapon and a skill.",1500);
+			return;
+		}
+	}
+	player.stamina -= stamina;
+	Fight{}.fight(static_cast<int>(count),enemies,name,here.award);
+}
+
+void interact(){
+	if(player.facing < 1 || player.facing > 4)return;
+	const int x = player.locX+dx[player.facing-1],y = player.locY+dy[player.facing-1];
+	const gamemap &maploc = world[static_cast<int>(player.maploc)];
+	if(out_of_border(maploc,x,y))return;
+	const land &tile = maploc.content[x][y];
+	if(tile.type == farmId && tile.farmx){
+		farm *here = tile.farmx;
+		if(!here->developed){
+			if(hasEquipment(hoeId)){
+				if(player.stamina >= 2)here->developed = true,player.stamina-=2;
+				else linepreep("Not enough stamina!",1500);
+			}
+			else linepreep("You need a hoe to develop this piece of farm.",1500);
+		}
+		else if(!here->planted)plantProcess(here);
+		else harvestProcess(*here);
+	}
+	else if(tile.type == resId && tile.resx){
+		if(tile.resx->type == 0)chopProcess(*tile.resx);
+		else miningProcess(*tile.resx);
+	}
+	else if(tile.type == monsterId && tile.challx){
+		challengeProcess(*tile.challx,maploc.name);
+	}
+}
+
+static void transnexmap(portal &beginport){
+	if(confirmmenu([&]{frameprintf("Are you sure to enter district %s?\n",world[static_cast<int>(beginport.transland->belong)].name.c_str());})){
+		const land &nexland = *beginport.transland;
+		player.locX = nexland.locationX,player.locY = nexland.locationY;
+		player.maploc = nexland.belong;
+	}
+}
+
+void worldmove(){
+	int dir = player.facing;int &x = player.locX,&y = player.locY;
+	while(true){
+		gamemap* maploc = &world[static_cast<int>(player.maploc)];
+		clearScreen();
+		(*maploc).print();
+		dir = GetDirection();
+		switch(dir){
+			case 6:
+				interact();break;
+			case 1:
+			case 2:
+			case 3:
+			case 4:{
+				player.facing = dir;
+				const int nextX = x+dx[dir-1],nextY = y+dy[dir-1];
+				if(!blocked(*maploc,nextX,nextY)){
+					const land& tile = maploc->content[nextX][nextY];
+					if(tile.type == portalId)transnexmap(*tile.portx);
+					else if(tile.type == monsterId && tile.challx && tile.challx->port)transnexmap(*tile.challx->port);
+					else x = nextX,y = nextY;
+				}
+				break;
+			}
+		}
+		if(!dir)break;
 	}
 }
 

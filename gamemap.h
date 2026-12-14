@@ -3,14 +3,6 @@
 #include"setups.h"
 #include"fight.h"
 
-enum gameItem{
-	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,hoeId,Count
-};
-constexpr int gameItemCount = static_cast<int>(gameItem::Count);
-const std::string itemName[gameItemCount];
-
-extern int categoryThings[gameItemCount];
-
 enum class mapcnt{
 	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,Count
 };
@@ -34,7 +26,7 @@ extern resource resland[resourceCount];
 struct land;
 
 struct portal{
-	funcbool unlockIdentity;
+	funcbool unlockIdentity;//return true:portable return false:importable
 	land* transland;
 };
 extern portal portals[20];
@@ -70,10 +62,13 @@ struct land{
 struct gamemap{
 	land content[30][30]{};
 	int sizx=0,sizy=0; // Number of rows, columns.
+	mapcnt id;
 	std::string name;
 	std::vector<std::pair<int,mapcnt>> neighborMap;
 	void print() const;
 };
 extern gamemap world[mapcntCount];
+
+void worldmove();
 
 void daypass();

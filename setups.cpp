@@ -184,12 +184,23 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 			bool canex = true;
 			for(int i = 0;i < pmenu.opts[now].openrequire.size();i++){
 				if(!(pmenu.opts[now].openrequire[i].first())){
-					linepreep("\n"+pmenu.opts[now].openrequire[i].second,2000);canex = false;break;
+					linepreep("\n"+pmenu.opts[now].openrequire[i].second,1500);canex = false;break;
 				}
 			}
 			if(canex && pmenu.opts[now].func)pmenu.opts[now].func();
 		}
 	}
+}
+
+bool confirmmenu(funcvoid pre){
+	menu pmenu;int lim;
+	if(pre)pre();
+	pmenu.add("Yes",nullfunc);
+	drawmenu(pmenu,0);
+	drawframe();
+	lim = GetDirection();
+	while(lim != 0 && lim != 6){lim = GetDirection();}
+	return lim == 6;
 }
 
 void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu/*=falsefunc*/){
@@ -202,6 +213,8 @@ void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu/*=fals
 	}
 	showmenu(pmenu,exitmenu);
 }
+
+gameitem categoryThings[gameItemCount];
 
 // Each entry is the EXP cost to reach the level at that index.
 int lvneed[maxPlayerLevel + 1] = {

@@ -147,6 +147,7 @@ struct menu{
 
 void drawmenu(const menu &pmenu,int now,const char *marker = "     \u2190");
 void showmenu(menu &pmenu,const funcbool &exitmenu = falsefunc);
+bool confirmmenu(funcvoid pre);
 void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu = falsefunc);
 
 const int maxPlayerLevel = 30;
@@ -154,11 +155,25 @@ extern int lvneed[maxPlayerLevel + 1];
 
 enum class mapcnt;
 
+enum gameItemId{
+	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,pickaxeId,hoeId,Count
+};
+constexpr int gameItemCount = static_cast<int>(gameItemId::Count);
+struct gameitem{
+	int stock = 0;
+	gameItemId id;
+	std::string name;
+	bool equippable;
+};
+
+extern gameitem categoryThings[gameItemCount];
+
 struct play{
 	std::string name,per_sig;
 	int lv,exp,gold,day,stamina,maxstamina;
 	int locX,locY; // Row, column.
 	mapcnt maploc;
+	gameitem* equipment;
 	int facing = 4; // Same arrow codes as GetDirection.
 };
 

@@ -51,3 +51,4 @@ void Shop_Starting();
 void Enemies_Starting();
 void Loading();
 void map_starting();
+void items_starting();
