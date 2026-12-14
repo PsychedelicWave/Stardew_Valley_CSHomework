@@ -8,6 +8,8 @@ extern team playerteam;
 bool buy_prog(const shopthing &whatpro);
 void charactershop();
 void weaponshop();
+void materialshop();
+void sellshop();
 void manageteam();
 bool manageteam_beforegame();
 void charactermenu();

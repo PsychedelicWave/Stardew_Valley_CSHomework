@@ -3,6 +3,5 @@
 void settings();
 void pl_cent();
 void others();
-void activity();
 void shop();
 void upgrade();

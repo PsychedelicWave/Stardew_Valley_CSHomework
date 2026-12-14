@@ -6,11 +6,14 @@
 #include<cstdlib>
 #include<cstring>
 #include<ctime>
-#include<iterator>
 
 using namespace std;
 
-enum TaskIndex{GoldTask,SwordTask,Mine1Task,Mine3Task,Mine5Task};
+enum TaskIndex{GoldTask,MaterialsTask,Mine1Task,Mine3Task,Mine5Task};
+
+bool miningSuppliesAccepted(){
+	return alltasks[MaterialsTask].accepted;
+}
 
 static void map_starting();
 static void items_starting();
@@ -542,32 +545,41 @@ void Shop_Starting(){
 	wea(FutureId,1300,20,19);
 }
 */
+static void initMaterialShopItem(gameItemId id,int price){
+	shopitempin[id] = shopthing{id,shopItem,price,id};
+}
+
 static void Shop_Starting(){
-	wea(GuardsLongswordId,145,0);
-	wea(MistCrystalWandId,145,1);
-	wea(PrecisionRifleId,155,2);
-	wea(RivetedPlateId,155,3);
-	wea(OathboundSwordId,390,4);
-	wea(MorningStarWandId,400,5);
-	wea(HawkeyeRifleId,440,6);
-	wea(BulwarkPlateId,420,7);
+	wea(GuardsLongswordId,150,0);
+	wea(MistCrystalWandId,150,1);
+	wea(PrecisionRifleId,165,2);
+	wea(RivetedPlateId,165,3);
+	wea(OathboundSwordId,410,4);
+	wea(MorningStarWandId,420,5);
+	wea(HawkeyeRifleId,460,6);
+	wea(BulwarkPlateId,440,7);
 
-	cha(Wizard5Id,210,8);
-	cha(Sniper5Id,240,9);
-	cha(Defender5Id,230,10);
-	cha(Knight6Id,530,11);
-	cha(Wizard6Id,540,12);
-	cha(Sniper6Id,580,13);
-	cha(Defender6Id,560,14);
+	cha(Wizard5Id,220,8);
+	cha(Sniper5Id,250,9);
+	cha(Defender5Id,240,10);
+	cha(Knight6Id,555,11);
+	cha(Wizard6Id,565,12);
+	cha(Sniper6Id,610,13);
+	cha(Defender6Id,590,14);
 
-	cha(Knight5AltId,230,15);
-	cha(Wizard5AltId,220,16);
-	cha(Sniper5AltId,240,17);
-	cha(Defender5AltId,230,18);
-	cha(Knight6AltId,540,19);
-	cha(Wizard6AltId,560,20);
-	cha(Sniper6AltId,580,21);
-	cha(Defender6AltId,570,22);
+	cha(Knight5AltId,240,15);
+	cha(Wizard5AltId,230,16);
+	cha(Sniper5AltId,250,17);
+	cha(Defender5AltId,240,18);
+	cha(Knight6AltId,565,19);
+	cha(Wizard6AltId,590,20);
+	cha(Sniper6AltId,610,21);
+	cha(Defender6AltId,600,22);
+
+	initMaterialShopItem(carrotSeedId,8);
+	initMaterialShopItem(pumSeedId,20);
+	initMaterialShopItem(axeId,35);
+	initMaterialShopItem(pickaxeId,45);
 }
 
 /* Previous enemy catalog for reference.
@@ -877,38 +889,38 @@ static settle RepeatableMineAward(int gold,int exp){
 // Ordinary encounters follow the row order of '@'. '!' uses the last encounter.
 static const vector<MineEncounter> mineEncounters[] = {
 	{
-		{{Enemy1_1},RepeatableMineAward(125,40)},
-		{{Enemy1_2},RepeatableMineAward(175,50)},
-		{{Enemy1_1,Enemy1_2},RepeatableMineAward(245,60)},
-		{{Enemy1_1,Enemy1_1,Enemy1Boss},{0,0,305,320}},
+		{{Enemy1_1},RepeatableMineAward(120,40)},
+		{{Enemy1_2},RepeatableMineAward(165,50)},
+		{{Enemy1_1,Enemy1_2},RepeatableMineAward(235,60)},
+		{{Enemy1_1,Enemy1_1,Enemy1Boss},{0,0,290,320}},
 	},
 	{
-		{{Enemy2_1,Enemy2_2},RepeatableMineAward(385,90)},
-		{{Enemy2_2,Enemy2_3},RepeatableMineAward(425,110)},
-		{{Enemy2_1,Enemy2_3},RepeatableMineAward(460,120)},
-		{{Enemy2_1,Enemy2_2,Enemy2_2},RepeatableMineAward(490,130)},
-		{{Enemy2_1,Enemy2_2,Enemy2Boss},{0,0,610,1100}},
+		{{Enemy2_1,Enemy2_2},RepeatableMineAward(365,90)},
+		{{Enemy2_2,Enemy2_3},RepeatableMineAward(405,110)},
+		{{Enemy2_1,Enemy2_3},RepeatableMineAward(435,120)},
+		{{Enemy2_1,Enemy2_2,Enemy2_2},RepeatableMineAward(465,130)},
+		{{Enemy2_1,Enemy2_2,Enemy2Boss},{0,0,580,1100}},
 	},
 	{
-		{{Enemy3_1,Enemy3_1,Enemy3_3},RepeatableMineAward(410,140)},
-		{{Enemy3_2,Enemy3_4},RepeatableMineAward(455,160)},
-		{{Enemy3_1,Enemy3_3,Enemy3_3},RepeatableMineAward(490,180)},
-		{{Enemy3_2,Enemy3_3,Enemy3_4},RepeatableMineAward(525,200)},
-		{{Enemy3_1,Enemy3_2,Enemy3_3,Enemy3Boss},{0,0,650,2000}},
+		{{Enemy3_1,Enemy3_1,Enemy3_3},RepeatableMineAward(390,140)},
+		{{Enemy3_2,Enemy3_4},RepeatableMineAward(430,160)},
+		{{Enemy3_1,Enemy3_3,Enemy3_3},RepeatableMineAward(465,180)},
+		{{Enemy3_2,Enemy3_3,Enemy3_4},RepeatableMineAward(500,200)},
+		{{Enemy3_1,Enemy3_2,Enemy3_3,Enemy3Boss},{0,0,620,2000}},
 	},
 	{
-		{{Enemy4_1,Enemy4_1,Enemy4_2},RepeatableMineAward(465,210)},
-		{{Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(520,230)},
-		{{Enemy4_1,Enemy4_1,Enemy4_2,Enemy4_3},RepeatableMineAward(560,260)},
-		{{Enemy4_1,Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(595,290)},
-		{{Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4},{0,0,750,3250}},
+		{{Enemy4_1,Enemy4_1,Enemy4_2},RepeatableMineAward(440,210)},
+		{{Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(495,230)},
+		{{Enemy4_1,Enemy4_1,Enemy4_2,Enemy4_3},RepeatableMineAward(530,260)},
+		{{Enemy4_1,Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(565,290)},
+		{{Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4},{0,0,715,3250}},
 	},
 	{
-		{{Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(540,310)},
-		{{Enemy5_2,Enemy5_2,Enemy5_3},RepeatableMineAward(600,350)},
-		{{Enemy5_1,Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(650,400)},
-		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4},RepeatableMineAward(695,450)},
-		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_5},{0,0,865,6250}},
+		{{Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(515,310)},
+		{{Enemy5_2,Enemy5_2,Enemy5_3},RepeatableMineAward(570,350)},
+		{{Enemy5_1,Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(620,400)},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4},RepeatableMineAward(660,450)},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_5},{0,0,820,6250}},
 	},
 };
 
@@ -1046,7 +1058,7 @@ static void map_starting(){
 		if(previous)LinkPortals(previous->content[mineMiddleRow][mineColumns - 1],entrance);
 		else{
 			SinglewayPortals(entrance,forestEntrance);
-			SinglewayPortals(forestEntrance,entrance,[]{return alltasks[SwordTask].accepted;});
+			SinglewayPortals(forestEntrance,entrance,miningSuppliesAccepted);
 		}
 		previous = &floor;
 	}
@@ -1058,14 +1070,14 @@ static void map_starting(){
 	player.locY = 2;
 }
 
-static void InitItem(const string &name,gameItemId id,bool equippable = false){
-	categoryThings[id] = gameitem{0,id,name,equippable};
+static void InitItem(const string &name,gameItemId id,bool equippable = false,int edible = 0){
+	categoryThings[id] = gameitem{0,id,name,equippable,edible};
 }
 
 static void items_starting(){
-	InitItem("Carrot",carrotId);
+	InitItem("Carrot",carrotId,false,10);
 	InitItem("Carrot Seed",carrotSeedId);
-	InitItem("Pumpkin",pumpkinId);
+	InitItem("Pumpkin",pumpkinId,false,8);
 	InitItem("Pumpkin Seed",pumSeedId);
 	InitItem("Wood",woodId);
 	InitItem("Rock",rockId);
@@ -1073,11 +1085,12 @@ static void items_starting(){
 	InitItem("Axe",axeId,true);
 	InitItem("Pickaxe",pickaxeId,true);
 	InitItem("Hoe",hoeId,true);
+	categoryThings[hoeId].stock = 1;
 }
 
 static void InitTask(TaskIndex id,string name,string descrip,vector<funcbool> req,int gold,int exp,
-	weapon *weaponReward = nullptr){
-	alltasks[id] = task{move(req),move(name),move(descrip),settle{gold,exp,0,0},false,weaponReward};
+	weapon *weaponReward = nullptr,character *weaponRecipient = nullptr){
+	alltasks[id] = task{move(req),move(name),move(descrip),settle{gold,exp,0,0},false,weaponReward,weaponRecipient};
 }
 
 static bool mineFinalCleared(mapcnt id){
@@ -1088,12 +1101,10 @@ static bool mineFinalCleared(mapcnt id){
 static void tasks_starting(){
 	InitTask(GoldTask,"Save 150 Gold","Have at least 150 gold. Turn this in to open the forest.",
 		{[]{return player.gold >= 150;}},0,40);
-	InitTask(SwordTask,"Obtain a Sword","Own a sword. Turn this in to open the mine.",
-		{[]{
-			return any_of(begin(weaponpin),end(weaponpin),[](const weapon &item){
-				return item.id != -1 && item.kind == SwordKind && item.sumhave > 0;
-			});
-		}},100,0);
+	InitTask(MaterialsTask,"Gather Mining Supplies",
+		"Have at least 5 rocks and 5 wood. Turn this in to unlock the mine and the weapon and character shops.",
+		{[]{return categoryThings[rockId].stock >= 5 && categoryThings[woodId].stock >= 5;}},
+		0,0,&weaponpin[TrainingSwordId],&charapin[TravellerId]);
 	InitTask(Mine1Task,"Clear Mine 1","Defeat the boss on mine floor 1.",
 		{[]{return mineFinalCleared(mapcnt::Mine1Id);}},200,0);
 	InitTask(Mine3Task,"Clear Mine 3","Defeat the boss on mine floor 3.",

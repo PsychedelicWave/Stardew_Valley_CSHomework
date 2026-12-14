@@ -103,9 +103,11 @@ struct char_bat{
 	weapon wea;
 };
 
+constexpr short shopWeapon = 0,shopCharacter = 1,shopItem = 2;
+
 struct shopthing{
 	int itemId = -1;
-	bool tybuy; // true: character, false: weapon
+	short tybuy = shopWeapon;
 	int sunning; // Price in gold.
 	int id = -1;
 };
@@ -164,9 +166,11 @@ struct gameitem{
 	gameItemId id;
 	std::string name;
 	bool equippable;
+	int edible;//when >0 shows how much stamina recovery when eat it.whten = 0,not edible.
 };
 
 extern gameitem categoryThings[gameItemCount];
+extern shopthing shopitempin[gameItemCount];
 
 struct play{
 	std::string name,per_sig;
@@ -194,6 +198,7 @@ struct task{
 	settle award{0,0,0,0};
 	bool accepted = false;
 	weapon *weaponReward = nullptr;
+	character *weaponRecipient = nullptr;
 	bool judgeAccompolished() const;
 };
 constexpr int tasktot = 5;

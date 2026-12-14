@@ -371,7 +371,7 @@ void Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode)
 }
 
 void Fight::settlement(){
-	frameprintf("You Win!\n");
+	linepreep("You Win!\n",1000);
 	reward_ac(done);
 }
 

@@ -3,6 +3,7 @@
 #include"savefile.h"
 #include"setups.h"
 #include"platform.h"
+#include"things.h"
 
 #include<cstdio>
 #include<cstdlib>
@@ -88,7 +89,6 @@ void others(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Others\n");};
 	pmenu.add("Settings",settings);
-	pmenu.add("Achievements",[]{linepreep("\nStill developing......",3000);});
 	pmenu.add("Player Center",pl_cent);
 	pmenu.add("Save Game",[]{
 		clearScreen();
@@ -103,11 +103,13 @@ void others(){
 void shop(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Gold:%d\n",player.gold);};
-	funcvoid stilldeveloping = []{linepreep("\nStill Developing......",3000);};
-	pmenu.add("Characters",charactershop);
-	pmenu.add("Weapons",weaponshop);
-	pmenu.add("Materials",stilldeveloping,
-		{make_pair([]{return player.lv >= 7;},"You must get Level 7!")});
+	const vector<pair<funcbool,string> > shopReq = {
+		{miningSuppliesAccepted,"Turn in Gather Mining Supplies first."}
+	};
+	pmenu.add("Characters",charactershop,shopReq);
+	pmenu.add("Weapons",weaponshop,shopReq);
+	pmenu.add("Materials",materialshop);
+	pmenu.add("Sell Products",sellshop);
 	showmenu(pmenu);
 }
 

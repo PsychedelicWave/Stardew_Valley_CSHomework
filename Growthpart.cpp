@@ -17,20 +17,35 @@ static void characterinfo(character &x,bool allowWeaponChange = true);
 static void weaponinfo(const weapon &item);
 
 static bool validShopItem(const shopthing &item){
-	if(item.id == -1 || item.itemId < 0 || item.itemId >= catalogCapacity || item.sunning < 0)return false;
-	if(item.tybuy){
-		const character &who = charapin[item.itemId];
-		return who.id == item.itemId && who.wea;
+	if(item.id == -1 || item.itemId < 0 || item.sunning < 0)return false;
+	switch(item.tybuy){
+		case shopWeapon:return item.itemId < catalogCapacity && weaponpin[item.itemId].id == item.itemId;
+		case shopCharacter:{
+			if(item.itemId >= catalogCapacity)return false;
+			const character &who = charapin[item.itemId];
+			return who.id == item.itemId && who.wea;
+		}
+		case shopItem:return item.itemId < gameItemCount && categoryThings[item.itemId].id == item.itemId;
 	}
-	return weaponpin[item.itemId].id == item.itemId;
+	return false;
 }
 
 static bool shopItemOwned(const shopthing &item){
-	return item.tybuy ? charapin[item.itemId].have : weaponpin[item.itemId].sumhave > 0;
+	switch(item.tybuy){
+		case shopWeapon:return weaponpin[item.itemId].sumhave > 0;
+		case shopCharacter:return charapin[item.itemId].have;
+		case shopItem:{
+			const gameitem &stock = categoryThings[item.itemId];
+			return stock.equippable && stock.stock > 0;
+		}
+	}
+	return false;
 }
 
 static const string &shopItemName(const shopthing &item){
-	return item.tybuy ? charapin[item.itemId].name : weaponpin[item.itemId].name;
+	if(item.tybuy == shopItem)return categoryThings[item.itemId].name;
+	if(item.tybuy == shopCharacter)return charapin[item.itemId].name;
+	return weaponpin[item.itemId].name;
 }
 
 bool buy_prog(const shopthing &item){
@@ -42,6 +57,15 @@ bool buy_prog(const shopthing &item){
 		return false;
 	}
 	const string &name = shopItemName(item);
+	if(item.tybuy == shopItem){
+		clearScreen();
+		if(!confirmmenu([&]{frameprintf("Buy 1 %s for %d gold?\n",name.c_str(),item.sunning);}))return false;
+		player.gold -= item.sunning;
+		categoryThings[item.itemId].stock++;
+		return true;
+	}
+
+	const bool hiring = item.tybuy == shopCharacter;
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("%s\nPrice: %d gold\nGold: %d\n",name.c_str(),item.sunning,player.gold);
@@ -49,20 +73,20 @@ bool buy_prog(const shopthing &item){
 	pmenu.footer = "Press [c] to cancel";
 	bool confirmed = false;
 	pmenu.add("See Info",[&]{
-		if(item.tybuy)characterinfo(charapin[item.itemId],false);
+		if(hiring)characterinfo(charapin[item.itemId],false);
 		else weaponinfo(weaponpin[item.itemId]);
 	});
-	pmenu.add(item.tybuy ? "Hire" : "Buy",[&]{
+	pmenu.add(hiring ? "Hire" : "Buy",[&]{
 		clearScreen();
 		confirmed = confirmmenu([&]{
-			frameprintf("%s \"%s\" for %d gold?\n",item.tybuy ? "Hire" : "Buy",name.c_str(),item.sunning);
+			frameprintf("%s \"%s\" for %d gold?\n",hiring ? "Hire" : "Buy",name.c_str(),item.sunning);
 		});
 	});
 	showmenu(pmenu,[&]{return confirmed;});
 	if(!confirmed)return false;
 
 	player.gold -= item.sunning;
-	if(item.tybuy){
+	if(hiring){
 		character &who = charapin[item.itemId];
 		who.have = true;
 		who.wea->sumhave++;
@@ -70,22 +94,31 @@ bool buy_prog(const shopthing &item){
 	else weaponpin[item.itemId].sumhave++;
 
 	clearScreen();
-	frameprintf("%s \"%s\" for %d gold. ",item.tybuy ? "Hired" : "Bought",name.c_str(),item.sunning);
+	frameprintf("%s \"%s\" for %d gold. ",hiring ? "Hired" : "Bought",name.c_str(),item.sunning);
 	linepreep("Gold remaining: " + to_string(player.gold),3000);
 	return true;
 }
 
-static void openShop(const char *title,const shopthing (&items)[catalogCapacity]){
+template<size_t N>
+static void openShop(const char *title,const shopthing (&items)[N]){
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("%s\nGold: %d\n",title,player.gold);
 		pmenu.opts.clear();
 		for(const shopthing &item : items){
 			if(!validShopItem(item))continue;
-			const int star = item.tybuy ? charapin[item.itemId].star : weaponpin[item.itemId].star;
+			const bool owned = shopItemOwned(item);
 			ostringstream label;
+			if(item.tybuy == shopItem){
+				const gameitem &stock = categoryThings[item.itemId];
+				label << stock.name << " (" << stock.stock << " owned) - " << item.sunning << " gold";
+				pmenu.add(label.str(),[&item]{buy_prog(item);},nullreq,owned ? truefunc : falsefunc);
+				continue;
+			}
+			const bool hiring = item.tybuy == shopCharacter;
+			const int star = hiring ? charapin[item.itemId].star : weaponpin[item.itemId].star;
 			label << left << setw(24) << shopItemName(item) << star << "*  " << item.sunning << " gold";
-			if(shopItemOwned(item))label << (item.tybuy ? "  (Hired)" : "  (Sold)");
+			if(owned)label << (hiring ? "  (Hired)" : "  (Sold)");
 			pmenu.add(label.str(),[&item]{buy_prog(item);});
 		}
 	};
@@ -95,6 +128,36 @@ static void openShop(const char *title,const shopthing (&items)[catalogCapacity]
 void charactershop(){openShop("Character Shop",shopcharpin);}
 
 void weaponshop(){openShop("Weapons Shop",shopweapin);}
+void materialshop(){openShop("Materials",shopitempin);}
+
+struct MaterialPrice{
+	gameItemId id;
+	int price;
+};
+
+void sellshop(){
+	const MaterialPrice prices[] = {{carrotId,20},{pumpkinId,55},{woodId,5},{rockId,2},{mineId,8}};
+	menu pmenu;
+	pmenu.pre = [&]{
+		frameprintf("Sell Products\nGold: %d\n",player.gold);
+		pmenu.opts.clear();
+		for(const MaterialPrice &entry : prices){
+			gameitem &item = categoryThings[entry.id];
+			if(item.stock <= 0)continue;
+			const int price = entry.price;
+			string label = item.name+" ("+to_string(item.stock)+" owned) - "+to_string(price)+" gold";
+			pmenu.add(label,[&item,price]{
+				clearScreen();
+				if(confirmmenu([&]{frameprintf("Sell 1 %s for %d gold?\n",item.name.c_str(),price);})){
+					item.stock--;
+					player.gold += price;
+				}
+			});
+		}
+		if(pmenu.opts.empty())frameprintf("\nYou have nothing to sell.\n");
+	};
+	showmenu(pmenu);
+}
 
 static void chooseteamchar(int pos){
 	menu pmenu;
@@ -319,16 +382,29 @@ static void equipitmenu(gameitem &item){
 	}
 }
 
+static void eatitmenu(gameitem &item){
+	if(!item.edible || item.stock <= 0)return;
+	clearScreen();
+	if(confirmmenu([&]{frameprintf("Eat one %s?\n",item.name.c_str());})){
+		item.stock--,player.stamina = min(player.maxstamina,player.stamina+item.edible);
+	}
+}
+
 void categorymenu(){
 	menu pmenu;
-	pmenu.pre = []{
+	pmenu.pre = [&]{
 		frameprintf("Stock\nEquipped tool: %s\n",player.equipment ? player.equipment->name.c_str() : "None");
+		pmenu.opts.clear();
+		for(gameitem &item : categoryThings){
+			if(item.stock <= 0)continue;
+			pmenu.add(item.name+" ("+to_string(item.stock)+")",[&item]{
+				if(item.edible > 0)eatitmenu(item);
+				else equipitmenu(item);
+			});
+		}
+		if(pmenu.opts.empty())frameprintf("Empty Stock!");
 	};
-	for(gameitem &item : categoryThings){
-		if(item.stock <= 0)continue;
-		pmenu.add(item.name+" ("+to_string(item.stock)+")",[&item]{equipitmenu(item);});
-	}
-	showinventory(pmenu,"Empty Stock!");
+	showmenu(pmenu);
 }
 
 static const char *taskStatus(const task &item){
@@ -357,13 +433,16 @@ static void taskinfo(task &item){
 	}))return;
 
 	item.accepted = true;
-	if(item.weaponReward)item.weaponReward->sumhave++;
+	if(item.weaponReward){
+		item.weaponReward->sumhave++;
+		if(item.weaponRecipient)item.weaponRecipient->wea = item.weaponReward;
+	}
 	if(item.award.goldex || item.award.exp || !item.weaponReward){
 		clearScreen();
 		frameprintf("Task completed!\n");
 		reward_ac(item.award);
 	}
-	if(item.weaponReward)wea_ac(*item.weaponReward,"");
+	if(item.weaponReward)wea_ac(*item.weaponReward,item.weaponRecipient ? item.weaponRecipient->name : "");
 }
 
 void taskmenu(){

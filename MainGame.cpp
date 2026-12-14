@@ -65,7 +65,7 @@ int main(){
 	platformInit();
 	Loading();
 	string error;
-	/*const LoadResult result = loadGame(error);
+	const LoadResult result = loadGame(error);
 	if(result == LoadResult::Failed){
 		menu pmenu;
 		pmenu.pre = [&]{
@@ -81,7 +81,7 @@ int main(){
 			return 0;
 		}
 	}
-	if(result != LoadResult::Loaded)*/startNewGame();
+	if(result != LoadResult::Loaded)startNewGame();
 	mainmenu();
 	platformShutdown();
 	return 0;

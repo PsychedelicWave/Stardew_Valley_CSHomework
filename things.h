@@ -45,3 +45,4 @@ constexpr int EnemyCount = enmyCount;
 extern char_bat enemyCatalog[EnemyCount];
 
 void Loading();
+bool miningSuppliesAccepted();

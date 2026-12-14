@@ -121,18 +121,19 @@ void initCharacter(int id,const string &name,int kind,int star,int mode,
 }
 
 shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
+shopthing shopitempin[gameItemCount];
 void wea(int itemId,int price,int id){
 	assert(id >= 0 && id < catalogCapacity);
 	assert(itemId >= 0 && itemId < catalogCapacity && weaponpin[itemId].id == itemId);
 	assert((shopweapin[id].id == -1 || shopweapin[id].itemId == itemId) && shopcharpin[id].id == -1);
-	shopweapin[id] = shopthing{itemId,false,price,id};
+	shopweapin[id] = shopthing{itemId,shopWeapon,price,id};
 }
 
 void cha(int itemId,int price,int id){
 	assert(id >= 0 && id < catalogCapacity);
 	assert(itemId >= 0 && itemId < catalogCapacity && charapin[itemId].id == itemId);
 	assert((shopcharpin[id].id == -1 || shopcharpin[id].itemId == itemId) && shopweapin[id].id == -1);
-	shopcharpin[id] = shopthing{itemId,true,price,id};
+	shopcharpin[id] = shopthing{itemId,shopCharacter,price,id};
 }
 
 funcvoid nullfunc = []{};
