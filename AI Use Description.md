@@ -1,5 +1,27 @@
-# AI Use Description
+# AI 使用说明
 
-The project author wrote the game's core code and designed its systems. The author defines the gameplay rules, makes the design decisions, and directs the project's development.
+这是我用 C++ 编写的第一个游戏项目，从一个终端回合制小游戏逐步扩展到带有探索、种植、商店和任务的游戏。项目的核心代码由我编写，玩法规则和后续改动也由我决定。AI 主要按照我已有的代码和示例完成重复性的工作，也协助过后续的重构、封装和测试。
 
-AI mainly helps with repetitive work based on the author's code and examples. This includes filling in catalog data and initialization code, connecting menu entries and save fields to existing systems, and keeping balance tables in sync with the code. AI also assists with builds, testing, documentation, and Git operations.
+## 战斗系统
+
+战斗系统的基础完全由我独立编写，包括最初的回合流程、普通攻击、武器职业、技能和枪手的弹药与装填机制。我后来把战斗放进 `Fight` 类，并继续调整技能和行动结算规则。AI 在这个基础上协助整理战斗调用，封装技能触发、持续效果结束、伤害计算和胜利结算等逻辑，也按我给出的技能原型补写了具体效果。
+
+## 菜单和终端画面
+
+我编写了 `menu` 封装，也确定了整帧刷新和按键操作的方式。AI 协助把各页面接入这套菜单和刷新流程，整理角色与武器详情、编队、装备更换和库存等页面。这些页面沿用我已有的菜单用法。
+
+## 大世界和交互
+
+我搭建了大世界的基础，提供了家、农场和森林的字符地图，并规定了地图符号、行列和传送规则。AI 协助把字符地图接到初始化代码中，按要求设计并录入矿洞各层的布局，补齐种植、收获、采集、挑战和设施等交互。
+
+## 角色、物品与商店
+
+我确定了角色职业、武器定位、物品用途和商店的开放规则。AI 协助整理角色、武器、技能和怪物的初始化数据，补齐材料买卖等菜单，并根据我给出的成长节奏和购买目标提出数值方案。调整商店价格或关卡奖励后，AI 也协助把数字同步到平衡方案中。
+
+## 任务与存档
+
+我设定了任务条件、奖励、验收方式和区域解锁规则，也决定了启动时自动续玩的流程。AI 按这些要求接入任务站和奖励结算，协助实现存档读写，让背包、工具、编队、农田、任务验收和矿洞进度可以在下次启动时恢复。
+
+## 测试与版本管理
+
+AI 还协助检查编译和游戏流程、定位问题、更新说明文件，并按我的要求进行 Git 暂存、提交和推送。
