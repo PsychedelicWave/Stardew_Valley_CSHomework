@@ -73,7 +73,7 @@ void gamemap::print() const{
 		if(destination < 0 || destination >= mapcntCount)continue;
 		frameprintf("%-10s  ",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
 	}
-	frameprintf("\n\nPress [c] to go to menu.");
+	frameprintf("\n\nPress [c] to go to menu.\n\n");
 	drawframe();
 }
 
