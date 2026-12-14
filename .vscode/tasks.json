@@ -16,6 +16,7 @@
                 "${workspaceFolder}/Growthpart.cpp",
                 "${workspaceFolder}/module.cpp",
                 "${workspaceFolder}/savefile.cpp",
+                "${workspaceFolder}/gamemap.cpp",
                 "-o",
                 "${workspaceFolder}/MainGame.exe"
             ],
