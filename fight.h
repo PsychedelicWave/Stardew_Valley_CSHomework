@@ -46,5 +46,7 @@ struct Fight{
 	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1);
 	// Undo timed stat changes on expiration. Set once for a change shared by all targets of a cast.
 	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
+	// Apply independent countdown statuses (stun/silent) using max duration without expiration rollback.
+	void addSkillStatus(char_bat &targ,int char_bat::*field,int turns);
 	void fight(int y,char_bat en[],std::string fightn,settle z);
 };

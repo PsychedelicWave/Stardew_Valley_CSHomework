@@ -25,6 +25,11 @@ void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int 
 	targ.*field += amount;
 }
 
+void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
+	if(!targ.alive || turns <= 0)return;
+	targ.*field = max(targ.*field,turns);
+}
+
 void Fight::skill_done(char_bat &self){
 	if(self.inskill <= 0)return;
 	self.inskill = 0;
@@ -50,8 +55,8 @@ void Fight::skill_done(char_bat &self){
 
 void Fight::tickSkill(char_bat &self){
 	if(self.sp < self.sk.needsp && !self.inskill)self.sp++;
-	if(self.stun)self.stun--;
-	if(self.silent)self.silent--;
+	if(self.stun > 0)self.stun--;
+	if(self.silent > 0)self.silent--;
 	// Expiration can apply a status for the next action.
 	if(self.inskill == 1)skill_done(self);
 	else if(self.inskill > 1)self.inskill--;

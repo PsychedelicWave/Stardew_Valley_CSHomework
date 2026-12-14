@@ -291,44 +291,54 @@ static void Skills_Starting(){
 	};
 	wizard5Skill.descrip = "Lowers up to three enemies' RES by 30 and ATK by 30% for the next two enemy phases.";
 
-	initSkill(wizard6Skill,"Armor Break",0,6,3,4);
+	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -60;
 	wizard6Skill.anti_weak = 20;
 	wizard6Skill.tar = 3;
+	wizard6Skill.silentime = 2;
 	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		// Enemies tick status counters before acting.
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
 	};
-	wizard6Skill.descrip = "Lowers up to three enemies' DEF by 60% and increases the damage they take by 20% for the next three enemy phases.";
+	wizard6Skill.descrip = "Lowers up to three enemies' DEF by 60% and increases the damage they take by 20% for the next three enemy phases, and silences them for two enemy phases.";
 
 	initSkill(sniper5Skill,"Seiza Ni Naretara",1,4,0,2,true);
 	sniper5Skill.atk_rate = 220;
 	sniper5Skill.ammoCost = 1;
-	sniper5Skill.effect = dealSkillDamage;
-	sniper5Skill.descrip = "Spends 1 round of ammo to deal 220% ATK as physical damage to one enemy.";
+	sniper5Skill.anti_stun = 3;
+	sniper5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+	};
+	sniper5Skill.descrip = "Spends 1 round of ammo to deal 220% ATK as physical damage to one enemy and stuns them for three enemy phases.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,5,0,3,true);
 	sniper6Skill.atk_rate = 270;
 	sniper6Skill.ammoCost = 3;
 	sniper6Skill.target = SkillAllEnemies;
+	sniper6Skill.anti_stun = 2;
 	sniper6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate,3);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
 	};
-	sniper6Skill.descrip = "Spends 3 rounds of ammo and deals three hits of 270% ATK as physical damage to every living enemy.";
+	sniper6Skill.descrip = "Spends 3 rounds of ammo, deals three hits of 270% ATK as physical damage to every living enemy, and stuns them for two enemy phases.";
 
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
-	defender5Skill.selfweak = -48;
+	defender5Skill.selfweak = -38;
+	defender5Skill.tar = 2;
 	defender5Skill.target = SkillAlly;
 	defender5Skill.effect = protectSkillTarget;
-	defender5Skill.descrip = "One ally takes 48% less damage for the next two enemy phases.";
+	defender5Skill.descrip = "Up to two allies take 38% less damage for the next two enemy phases.";
 
-	initSkill(defender6Skill,"Ex-Otogibanashi",0,5,2,5);
+	initSkill(defender6Skill,"Ex-Otogibanashi",0,5,3,5);
 	defender6Skill.selfweak = -32;
 	defender6Skill.target = SkillAllAllies;
 	defender6Skill.effect = protectSkillTarget;
-	defender6Skill.descrip = "All living allies take 32% less damage for the next two enemy phases.";
+	defender6Skill.descrip = "All living allies take 32% less damage for the next three enemy phases.";
 
-	initSkill(knight5AltSkill,"Reply",1,5,1,3,true);
+	initSkill(knight5AltSkill,"Reply",1,3,1,3,true);
 	knight5AltSkill.atk_rate = 130;
 	knight5AltSkill.tar = 2;
 	knight5AltSkill.selfweak = -15;
@@ -342,13 +352,17 @@ static void Skills_Starting(){
 	knight6AltSkill.atk_rate = 165;
 	knight6AltSkill.selfweak = -22;
 	knight6AltSkill.anti_weak = 15;
+	knight6AltSkill.anti_stun = 1;
 	knight6AltSkill.target = SkillAllEnemies;
 	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
 		dealSkillDamage(battle,self,targ);
-		if(targ.alive)battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		if(targ.alive){
+			battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+		}
 	};
-	knight6AltSkill.descrip = "Deals 165% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage.";
+	knight6AltSkill.descrip = "Deals 165% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage; surviving enemies are also stunned for one enemy phase.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 370;
@@ -374,12 +388,16 @@ static void Skills_Starting(){
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
 	wizard6AltSkill.descrip = "For the next two enemy phases, the caster gains 70 RES and 190% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
 
-	initSkill(sniper5AltSkill,"Mujica",1,4,0,2,true);
+	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
 	sniper5AltSkill.tar = 2;
 	sniper5AltSkill.ammoCost = 2;
-	sniper5AltSkill.effect = dealSkillDamage;
-	sniper5AltSkill.descrip = "Spends 2 rounds of ammo to deal 155% ATK as physical damage to each of up to two enemies.";
+	sniper5AltSkill.silentime = 2;
+	sniper5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+	};
+	sniper5AltSkill.descrip = "Spends 2 rounds of ammo to deal 155% ATK as physical damage to each of up to two enemies and silences them for two enemy phases.";
 
 	initSkill(sniper6AltSkill,"Overloading Mode",0,5,3,3);
 	sniper6AltSkill.begin_upbullets = 12;
@@ -411,17 +429,18 @@ static void Skills_Starting(){
 	};
 	defender5AltSkill.descrip = "Grants one ally 80% DEF and 20 RES for the next two enemy phases and restores up to 2 SP.";
 
-	initSkill(defender6AltSkill,"Remember",0,5,2,5);
-	defender6AltSkill.selfweak = -50;
+	initSkill(defender6AltSkill,"Remember",0,5,3,5);
+	defender6AltSkill.selfweak = -40;
 	defender6AltSkill.updef_c = 75;
 	defender6AltSkill.upres_c = 20;
+	defender6AltSkill.tar = 3;
 	defender6AltSkill.target = SkillAlly;
 	defender6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,targ);
 		battle.addSkillStat(self,targ,&char_bat::updef_c,self.sk.updef_c);
 		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
 	};
-	defender6AltSkill.descrip = "One ally gains 75 DEF and 20 RES and takes 50% less damage for the next two enemy phases.";
+	defender6AltSkill.descrip = "Up to three allies gain 75 DEF and 20 RES and take 40% less damage for the next three enemy phases.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
@@ -436,8 +455,14 @@ static void Skills_Starting(){
 	initSkill(enemy3BossSkill,"Fault Line",1,3,0,0,true);
 	enemy3BossSkill.atk_rate = 130;
 	enemy3BossSkill.tar = 2;
-	enemy3BossSkill.effect = dealSkillDamage;
-	enemy3BossSkill.descrip = "Deals 130% ATK as physical damage to each of up to two targets.";
+	enemy3BossSkill.anti_stun = 1;
+	enemy3BossSkill.silentime = 1;
+	enemy3BossSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+	};
+	enemy3BossSkill.descrip = "Deals 130% ATK as physical damage to each of up to two targets, stunning and silencing them for one turn.";
 
 	initSkill(enemy32Skill,"Mend Ash",4,3,0,0,true);
 	enemy32Skill.uphp = 210;
@@ -452,9 +477,15 @@ static void Skills_Starting(){
 
 	initSkill(enemy44Skill,"Furnace Sweep",2,3,0,0,true);
 	enemy44Skill.atk_rate = 155;
-	enemy44Skill.tar = 2;
-	enemy44Skill.effect = dealSkillDamage;
-	enemy44Skill.descrip = "Deals 155% ATK as arts damage to each of up to two targets.";
+	enemy44Skill.tar = 3;
+	enemy44Skill.uphp = 90;
+	enemy44Skill.silentime = 2;
+	enemy44Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		healSkillTarget(battle,self,self);
+		dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+	};
+	enemy44Skill.descrip = "Deals 155% ATK as arts damage to each of up to three targets, restoring 90 HP to the caster per target hit and silencing them for two turns.";
 
 	initSkill(enemy51Skill,"Greater Mend",4,3,0,0,true);
 	enemy51Skill.uphp = 330;
@@ -480,9 +511,13 @@ static void Skills_Starting(){
 
 	initSkill(enemy55Skill,"Abyssal Sweep",1,3,0,0,true);
 	enemy55Skill.atk_rate = 155;
+	enemy55Skill.anti_stun = 2;
 	enemy55Skill.target = SkillAllEnemies;
-	enemy55Skill.effect = dealSkillDamage;
-	enemy55Skill.descrip = "Deals 155% ATK as physical damage to every living opponent.";
+	enemy55Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+	};
+	enemy55Skill.descrip = "Deals 155% ATK as physical damage to every living opponent and stuns them for two turns.";
 }
 
 /* Previous character catalog for reference.
