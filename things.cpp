@@ -765,27 +765,27 @@ static void Enemies_Starting(){
 	initEnemy(Enemy1_2,"Rust Sentry",1,135,32,10,370);
 	initEnemy(Enemy1Boss,"[BOSS]Rustjaw",1,135,32,10,370,enemy1BossSkill);
 
-	initEnemy(Enemy2_1,"Fang Stalker",1,130,34,12,550,noEnemySkill,2);
-	initEnemy(Enemy2_2,"Spark Wisp",2,170,28,18,510);
-	initEnemy(Enemy2_3,"Iron Guard",1,190,108,8,920);
-	initEnemy(Enemy2Boss,"[BOSS]Rampart",1,190,108,8,920,enemy2BossSkill);
+	initEnemy(Enemy2_1,"Fang Stalker",1,130,40,12,550,noEnemySkill,2);
+	initEnemy(Enemy2_2,"Spark Wisp",2,170,32,18,510);
+	initEnemy(Enemy2_3,"Iron Guard",1,190,125,8,920);
+	initEnemy(Enemy2Boss,"[BOSS]Rampart",1,190,125,8,920,enemy2BossSkill);
 
-	initEnemy(Enemy3_1,"Slate Scout",1,105,35,10,590,noEnemySkill,3);
-	initEnemy(Enemy3_2,"Ash Acolyte",2,185,35,55,750,enemy32Skill);
-	initEnemy(Enemy3_3,"Wallbreaker",1,218,75,15,850);
-	initEnemy(Enemy3_4,"Granite Guard",1,188,170,10,1350);
-	initEnemy(Enemy3Boss,"[BOSS]Gravemaw",1,188,185,20,1350,enemy3BossSkill);
+	initEnemy(Enemy3_1,"Slate Scout",1,105,50,10,590,noEnemySkill,3);
+	initEnemy(Enemy3_2,"Ash Acolyte",2,185,45,55,750,enemy32Skill);
+	initEnemy(Enemy3_3,"Wallbreaker",1,218,105,15,850);
+	initEnemy(Enemy3_4,"Granite Guard",1,188,215,10,1350);
+	initEnemy(Enemy3Boss,"[BOSS]Gravemaw",1,188,230,20,1350,enemy3BossSkill);
 
-	initEnemy(Enemy4_1,"Ember Adept",2,190,45,75,960,enemy41Skill);
-	initEnemy(Enemy4_2,"Cinder Hound",1,130,65,15,1080,noEnemySkill,3);
-	initEnemy(Enemy4_3,"Forge Sentry",1,175,215,10,1250);
+	initEnemy(Enemy4_1,"Ember Adept",2,190,60,75,960,enemy41Skill);
+	initEnemy(Enemy4_2,"Cinder Hound",1,130,95,15,1080,noEnemySkill,3);
+	initEnemy(Enemy4_3,"Forge Sentry",1,175,280,10,1250);
 	initEnemy(Enemy4_4,"[BOSS]Furnace",2,220,47,97,2350,enemy44Skill);
 
-	initEnemy(Enemy5_1,"Abyss Priest",2,199,40,90,1180,enemy51Skill);
-	initEnemy(Enemy5_2,"Rift Hunter",1,150,70,35,1250,enemy52Skill,4);
-	initEnemy(Enemy5_3,"Onyx Sentry",1,185,260,10,1380,enemy53Skill);
-	initEnemy(Enemy5_4,"Void Vanguard",1,215,150,55,1800,enemy54Skill);
-	initEnemy(Enemy5_5,"[BOSS]Voidroot",1,244,180,70,3700,enemy55Skill);
+	initEnemy(Enemy5_1,"Abyss Priest",2,199,65,90,1180,enemy51Skill);
+	initEnemy(Enemy5_2,"Rift Hunter",1,150,115,35,1250,enemy52Skill,4);
+	initEnemy(Enemy5_3,"Onyx Sentry",1,185,350,10,1380,enemy53Skill);
+	initEnemy(Enemy5_4,"Void Vanguard",1,215,210,55,1800,enemy54Skill);
+	initEnemy(Enemy5_5,"[BOSS]Voidroot",1,244,275,70,3700,enemy55Skill);
 }
 
 void Loading(){
