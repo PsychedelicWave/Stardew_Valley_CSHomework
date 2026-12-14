@@ -348,8 +348,8 @@ void Fight::printfightUI(){
 }
 
 static int damageagainst(double attack,const char_bat &target,int mode){
-	if(mode == 1)return max(1,(int)(max(attack / 20,attack - cal_def(target)) * max(0,100 + target.weaken) / 100));
-	if(mode == 2)return max(1,(int)(max(attack / 20,attack * (100 - cal_res(target)) / 100) * max(0,100 + target.weaken) / 100));
+	if(mode == 1)return max(1,(int)(max(attack / 20,attack - cal_def(target)) * max(15,100 + target.weaken) / 100));
+	if(mode == 2)return max(1,(int)(max(attack / 20,attack * (100 - cal_res(target)) / 100) * max(15,100 + target.weaken) / 100));
 	return attack;
 }
 
