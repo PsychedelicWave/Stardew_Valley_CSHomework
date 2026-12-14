@@ -65,7 +65,7 @@ void gamemap::print() const{
 	for(const auto &neighbor : neighborMap){
 		const int destination = static_cast<int>(neighbor.second);
 		if(destination < 0 || destination >= mapcntCount)continue;
-		frameprintf("%-10s",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
+		frameprintf("%-10s  ",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
 	}
 }
 

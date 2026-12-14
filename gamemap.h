@@ -28,7 +28,7 @@ struct resource{
 	short type;//0:tree 1:rock 2.mine
 	int days_to_revive = 0;
 };
-constexpr int resourceCount = 46;
+constexpr int resourceCount = 56;
 extern resource resland[resourceCount];
 
 struct land;
