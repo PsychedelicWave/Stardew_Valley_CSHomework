@@ -4,6 +4,7 @@
 
 #include<algorithm>
 #include<cctype>
+#include<sstream>
 using namespace std;
 
 team playerteam = team{{&Nullchar,&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -357,23 +358,42 @@ void Fight::normalAttack(const char_bat &self,char_bat &targ){
 	applyDamage(self,targ,damageagainst(cal_atk(self),targ,self.mode) * hits,self.mode);
 }
 
-void Fight::dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits/*=1*/){
+int Fight::dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits/*=1*/,bool refresh/*=true*/){
 	const double attack = cal_atk(self) * atkRate / 100.0;
-	applyDamage(self,targ,damageagainst(attack,targ,mode) * hits,mode);
+	return applyDamage(self,targ,damageagainst(attack,targ,mode) * hits,mode,refresh);
 }
 
-void Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode){
-	if(!targ.alive)return;
+int Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode,bool refresh/*=true*/){
+	if(!targ.alive)return 0;
 	targ.hp = max(0,targ.hp-damage);
+	if(targ.hp == 0)syncalive();
+	if(!refresh)return damage;
 	clearScreen();
 	printfightUI();
 	if(mode == 1)frameprintf("%s has done %d physical damage to %s",self.name.c_str(),damage,targ.name.c_str());
 	if(mode == 2)frameprintf("%s has done %d arts damage to %s",self.name.c_str(),damage,targ.name.c_str());
 	linepreep("!",1500);
-	if(targ.hp == 0){
-		syncalive();
-		linepreep(targ.name+" has been defeated!",2000);
+	if(!targ.alive)linepreep(targ.name+" has been defeated!",2000);
+	return damage;
+}
+
+void Fight::logSkill(const string &msg,int ms/*=1500*/,const char_bat *targ/*=nullptr*/){
+	clearScreen();
+	printfightUI();
+	// Wrap long combat logs so 80-column terminals do not trip the size guard.
+	istringstream words(msg);
+	string wrapped,line,word;
+	while(words >> word){
+		if(!line.empty() && line.size() + 1 + word.size() > 75){
+			wrapped += line + '\n';
+			line.clear();
+		}
+		if(!line.empty())line += ' ';
+		line += word;
 	}
+	if(!line.empty())wrapped += line;
+	linepreep(wrapped,ms);
+	if(targ && !targ->alive)linepreep(targ->name+" has been defeated!",ms);
 }
 
 void Fight::settlement(){

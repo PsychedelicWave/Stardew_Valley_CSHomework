@@ -39,11 +39,13 @@ struct Fight{
 	void printfightUI();
 	void normalAttack(const char_bat &self,char_bat &targ);
 	void syncalive();
-	void applyDamage(const char_bat &self,char_bat &targ,int damage,int mode);
+	int applyDamage(const char_bat &self,char_bat &targ,int damage,int mode,bool refresh = true);
 	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
-	void dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1);
+	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true);
+	// Refresh the battle UI and display a skill action log for ms milliseconds.
+	void logSkill(const std::string &msg,int ms = 1500,const char_bat *targ = nullptr);
 	// Undo timed stat changes on expiration. Set once for a change shared by all targets of a cast.
 	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
 	// Apply independent countdown statuses (stun/silent) using max duration without expiration rollback.
