@@ -13,7 +13,7 @@ using namespace std;
 
 void mainmenu();
 
-static void startNewGame(){
+static bool startNewGame(){
 	linepreep("Psychedelic_Wave Games",3000);
 	string shorttime = "";
 	bool fi = true;
@@ -33,9 +33,13 @@ static void startNewGame(){
 		SKIP_ATT:;
 		frameprintf("Your name:");
 		drawframe();
-		hideCursor(true);
-		getline(cin,player.name);
 		hideCursor(false);
+		if(!getline(cin,player.name)){
+			hideCursor(true);
+			cin.clear();
+			return false;
+		}
+		hideCursor(true);
 		shorttime = code(player.name);
 	}
 	clearScreen();
@@ -59,6 +63,7 @@ static void startNewGame(){
 	linepreep("Now,goto the recruitment place immediately,and start the assessment!",5500);
 */
 	char_ac(charapin[TravellerId]);
+	return true;
 }
 
 int main(){
@@ -81,7 +86,10 @@ int main(){
 			return 0;
 		}
 	}
-	if(result != LoadResult::Loaded)startNewGame();
+	if(result != LoadResult::Loaded && !startNewGame()){
+		platformShutdown();
+		return 0;
+	}
 	mainmenu();
 	platformShutdown();
 	return 0;
@@ -92,6 +100,7 @@ void mainmenu(){
 		frameprintf("Welcome,%s!       Lv.%d     ",player.name.c_str(),player.lv);
 		if(player.lv < maxPlayerLevel)frameprintf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
 		else frameprintf("Max Level");
+		frameprintf("Day:%-5dStamina:%d/%-4dgold:%-5d",player.day,player.stamina,player.maxstamina,player.gold);
 	};
 	menu pmenu;
 	pmenu.pre = pre;

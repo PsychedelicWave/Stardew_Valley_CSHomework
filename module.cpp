@@ -59,10 +59,14 @@ void pl_cent(){
 			}
 			SKIP_ATT:;
 			frameprintf("Type your new name below(Do not type anything to cancel):\n");
-			hideCursor(true);
 			drawframe();
-			getline(cin,cinstr);
 			hideCursor(false);
+			if(!getline(cin,cinstr)){
+				hideCursor(true);
+				cin.clear();
+				return;
+			}
+			hideCursor(true);
 			shorttime = code(cinstr);
 		}
 		clearScreen();
@@ -74,10 +78,16 @@ void pl_cent(){
 		frameprintf("Your old signature:");
 		frameprintf("%s",player.per_sig.c_str());
 		frameprintf("\nType [ENTER] to show that you've finished.\n");
-		hideCursor(true);
 		drawframe();
-		getline(cin,player.per_sig);
 		hideCursor(false);
+		string newSig;
+		if(!getline(cin,newSig)){
+			hideCursor(true);
+			cin.clear();
+			return;
+		}
+		player.per_sig = newSig;
+		hideCursor(true);
 		clearScreen();
 		frameprintf("Change complete!Your new Personal Signature:");
 		linepreep(player.per_sig,2000);

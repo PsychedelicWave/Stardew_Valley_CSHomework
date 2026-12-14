@@ -3,6 +3,7 @@
 #include"setups.h"
 
 #include<algorithm>
+#include<cctype>
 using namespace std;
 
 team playerteam = team{{&Nullchar,&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -392,7 +393,10 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 }
 
 string code(string str){
-	for(int i = 0;i < str.size();i++)if(islower(str[i]))str[i] = toupper(str[i]);
+	for(char &c : str){
+		unsigned char ch = static_cast<unsigned char>(c);
+		if(islower(ch))c = static_cast<char>(toupper(ch));
+	}
 	return str;
 }
 
