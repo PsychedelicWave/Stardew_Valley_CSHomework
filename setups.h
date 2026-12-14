@@ -27,7 +27,7 @@ void clearScreen();
 void drawframe();
 int GetDirection();
 std::string direct_to_name(int x);
-void waitforreturn();
+void waitforreturn(std::string footer = "\n\nPress [c] to return");
 int W_cos(int x);
 int between(int le,int targ,int ri);
 void linepreep(const char st[],int minisec);
@@ -156,9 +156,9 @@ extern int lvneed[maxPlayerLevel + 1];
 enum class mapcnt;
 
 enum gameItemId{
-	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,pickaxeId,hoeId,Count
+	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,pickaxeId,hoeId,giCount
 };
-constexpr int gameItemCount = static_cast<int>(gameItemId::Count);
+constexpr int gameItemCount = static_cast<int>(gameItemId::giCount);
 struct gameitem{
 	int stock = 0;
 	gameItemId id;
@@ -178,3 +178,23 @@ struct play{
 };
 
 extern play player;
+
+struct settle{
+	int expextra,goldextra,exp,goldex;
+	funcbool extraif;
+	funcvoid extrado,onwin;
+	settle(int x,int y,int z,int w,funcbool eif = []{return false;},funcvoid edo = []{})
+		:expextra(w),goldextra(z),exp(y),goldex(x),extraif(std::move(eif)),
+		 extrado(std::move(edo)){}
+};
+
+struct task{
+	std::vector<funcbool> req{};
+	std::string name,descrip;
+	settle award{0,0,0,0};
+	bool accepted = false;
+	weapon *weaponReward = nullptr;
+	bool judgeAccompolished() const;
+};
+constexpr int tasktot = 5;
+extern task alltasks[tasktot];

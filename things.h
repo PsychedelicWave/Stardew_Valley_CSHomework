@@ -39,16 +39,9 @@ enum EnemyId : int{
 	Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4,
 	Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4,Enemy5_5,
 	Enemy1Boss,Enemy2Boss,Enemy3Boss,
-	EnemyCount
+	enmyCount
 };
-
+constexpr int EnemyCount = enmyCount;
 extern char_bat enemyCatalog[EnemyCount];
 
-void Weapons_Starting();
-void Skills_Starting();
-void Characters_Starting();
-void Shop_Starting();
-void Enemies_Starting();
 void Loading();
-void map_starting();
-void items_starting();

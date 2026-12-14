@@ -47,3 +47,35 @@ void wea_ac(weapon whatwea,string ownerj){
 	}while(intge != 0);
 }
 
+static void upgradeExp(){
+	const int previousLevel = player.lv;
+	while(player.lv < maxPlayerLevel && player.exp >= lvneed[player.lv + 1]){
+		player.exp -= lvneed[player.lv + 1];
+		player.lv++;
+	}
+	player.maxstamina = 28 + player.lv * 2;
+	if(player.lv == maxPlayerLevel)player.exp = 0;
+	if(player.lv != previousLevel)frameprintf("Your Lv increases!    %d  \u2192  %d\n",previousLevel,player.lv);
+}
+
+void reward_ac(const settle &reward){
+	const bool extra = reward.extraif && reward.extraif();
+	const int exp = extra ? reward.expextra : reward.exp;
+	const int gold = extra ? reward.goldextra : reward.goldex;
+	player.exp += exp;
+	player.gold += gold;
+
+	string payout;
+	if(exp != 0)payout = to_string(exp)+" Exp";
+	if(gold != 0){
+		if(!payout.empty())payout += ", ";
+		payout += to_string(gold)+" gold";
+	}
+	if(!payout.empty())linepreep("You earn "+payout+".",2500);
+
+	if(extra && reward.extrado)reward.extrado();
+	if(reward.onwin)reward.onwin();
+	upgradeExp();
+	waitforreturn();
+}
+

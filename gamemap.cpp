@@ -1,5 +1,6 @@
 #include"gamemap.h"
 #include"Growthpart.h"
+#include"module.h"
 #include"things.h"
 using namespace std;
 
@@ -72,6 +73,7 @@ void gamemap::print() const{
 		if(destination < 0 || destination >= mapcntCount)continue;
 		frameprintf("%-10s  ",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
 	}
+	frameprintf("\n\nPress [c] to go to menu.");
 	drawframe();
 }
 
@@ -196,6 +198,14 @@ static void challengeProcess(challenge &here,const string &mapName){
 	Fight{}.fight(static_cast<int>(count),enemies,name,here.award);
 }
 
+static void bedProcess(){
+	if(confirmmenu([]{frameprintf("\nSleep until tomorrow?\n");}))daypass();
+}
+
+static void taskProcess(){
+	taskmenu();
+}
+
 void interact(){
 	if(player.facing < 1 || player.facing > 4)return;
 	const int x = player.locX+dx[player.facing-1],y = player.locY+dy[player.facing-1];
@@ -221,6 +231,9 @@ void interact(){
 	else if(tile.type == monsterId && tile.challx){
 		challengeProcess(*tile.challx,maploc.name);
 	}
+	else if(tile.type == bedId)bedProcess();
+	else if(tile.type == shopId)shop();
+	else if(tile.type == taskId)taskProcess();
 }
 
 static void transnexmap(portal &beginport){
@@ -271,4 +284,7 @@ void daypass(){
 	for(challenge &x : mineChallenges){
 		if(!x.port && x.days_to_revive > 0)x.days_to_revive--;
 	}
+	clearScreen();
+	linepreep("Good night.....Have a nice dream......",2000);
+	waitforreturn("\n\nPress [c] to enter the next shiny day!\n");
 }

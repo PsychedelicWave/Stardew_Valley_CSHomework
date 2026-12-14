@@ -53,8 +53,8 @@ string direct_to_name(int x){
 	}
 }
 
-void waitforreturn(){
-	frameprintf("\n\nPress [c] to return");
+void waitforreturn(string footer){
+	frameprintf("%s",footer.c_str());
 	drawframe();
 	while(GetDirection() != 0){}
 }
@@ -163,9 +163,12 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
             now = 0;
             while(now < siz && pmenu.opts[now].disabled())now++;
         }
-        if(now == siz)return;
         drawmenu(pmenu,now);
         drawframe();
+        if(now == siz){
+            while(GetDirection() != 0){}
+            return;
+        }
         int intge = GetDirection();
 		while(intge != 0 && intge != 6){
 			if(intge == 2 || intge == 4){
@@ -224,3 +227,8 @@ int lvneed[maxPlayerLevel + 1] = {
 };
 
 play player;
+
+bool task::judgeAccompolished() const{
+	return all_of(req.begin(),req.end(),[](const funcbool &condition){return condition();});
+}
+task alltasks[tasktot];

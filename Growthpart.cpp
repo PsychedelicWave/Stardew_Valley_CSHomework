@@ -1,4 +1,5 @@
 #include"Growthpart.h"
+#include"Animeach.h"
 #include"setups.h"
 #include"things.h"
 #include"fight.h"
@@ -51,7 +52,12 @@ bool buy_prog(const shopthing &item){
 		if(item.tybuy)characterinfo(charapin[item.itemId],false);
 		else weaponinfo(weaponpin[item.itemId]);
 	});
-	pmenu.add(item.tybuy ? "Hire" : "Buy",[&]{confirmed = true;});
+	pmenu.add(item.tybuy ? "Hire" : "Buy",[&]{
+		clearScreen();
+		confirmed = confirmmenu([&]{
+			frameprintf("%s \"%s\" for %d gold?\n",item.tybuy ? "Hire" : "Buy",name.c_str(),item.sunning);
+		});
+	});
 	showmenu(pmenu,[&]{return confirmed;});
 	if(!confirmed)return false;
 
@@ -301,5 +307,74 @@ void enemymenu(){
 		const EnemyId id = static_cast<EnemyId>(i);
 		pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
 	}
+	showmenu(pmenu);
+}
+
+static void equipitmenu(gameitem &item){
+	if(!item.equippable || item.stock <= 0)return;
+	const bool equipped = player.equipment == &item;
+	clearScreen();
+	if(confirmmenu([&]{frameprintf("%s %s?\n",equipped ? "Unequip" : "Equip",item.name.c_str());})){
+		player.equipment = equipped ? nullptr : &item;
+	}
+}
+
+void categorymenu(){
+	menu pmenu;
+	pmenu.pre = []{
+		frameprintf("Stock\nEquipped tool: %s\n",player.equipment ? player.equipment->name.c_str() : "None");
+	};
+	for(gameitem &item : categoryThings){
+		if(item.stock <= 0)continue;
+		pmenu.add(item.name+" ("+to_string(item.stock)+")",[&item]{equipitmenu(item);});
+	}
+	showinventory(pmenu,"Empty Stock!");
+}
+
+static const char *taskStatus(const task &item){
+	if(item.accepted)return "Accepted";
+	return item.judgeAccompolished() ? "Ready" : "In Progress";
+}
+
+static void printTaskInfo(const task &item){
+	frameprintf("%s [%s]\n%s\n",item.name.c_str(),taskStatus(item),item.descrip.c_str());
+	frameprintf("\nRewards\n");
+	if(item.award.goldex)frameprintf("%d gold\n",item.award.goldex);
+	if(item.award.exp)frameprintf("%d EXP\n",item.award.exp);
+	if(item.weaponReward)frameprintf("%d-star %s\n",item.weaponReward->star,item.weaponReward->name.c_str());
+}
+
+static void taskinfo(task &item){
+	clearScreen();
+	if(item.accepted || !item.judgeAccompolished()){
+		printTaskInfo(item);
+		waitforreturn();
+		return;
+	}
+	if(!confirmmenu([&]{
+		printTaskInfo(item);
+		frameprintf("\nTurn in this task?\n");
+	}))return;
+
+	item.accepted = true;
+	if(item.weaponReward)item.weaponReward->sumhave++;
+	if(item.award.goldex || item.award.exp || !item.weaponReward){
+		clearScreen();
+		frameprintf("Task completed!\n");
+		reward_ac(item.award);
+	}
+	if(item.weaponReward)wea_ac(*item.weaponReward,"");
+}
+
+void taskmenu(){
+	menu pmenu;
+	pmenu.pre = [&]{
+		frameprintf("Task Station\n");
+		pmenu.opts.clear();
+		for(task &item : alltasks){
+			pmenu.add(item.name+" ["+taskStatus(item)+"]",[&item]{taskinfo(item);},
+				nullreq,[&item]{return item.accepted;});
+		}
+	};
 	showmenu(pmenu);
 }

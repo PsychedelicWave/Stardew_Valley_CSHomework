@@ -1,4 +1,5 @@
 #include"fight.h"
+#include"Animeach.h"
 #include"setups.h"
 
 #include<algorithm>
@@ -263,7 +264,7 @@ bool Fight::fightmain(){
 					char_bat *targets = ally ? frisk : chara;
 					auto order = shuffledTargets(targets,ally ? ensum : alsum);
 					if(ally && exct.sk.mode == 4){
-						stable_sort(order.begin(),order.end(),[&](int lhs,int rhs){
+						sort(order.begin(),order.end(),[&](int lhs,int rhs){
 							return 1LL * targets[lhs].hp * targets[rhs].maxhp <
 							       1LL * targets[rhs].hp * targets[lhs].maxhp;
 						});
@@ -369,34 +370,9 @@ void Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode)
 	}
 }
 
-static void upgradeExp(){
-    int forlv = player.lv;
-	while(player.lv < maxPlayerLevel && player.exp >= lvneed[player.lv + 1]){
-		player.exp -= lvneed[player.lv + 1];
-		player.lv++;
-	}
-    player.maxstamina = 28 + player.lv*2;
-	if(player.lv == maxPlayerLevel)player.exp = 0;
-	if(forlv != player.lv)frameprintf("Your Lv increases!    %d  \u2192  %d\n",forlv,player.lv);
-}
-
 void Fight::settlement(){
-	frameprintf("You Win!\nYou earn ");
-	if(done.extraif()){
-		player.exp += done.expextra;
-		player.gold += done.goldextra;
-		frameprintf("%d Exp,",done.expextra);
-		linepreep(to_string(done.goldextra)+" gold.",2500);
-		done.extrado();
-	}
-	else{
-		player.exp += done.exp;
-		player.gold += done.goldex;
-		frameprintf("%d Exp,",done.exp);
-		linepreep(to_string(done.goldex)+" gold.",2500);
-	}
-	if(done.onwin)done.onwin();
-	upgradeExp();
+	frameprintf("You Win!\n");
+	reward_ac(done);
 }
 
 void Fight::fight(int y,char_bat en[],string fightn,settle z){
@@ -409,8 +385,10 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	alleft = alsum,ensum = enleft = y,fightname = fightn,done = z;
 	for(int i = 0;i < y;i++)frisk[i]=en[i];
 	if(fightmain())settlement();
-	else linepreep("You Lose......",3000);
-	waitforreturn();
+	else{
+		linepreep("You Lose......",3000);
+		waitforreturn();
+	}
 }
 
 string code(string str){

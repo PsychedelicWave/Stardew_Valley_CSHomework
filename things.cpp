@@ -6,8 +6,15 @@
 #include<cstdlib>
 #include<cstring>
 #include<ctime>
+#include<iterator>
 
 using namespace std;
+
+enum TaskIndex{GoldTask,SwordTask,Mine1Task,Mine3Task,Mine5Task};
+
+static void map_starting();
+static void items_starting();
+static void tasks_starting();
 
 /* Previous weapon catalog for reference.
 void Weapons_Starting(){
@@ -33,7 +40,7 @@ void Weapons_Starting(){
 	initWeapon(FutureId,"Future Armor",ArmorKind,6,1200,1750,47);
 }
 */
-void Weapons_Starting(){
+static void Weapons_Starting(){
 	initWeapon(TrainingSwordId,"Training Sword",SwordKind,4,21,10,0);
 	initWeapon(GuardsLongswordId,"Guard's Longsword",SwordKind,5,31,17,2);
 	initWeapon(OathboundSwordId,"Oathbound Sword",SwordKind,6,41,24,4);
@@ -248,7 +255,7 @@ static void healSkillTarget(Fight &,char_bat &self,char_bat &targ){
 	targ.hp = min(targ.maxhp,targ.hp + self.sk.uphp);
 }
 
-void Skills_Starting(){
+static void Skills_Starting(){
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
 	knight5Skill.atk_rate = 170;
 	knight5Skill.selfweak = -20;
@@ -489,7 +496,7 @@ void Characters_Starting(){
 	weaponpin[ExusiaiId].sumhave = 1;
 }
 */
-void Characters_Starting(){
+static void Characters_Starting(){
 	player = play{"","",1,0,30};
 	player.stamina = player.maxstamina = 28 + player.lv * 2;
 
@@ -535,7 +542,7 @@ void Shop_Starting(){
 	wea(FutureId,1300,20,19);
 }
 */
-void Shop_Starting(){
+static void Shop_Starting(){
 	wea(GuardsLongswordId,145,0);
 	wea(MistCrystalWandId,145,1);
 	wea(PrecisionRifleId,155,2);
@@ -630,7 +637,7 @@ static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int
 	enemy.alive = true;
 }
 
-void Enemies_Starting(){
+static void Enemies_Starting(){
 	initEnemy(Enemy1_1,"Dust Crawler",1,105,22,6,230);
 	initEnemy(Enemy1_2,"Rust Sentry",1,135,32,10,370);
 	initEnemy(Enemy1Boss,"[BOSS]Rustjaw",1,135,32,10,370,enemy1BossSkill);
@@ -680,7 +687,14 @@ void Loading(){
 	frameprintf("Loading Enemies......");
 	drawframe();
 	Enemies_Starting();
+	clearScreen();
+	frameprintf("Loading Areas......");
+	drawframe();
 	map_starting();
+	clearScreen();
+	frameprintf("Loading Tasks......");
+	drawframe();
+	tasks_starting();
 	clearScreen(); 
 	linepreep("Load Complete",1000);
 	clearScreen(); 
@@ -1004,7 +1018,7 @@ static void LinkPortals(land &first,land &second){
 	SinglewayPortals(first,second);SinglewayPortals(second,first);
 }
 
-void map_starting(){
+static void map_starting(){
 	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}});
 	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}});
 	InitMap(mapcnt::ForestId,"Forest",sizeof(FOREST) / sizeof(FOREST[0]),strlen(FOREST[0]),{{1,mapcnt::farmId},{3,mapcnt::Mine1Id}});
@@ -1014,7 +1028,8 @@ void map_starting(){
 	gamemap &forest = ApplyMapLayout(mapcnt::ForestId,FOREST,used);
 
 	LinkPortals(home.content[7][7],farmMap.content[0][11]);
-	LinkPortals(farmMap.content[6][23],forest.content[6][0]);
+	SinglewayPortals(farmMap.content[6][23],forest.content[6][0],[]{return alltasks[GoldTask].accepted;});
+	SinglewayPortals(forest.content[6][0],farmMap.content[6][23]);
 
 	const char *const *const mineLayouts[] = {MINE1,MINE2,MINE3,MINE4,MINE5};
 	const int floorCount = sizeof(mineLayouts) / sizeof(mineLayouts[0]);
@@ -1031,7 +1046,7 @@ void map_starting(){
 		if(previous)LinkPortals(previous->content[mineMiddleRow][mineColumns - 1],entrance);
 		else{
 			SinglewayPortals(entrance,forestEntrance);
-			SinglewayPortals(forestEntrance,entrance);
+			SinglewayPortals(forestEntrance,entrance,[]{return alltasks[SwordTask].accepted;});
 		}
 		previous = &floor;
 	}
@@ -1047,7 +1062,7 @@ static void InitItem(const string &name,gameItemId id,bool equippable = false){
 	categoryThings[id] = gameitem{0,id,name,equippable};
 }
 
-void items_starting(){
+static void items_starting(){
 	InitItem("Carrot",carrotId);
 	InitItem("Carrot Seed",carrotSeedId);
 	InitItem("Pumpkin",pumpkinId);
@@ -1058,4 +1073,31 @@ void items_starting(){
 	InitItem("Axe",axeId,true);
 	InitItem("Pickaxe",pickaxeId,true);
 	InitItem("Hoe",hoeId,true);
+}
+
+static void InitTask(TaskIndex id,string name,string descrip,vector<funcbool> req,int gold,int exp,
+	weapon *weaponReward = nullptr){
+	alltasks[id] = task{move(req),move(name),move(descrip),settle{gold,exp,0,0},false,weaponReward};
+}
+
+static bool mineFinalCleared(mapcnt id){
+	const land &tile = world[static_cast<int>(id)].content[mineMiddleRow][mineColumns - 1];
+	return tile.type == monsterId && tile.challx && tile.challx->cleared;
+}
+
+static void tasks_starting(){
+	InitTask(GoldTask,"Save 150 Gold","Have at least 150 gold. Turn this in to open the forest.",
+		{[]{return player.gold >= 150;}},0,40);
+	InitTask(SwordTask,"Obtain a Sword","Own a sword. Turn this in to open the mine.",
+		{[]{
+			return any_of(begin(weaponpin),end(weaponpin),[](const weapon &item){
+				return item.id != -1 && item.kind == SwordKind && item.sumhave > 0;
+			});
+		}},100,0);
+	InitTask(Mine1Task,"Clear Mine 1","Defeat the boss on mine floor 1.",
+		{[]{return mineFinalCleared(mapcnt::Mine1Id);}},200,0);
+	InitTask(Mine3Task,"Clear Mine 3","Defeat the boss on mine floor 3.",
+		{[]{return mineFinalCleared(mapcnt::Mine3Id);}},0,0,&weaponpin[OathboundSwordId]);
+	InitTask(Mine5Task,"Clear Mine 5","Defeat the boss on mine floor 5.",
+		{[]{return mineFinalCleared(mapcnt::Mine5Id);}},1000,0);
 }
