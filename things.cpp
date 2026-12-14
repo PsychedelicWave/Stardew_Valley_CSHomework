@@ -557,9 +557,13 @@ static void Skills_Starting(){
 	enemy51Skill.descrip = "Restores 330 HP to the living ally with the lowest percentage of HP.";
 
 	initSkill(enemy52Skill,"Rift Strike",1,3,0,0,true);
-	enemy52Skill.atk_rate = 145;
-	enemy52Skill.effect = castSkillDamage;
-	enemy52Skill.descrip = "Deals 145% ATK as physical damage to one target.";
+	enemy52Skill.atk_rate = 120;
+	enemy52Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ,self.combo);
+		battle.logSkill(self.name+" used Rift Strike: dealt "+to_string(dmg)
+			+" physical damage ("+to_string(self.combo)+" hits) to "+targ.name+"!",1500,&targ);
+	};
+	enemy52Skill.descrip = "Deals four hits of 120% ATK as physical damage to one target.";
 
 	initSkill(enemy53Skill,"Onyx Renewal",4,3,0,0,true);
 	enemy53Skill.uphp = 300;
@@ -734,7 +738,7 @@ void Enemies_Starting(){
 char_bat enemyCatalog[EnemyCount];
 static const skill noEnemySkill{"",0,-1,0,0};
 
-static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill){
+static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill,int combo = 1){
 	char_bat &enemy = enemyCatalog[id];
 	enemy = char_bat{};
 	enemy.name = name;
@@ -745,7 +749,8 @@ static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int
 	enemy.hp = enemy.maxhp = hp;
 	enemy.sk = sk;
 	enemy.sp = sk.firsp;
-	enemy.combo = enemy.targ = 1;
+	enemy.combo = combo;
+	enemy.targ = 1;
 	enemy.alive = true;
 }
 
@@ -754,27 +759,27 @@ static void Enemies_Starting(){
 	initEnemy(Enemy1_2,"Rust Sentry",1,135,32,10,370);
 	initEnemy(Enemy1Boss,"[BOSS]Rustjaw",1,135,32,10,370,enemy1BossSkill);
 
-	initEnemy(Enemy2_1,"Fang Stalker",1,210,34,12,550);
+	initEnemy(Enemy2_1,"Fang Stalker",1,130,34,12,550,noEnemySkill,2);
 	initEnemy(Enemy2_2,"Spark Wisp",2,170,28,18,510);
 	initEnemy(Enemy2_3,"Iron Guard",1,190,108,8,920);
 	initEnemy(Enemy2Boss,"[BOSS]Rampart",1,190,108,8,920,enemy2BossSkill);
 
-	initEnemy(Enemy3_1,"Slate Scout",1,165,28,7,590);
-	initEnemy(Enemy3_2,"Ash Acolyte",2,185,36,27,750,enemy32Skill);
-	initEnemy(Enemy3_3,"Wallbreaker",1,218,49,12,850);
-	initEnemy(Enemy3_4,"Granite Guard",1,188,115,9,1350);
-	initEnemy(Enemy3Boss,"[BOSS]Gravemaw",1,188,115,9,1350,enemy3BossSkill);
+	initEnemy(Enemy3_1,"Slate Scout",1,105,35,10,590,noEnemySkill,3);
+	initEnemy(Enemy3_2,"Ash Acolyte",2,185,35,55,750,enemy32Skill);
+	initEnemy(Enemy3_3,"Wallbreaker",1,218,75,15,850);
+	initEnemy(Enemy3_4,"Granite Guard",1,188,170,10,1350);
+	initEnemy(Enemy3Boss,"[BOSS]Gravemaw",1,188,185,20,1350,enemy3BossSkill);
 
-	initEnemy(Enemy4_1,"Ember Adept",2,190,44,30,850,enemy41Skill);
-	initEnemy(Enemy4_2,"Cinder Hound",1,222,53,12,950);
-	initEnemy(Enemy4_3,"Forge Sentry",1,175,118,8,1070);
-	initEnemy(Enemy4_4,"[BOSS]Furnace",1,220,80,17,1680,enemy44Skill);
+	initEnemy(Enemy4_1,"Ember Adept",2,190,45,75,850,enemy41Skill);
+	initEnemy(Enemy4_2,"Cinder Hound",1,130,65,15,950,noEnemySkill,3);
+	initEnemy(Enemy4_3,"Forge Sentry",1,175,215,10,1070);
+	initEnemy(Enemy4_4,"[BOSS]Furnace",2,220,47,97,1680,enemy44Skill);
 
-	initEnemy(Enemy5_1,"Abyss Priest",2,199,38,30,1000,enemy51Skill);
-	initEnemy(Enemy5_2,"Rift Hunter",1,235,47,14,1080,enemy52Skill);
-	initEnemy(Enemy5_3,"Onyx Sentry",1,185,125,10,1150,enemy53Skill);
-	initEnemy(Enemy5_4,"Void Vanguard",1,215,75,14,1500,enemy54Skill);
-	initEnemy(Enemy5_5,"[BOSS]Voidroot",1,244,82,20,2550,enemy55Skill);
+	initEnemy(Enemy5_1,"Abyss Priest",2,199,40,90,1000,enemy51Skill);
+	initEnemy(Enemy5_2,"Rift Hunter",1,150,70,35,1080,enemy52Skill,4);
+	initEnemy(Enemy5_3,"Onyx Sentry",1,185,260,10,1150,enemy53Skill);
+	initEnemy(Enemy5_4,"Void Vanguard",1,215,150,55,1500,enemy54Skill);
+	initEnemy(Enemy5_5,"[BOSS]Voidroot",1,244,180,70,2550,enemy55Skill);
 }
 
 void Loading(){

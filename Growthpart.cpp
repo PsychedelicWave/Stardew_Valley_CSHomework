@@ -355,6 +355,7 @@ static void enemyinfo(EnemyId id){
 	frameprintf("%s\n",x.name.c_str());
 	frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.maxhp)).c_str());
 	frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
+	if(x.combo > 1)frameprintf("Combo: %dx",x.combo);
 	if(x.sk.effect){
 		frameprintf("\n\nSkill: %s   SP: %d/%d\n",x.sk.name.c_str(),x.sk.firsp,x.sk.needsp);
 		printSkillDescription(x.sk.descrip.empty() ? "No skill description." : x.sk.descrip);
