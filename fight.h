@@ -1,3 +1,5 @@
+#pragma once
+
 #include"setups.h"
 
 struct team{
@@ -10,8 +12,12 @@ extern team playerteam;
 char_bat charcpy(const character &char2);
 
 struct settle{
-	int expextra,goldextra,exp,goldex;funcbool extraif;funcvoid extrado;
-	settle(int x,int y,int z,int w,funcbool eif = falsefunc,funcvoid edo = nullfunc){goldex =x,exp=y,goldextra=z,expextra=w,extraif=eif,extrado=edo;}
+	int expextra,goldextra,exp,goldex;
+	funcbool extraif;
+	funcvoid extrado,onwin;
+	settle(int x,int y,int z,int w,funcbool eif = []{return false;},funcvoid edo = []{})
+		:expextra(w),goldextra(z),exp(y),goldex(x),extraif(std::move(eif)),
+		 extrado(std::move(edo)){}
 };
 
 struct Fight{

@@ -395,6 +395,7 @@ void Fight::settlement(){
 		frameprintf("%d Exp,",done.exp);
 		linepreep(to_string(done.goldex)+" gold.",2500);
 	}
+	if(done.onwin)done.onwin();
 	upgradeExp();
 }
 

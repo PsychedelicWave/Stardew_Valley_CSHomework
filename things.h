@@ -1,6 +1,7 @@
 #pragma once
 
 #include"setups.h"
+#include"gamemap.h"
 
 /* Previous catalog declarations for reference.
 enum WeaponId{
@@ -31,7 +32,7 @@ enum CharacterId{
 	Knight5AltId,Knight6AltId,Wizard5AltId,Wizard6AltId,Sniper5AltId,Sniper6AltId,Defender5AltId,Defender6AltId
 };
 
-enum EnemyId{
+enum EnemyId : int{
 	Enemy1_1,Enemy1_2,
 	Enemy2_1,Enemy2_2,Enemy2_3,
 	Enemy3_1,Enemy3_2,Enemy3_3,Enemy3_4,
@@ -49,3 +50,4 @@ void Characters_Starting();
 void Shop_Starting();
 void Enemies_Starting();
 void Loading();
+void map_starting();

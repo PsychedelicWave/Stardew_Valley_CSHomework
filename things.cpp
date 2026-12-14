@@ -2,7 +2,9 @@
 #include"fight.h"
 
 #include<algorithm>
+#include<cassert>
 #include<cstdlib>
+#include<cstring>
 #include<ctime>
 
 using namespace std;
@@ -676,8 +678,404 @@ void Loading(){
 	frameprintf("Loading Enemies......");
 	drawframe();
 	Enemies_Starting();
+	map_starting();
 	clearScreen(); 
 	linepreep("Load Complete",1000);
 	clearScreen(); 
 }
 
+static const char* HOME[] = {
+    "################",
+    "#B............$#",
+    "#..............#",
+    "#.............U#",
+    "#..............#",//neibormap:down:farm
+    "#..............#",
+    "#..............#",
+    "#######P########",
+};
+
+static const char* FARM[] = {
+    "###########P############",
+    "#......................#",
+    "#..~~~....~~~..........#",
+    "#..~~~....~~~..........#",
+    "#......................#",
+    "#..~~~....~~~..........#",//neibormap:up:home right:forest
+    "#..~~~....~~~..........P",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "########################",
+};
+
+static const char* FOREST[] = {
+    "########################",
+    "#..T..R......T.....T...#",
+    "#......T.........R.....#",
+    "#..R.............T.....#",
+    "#......................#",
+    "#...T.........R........#",//neibormap:left:farm right:mine_floor1
+    "P......................#",
+    "#.....T.......T........#",
+    "#..........R...........#",
+    "#.T.............T...R..#",
+    "#......................P",
+    "########################",
+};
+
+static constexpr int mineSize = 29;
+static constexpr int mineCenter = mineSize / 2;
+
+static const char* MINE1[mineSize] = {
+    ".............................",
+    ".............................",
+    ".............................",
+    ".............................",
+    "..................M..........",
+    ".......@.....................",
+    ".............................",
+    ".............................",
+    "..........................M..",
+    ".............................",
+    ".............................",
+    ".............................",
+    ".....M.......................",
+    ".............................",
+    "P...........................!",
+    "....................@........",
+    ".............................",
+    ".............................",
+    ".............................",
+    "............M................",
+    ".............................",
+    ".............................",
+    ".............................",
+    "........................M....",
+    ".........@...................",
+    ".............................",
+    "....M........................",
+    ".............................",
+    ".............................",
+};
+
+static const char* MINE2[mineSize] = {
+    ".............................",
+    ".............................",
+    ".............................",
+    "....................M........",
+    "........@....................",
+    ".............................",
+    ".............................",
+    ".............................",
+    "....M........................",
+    ".......................@.....",
+    ".............................",
+    ".............................",
+    "...............M.............",
+    ".............................",
+    "P...........................!",
+    ".............................",
+    ".............................",
+    ".......................M.....",
+    ".............................",
+    ".....@.......................",
+    ".............................",
+    ".............................",
+    "...........M.................",
+    ".............................",
+    "..................@..........",
+    ".............................",
+    ".........................M...",
+    ".............................",
+    ".............................",
+};
+
+static const char* MINE3[mineSize] = {
+    ".............................",
+    ".............................",
+    ".............................",
+    "........M....................",
+    ".............................",
+    ".................@...........",
+    ".............................",
+    ".........................M...",
+    ".............................",
+    ".............................",
+    ".....@.......................",
+    ".............................",
+    "..............M..............",
+    ".............................",
+    "P...........................!",
+    ".............................",
+    ".............................",
+    ".......M................@....",
+    ".............................",
+    ".............................",
+    ".............................",
+    "...................M.........",
+    ".............................",
+    ".............................",
+    "............@................",
+    ".........................M...",
+    ".............................",
+    ".............................",
+    ".............................",
+};
+
+static const char* MINE4[mineSize] = {
+    ".............................",
+    ".............................",
+    ".............................",
+    ".................M...........",
+    ".............................",
+    ".....@.......................",
+    ".............................",
+    ".............................",
+    ".........................M...",
+    ".............................",
+    ".............................",
+    "....................@........",
+    ".............................",
+    "........M....................",
+    "P...........................!",
+    ".............................",
+    ".............................",
+    "................M............",
+    ".............................",
+    ".........@...................",
+    ".............................",
+    ".............................",
+    "....M........................",
+    ".............................",
+    ".............................",
+    "...............M........@....",
+    ".............................",
+    ".............................",
+    ".............................",
+};
+
+static const char* MINE5[mineSize] = {
+    ".............................",
+    ".............................",
+    ".............................",
+    ".........@...........M.......",
+    ".............................",
+    ".....##......##......##......",
+    ".....##......##......##......",
+    ".............................",
+    ".......M.....................",
+    ".....................@.......",
+    ".............................",
+    ".................M...........",
+    ".............................",
+    ".....##......##......##......",
+    "P....##......##......##.....!",
+    ".............................",
+    ".............................",
+    ".........................M...",
+    ".....@.......................",
+    ".............................",
+    ".............................",
+    ".....##...M..##......##......",
+    ".....##......##......##......",
+    ".............................",
+    ".............................",
+    "...................@.........",
+    ".....M.......................",
+    ".............................",
+    ".............................",
+};
+
+struct MineEncounter{
+	vector<EnemyId> enemies;
+	settle award;
+};
+
+static settle RepeatableMineAward(int gold,int exp){
+	return settle(gold / 5,exp / 5,gold,exp);
+}
+
+// Ordinary encounters follow the row order of '@'. '!' uses the last encounter.
+static const vector<MineEncounter> mineEncounters[] = {
+	{
+		{{Enemy1_1},RepeatableMineAward(125,40)},
+		{{Enemy1_2},RepeatableMineAward(175,50)},
+		{{Enemy1_1,Enemy1_2},RepeatableMineAward(245,60)},
+		{{Enemy1_1,Enemy1_1,Enemy1Boss},{0,0,305,320}},
+	},
+	{
+		{{Enemy2_1,Enemy2_2},RepeatableMineAward(385,90)},
+		{{Enemy2_2,Enemy2_3},RepeatableMineAward(425,110)},
+		{{Enemy2_1,Enemy2_3},RepeatableMineAward(460,120)},
+		{{Enemy2_1,Enemy2_2,Enemy2_2},RepeatableMineAward(490,130)},
+		{{Enemy2_1,Enemy2_2,Enemy2Boss},{0,0,610,1100}},
+	},
+	{
+		{{Enemy3_1,Enemy3_1,Enemy3_3},RepeatableMineAward(410,140)},
+		{{Enemy3_2,Enemy3_4},RepeatableMineAward(455,160)},
+		{{Enemy3_1,Enemy3_3,Enemy3_3},RepeatableMineAward(490,180)},
+		{{Enemy3_2,Enemy3_3,Enemy3_4},RepeatableMineAward(525,200)},
+		{{Enemy3_1,Enemy3_2,Enemy3_3,Enemy3Boss},{0,0,650,2000}},
+	},
+	{
+		{{Enemy4_1,Enemy4_1,Enemy4_2},RepeatableMineAward(465,210)},
+		{{Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(520,230)},
+		{{Enemy4_1,Enemy4_1,Enemy4_2,Enemy4_3},RepeatableMineAward(560,260)},
+		{{Enemy4_1,Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(595,290)},
+		{{Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4},{0,0,750,3250}},
+	},
+	{
+		{{Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(540,310)},
+		{{Enemy5_2,Enemy5_2,Enemy5_3},RepeatableMineAward(600,350)},
+		{{Enemy5_1,Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(650,400)},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4},RepeatableMineAward(695,450)},
+		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_5},{0,0,865,6250}},
+	},
+};
+
+static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
+	const vector<pair<int,mapcnt>> &neighbors){
+	gamemap &map = world[static_cast<int>(id)];
+	assert(sizx >= 0 && static_cast<size_t>(sizx) <= sizeof(map.content) / sizeof(map.content[0]));
+	assert(sizy >= 0 && static_cast<size_t>(sizy) <= sizeof(map.content[0]) / sizeof(map.content[0][0]));
+	map.name = name;
+	map.sizx = sizx;
+	map.sizy = sizy;
+	map.neighborMap = neighbors;
+}
+
+struct MapTileCounts{
+	size_t farms=0,resources=0,portals=0,challenges=0;
+};
+
+static portal *InitPortal(MapTileCounts &used){
+	assert(used.portals < sizeof(portals) / sizeof(portals[0]));
+	portal &gate = portals[used.portals++];
+	gate = portal{falsefunc,nullptr};
+	return &gate;
+}
+
+static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool final,MapTileCounts &used){
+	assert(used.challenges < mineChallengeCount);
+	challenge *stage = &mineChallenges[used.challenges++];
+	tile.type = monsterId;
+	tile.challx = stage;
+	*stage = challenge{};
+	stage->enemies = encounter.enemies;
+	if(final)stage->port = InitPortal(used);
+	stage->award = encounter.award;
+	stage->award.extraif = [stage]{return !stage->cleared;};
+	stage->award.extrado = [stage]{stage->cleared = true;};
+	if(!final)stage->award.onwin = [stage]{stage->days_to_revive = 3;};
+}
+
+static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCounts &used,
+	const vector<MineEncounter> *encounters = nullptr){
+	gamemap &map = world[static_cast<int>(id)];
+	size_t ordinary = 0;
+	bool hasFinal = false;
+	for(int x = 0;x < map.sizx;x++){
+		assert(strlen(layout[x]) == static_cast<size_t>(map.sizy));
+		for(int y = 0;y < map.sizy;y++){
+			land &tile = map.content[x][y];
+			tile = land{};
+			tile.belong = id;
+			tile.locationX = x;
+			tile.locationY = y;
+			const char symbol = layout[x][y];
+			switch(symbol){
+				case '#':tile.type = wallId;break;
+				case '.':tile.type = wayid;break;
+				case 'B':tile.type = bedId;break;
+				case '$':tile.type = shopId;break;
+				case 'U':tile.type = taskId;break;
+				case 'x':
+				case '~':
+					assert(used.farms < farmlandCount);
+					tile.type = farmId;
+					tile.farmx = &farmland[used.farms++];
+					*tile.farmx = farm{symbol == '~'};
+					break;
+				case 'T':
+				case 'R':
+				case 'M':
+					assert(used.resources < sizeof(resland) / sizeof(resland[0]));
+					tile.type = resId;
+					tile.resx = &resland[used.resources++];
+					*tile.resx = resource{static_cast<short>(symbol == 'T' ? 0 : symbol == 'R' ? 1 : 2)};
+					break;
+				case 'P':
+					tile.type = portalId;
+					tile.portx = InitPortal(used);
+					break;
+				case '@':
+					assert(encounters && ordinary + 1 < encounters->size());
+					InitMineEncounter(tile,(*encounters)[ordinary++],false,used);
+					break;
+				case '!':
+					assert(encounters && !encounters->empty() && !hasFinal);
+					InitMineEncounter(tile,encounters->back(),true,used);
+					hasFinal = true;
+					break;
+				default:assert(false && "Unknown map tile");break;
+			}
+		}
+	}
+	assert(!encounters || (hasFinal && ordinary + 1 == encounters->size()));
+	return map;
+}
+
+static void SinglewayPortals(land &first,land &second){
+	if(first.type == portalId){
+		*first.portx = portal{truefunc,&second};
+		return;
+	}
+	assert(first.type == monsterId && first.challx && first.challx->port);
+	challenge *stage = first.challx;
+	*stage->port = portal{[stage]{return stage->cleared;},&second};
+}
+
+static void LinkPortals(land &first,land &second){
+	SinglewayPortals(first,second);SinglewayPortals(second,first);
+}
+
+void map_starting(){
+	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}});
+	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}});
+	InitMap(mapcnt::ForestId,"Forest",sizeof(FOREST) / sizeof(FOREST[0]),strlen(FOREST[0]),{{1,mapcnt::farmId},{3,mapcnt::Mine1Id}});
+	MapTileCounts used;
+	gamemap &home = ApplyMapLayout(mapcnt::homeId,HOME,used);
+	gamemap &farmMap = ApplyMapLayout(mapcnt::farmId,FARM,used);
+	gamemap &forest = ApplyMapLayout(mapcnt::ForestId,FOREST,used);
+
+	LinkPortals(home.content[7][7],farmMap.content[0][11]);
+	LinkPortals(farmMap.content[6][23],forest.content[6][0]);
+
+	const char *const *const mineLayouts[] = {MINE1,MINE2,MINE3,MINE4,MINE5};
+	const int floorCount = sizeof(mineLayouts) / sizeof(mineLayouts[0]);
+	land &forestEntrance = forest.content[10][23];
+	gamemap *previous = nullptr;
+	for(int i = 0;i < floorCount;i++){
+		const int index = static_cast<int>(mapcnt::Mine1Id) + i;
+		const mapcnt id = static_cast<mapcnt>(index);
+		const mapcnt left = static_cast<mapcnt>(index - 1);
+		const mapcnt right = i == floorCount - 1 ? mapcnt::ForestId : static_cast<mapcnt>(index + 1);
+		InitMap(id,"Mine "+to_string(i + 1),mineSize,mineSize,{{1,left},{3,right}});
+		gamemap &floor = ApplyMapLayout(id,mineLayouts[i],used,&mineEncounters[i]);
+		land &entrance = floor.content[mineCenter][0];
+		if(previous)LinkPortals(previous->content[mineCenter][mineSize - 1],entrance);
+		else{
+			SinglewayPortals(entrance,forestEntrance);
+			forestEntrance.portx->transland = &entrance;
+		}
+		previous = &floor;
+	}
+	SinglewayPortals(previous->content[mineCenter][mineSize - 1],forestEntrance);
+	assert(used.challenges == mineChallengeCount);
+
+	player.maploc = mapcnt::homeId;
+	player.locX = 1;
+	player.locY = 2;
+}

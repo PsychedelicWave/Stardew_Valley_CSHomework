@@ -26,6 +26,7 @@ void frameprintf(const char *format,Args... args){
 void clearScreen();
 void drawframe();
 int GetDirection();
+std::string direct_to_name(int x);
 void waitforreturn();
 int W_cos(int x);
 int between(int le,int targ,int ri);
@@ -155,11 +156,10 @@ enum class mapcnt;
 
 struct play{
 	std::string name,per_sig;
-	int lv,exp,gold,day,stamina,maxstamina,locX,locY;
+	int lv,exp,gold,day,stamina,maxstamina;
+	int locX,locY; // Row, column.
 	mapcnt maploc;
 	int facing = 4; // Same arrow codes as GetDirection.
 };
 
 extern play player;
-
-void daypass();

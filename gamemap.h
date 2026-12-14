@@ -1,7 +1,7 @@
 #pragma once
 
 #include"setups.h"
-#include"things.h"
+#include"fight.h"
 
 enum gameItem{
 	carrotId,carrotSeedId,pumpkinId,pumSeedId,woodId,rockId,mineId,axeId,hoeId,Count
@@ -21,13 +21,15 @@ struct farm{
 	bool crop=false;//true:carrot false:pumpkin
 	int days_to_harvest = 0;
 };
-extern farm farmland[12];
+constexpr int farmlandCount = 24;
+extern farm farmland[farmlandCount];
 
 struct resource{
 	short type;//0:tree 1:rock 2.mine
 	int days_to_revive = 0;
 };
-extern resource resland[20];
+constexpr int resourceCount = 46;
+extern resource resland[resourceCount];
 
 struct land;
 
@@ -37,12 +39,17 @@ struct portal{
 };
 extern portal portals[20];
 
+enum EnemyId : int;
+
 struct challenge{
 	std::vector<EnemyId> enemies;
-	int gold,exp;
+	settle award{0,0,0,0};
+	int days_to_revive = 0;
 	portal* port = nullptr;
 	bool cleared = false;
 };
+constexpr int mineChallengeCount = 24;
+extern challenge mineChallenges[mineChallengeCount];
 
 enum landKind{
 	farmId,resId,wayid,portalId,wallId,monsterId,bedId,shopId,taskId
@@ -57,13 +64,14 @@ struct land{
 		portal* portx;
 		challenge* challx;
 	};
-	int locationX,locationY;
+	int locationX,locationY; // Row, column.
 };
 
 struct gamemap{
 	land content[30][30]{};
-	int sizx=0,sizy=0;
+	int sizx=0,sizy=0; // Number of rows, columns.
 	std::string name;
+	std::vector<std::pair<int,mapcnt>> neighborMap;
 	void print() const;
 };
 extern gamemap world[mapcntCount];

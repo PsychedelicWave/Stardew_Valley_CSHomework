@@ -1,9 +1,10 @@
 #include"gamemap.h"
 using namespace std;
 
-farm farmland[12];
-resource resland[20];
+farm farmland[24];
+resource resland[resourceCount];
 portal portals[20];
+challenge mineChallenges[mineChallengeCount];
 gamemap world[mapcntCount];
 int categoryThings[gameItemCount];
 
@@ -18,8 +19,9 @@ void gamemap::print() const{
 	const char avatar = player.facing >= 1 && player.facing <= 4 ? facing[player.facing] : 'v';
 	std::string rows;
 
-	for(int y = 0;y < sizy && y < 30;y++){
-		for(int x = 0;x < sizx && x < 30;x++){
+	frameprintf("Current map:%s\n",name.c_str());
+	for(int x = 0;x < sizx && x < 30;x++){
+		for(int y = 0;y < sizy && y < 30;y++){
 			if(here && x == player.locX && y == player.locY){
 				rows += avatar;
 				continue;
@@ -38,16 +40,20 @@ void gamemap::print() const{
 					}
 					break;
 				case resId:
-					if(tile.resx && tile.resx->days_to_revive <= 0)symbol = tile.resx->type == 0 ? 'T' : 'R';
+					if(tile.resx && tile.resx->days_to_revive <= 0){
+						if(tile.resx->type == 0)symbol = 'T';
+						else if(tile.resx->type == 1)symbol = 'R';
+						else if(tile.resx->type == 2)symbol = 'M';
+					}
 					break;
 				case portalId:symbol = portalSymbol(tile.portx);break;
 				case wallId:symbol = '#';break;
 				case monsterId:
-					symbol = 'M';
 					if(tile.challx && tile.challx->port)symbol = tile.challx->cleared ? portalSymbol(tile.challx->port) : '!';
+					else if(tile.challx && tile.challx->days_to_revive == 0)symbol = '@';
 					break;
 				case bedId:symbol = 'B';break;
-				case shopId:symbol = 'S';break;
+				case shopId:symbol = '$';break;
 				case taskId:symbol = 'U';break;
 				case wayid:break;
 			}
@@ -56,4 +62,22 @@ void gamemap::print() const{
 		rows += '\n';
 	}
 	frameprintf("%s",rows.c_str());
+	for(const auto &neighbor : neighborMap){
+		const int destination = static_cast<int>(neighbor.second);
+		if(destination < 0 || destination >= mapcntCount)continue;
+		frameprintf("%-10s",(direct_to_name(neighbor.first)+" "+world[destination].name).c_str());
+	}
+}
+
+void daypass(){
+	player.day++,player.stamina = player.maxstamina;
+	for(farm &x: farmland){
+		if(x.days_to_harvest)x.days_to_harvest--;
+	}
+	for(resource &x: resland){
+		if(x.days_to_revive)x.days_to_revive--;
+	}
+	for(challenge &x : mineChallenges){
+		if(!x.port && x.days_to_revive > 0)x.days_to_revive--;
+	}
 }

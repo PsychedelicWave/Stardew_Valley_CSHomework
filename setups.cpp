@@ -43,6 +43,16 @@ int GetDirection(){
     return ret;
 }
 
+string direct_to_name(int x){
+	switch(x){
+		case 2: return "Up";
+		case 1: return "Left";
+		case 3: return "Right";
+		case 4: return "Down";
+		default: return "";
+	}
+}
+
 void waitforreturn(){
 	frameprintf("\n\nPress [c] to return");
 	drawframe();
