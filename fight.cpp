@@ -28,7 +28,7 @@ void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int 
 
 void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
 	if(!targ.alive || turns <= 0)return;
-	if(targ.stunresist && (field == &char_bat::stun || field == &char_bat::silent))return;
+	if(targ.stunresist && field == &char_bat::stun)return;
 	targ.*field = max(targ.*field,turns+1);
 }
 
@@ -390,7 +390,7 @@ static void printCombatant(const char_bat &who,bool ally){
 	if(who.combo > 1)frameprintf("combo %-4d",who.combo);
 	if(who.revive > 0)frameprintf("Revive %d   ",who.revive);
 	if(who.hprecovery > 0)frameprintf("Regen %d   ",who.hprecovery);
-	if(who.stunresist)frameprintf("CtrlResist   ");
+	if(who.stunresist)frameprintf("StunResist   ");
 	if(who.stun)frameprintf("Stunned %d   ",who.stun);
 	if(who.silent)frameprintf("Silenced %d  ",who.silent);
 	if(who.inskill)frameprintf("Skill Continuing %d   ",who.inskill);

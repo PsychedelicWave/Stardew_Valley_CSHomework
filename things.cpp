@@ -557,9 +557,9 @@ static void Skills_Starting(){
 		targ.stun = 0;
 		battle.logSkill(self.name+" used Anon Tokyo: restored "+to_string(healed)
 			+" HP, granted "+targ.name+" +30 DEF, +12 RES, +20% ATK (2 rounds)"
-			+(clearedStun ? ", cleared stun," : "")+" and gained permanent Control Resist!",1000);
+			+(clearedStun ? ", cleared stun," : "")+" and gained permanent Stun Resist!",1000);
 	};
-	defender5ThirdSkill.descrip = "Restores 277 HP to up to two allies, clears their stun, and grants them 30 DEF, 12 RES, and 20% ATK for the next two enemy phases. Permanently grants the caster Control Resist for the rest of the battle.";
+	defender5ThirdSkill.descrip = "Restores 277 HP to up to two allies, clears their stun, and grants them 30 DEF, 12 RES, and 20% ATK for the next two enemy phases. Permanently grants the caster Stun Resist for the rest of the battle.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
@@ -581,7 +581,8 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.logSkill(self.name+" used Fault Line: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && (targ.stun > 0 || targ.silent > 0) ? ", 1 round of stun and 1 round of silence" : "")+" to "+targ.name+"!",1000,&targ);
+			+(targ.alive && targ.stun > 0 ? ", 1 round of stun" : "")
+			+(targ.alive && targ.silent > 0 ? ", 1 round of silence" : "")+" to "+targ.name+"!",1000,&targ);
 	};
 	enemy3BossSkill.descrip = "Deals 130% ATK as physical damage to each of up to two targets, stunning and silencing them for one turn.";
 
@@ -649,7 +650,7 @@ static void Skills_Starting(){
 	};
 	enemy55Skill.descrip = "Deals 155% ATK as physical damage to every living opponent and stuns them for two turns.";
 
-	initSkill(enemyObs1Skill,"Armor Break",0,3,3,2);
+	initSkill(enemyObs1Skill,"Armor Break",0,5,3,4);
 	enemyObs1Skill.anti_def_rate = -40;
 	enemyObs1Skill.target = SkillAllEnemies;
 	enemyObs1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -658,7 +659,7 @@ static void Skills_Starting(){
 	};
 	enemyObs1Skill.descrip = "Lowers every living opponent's DEF by 40% for three turns without consuming its action.";
 
-	initSkill(enemyObs2Skill,"Ward Sunder",0,3,3,2);
+	initSkill(enemyObs2Skill,"Ward Sunder",0,5,3,4);
 	enemyObs2Skill.anti_res = -20;
 	enemyObs2Skill.target = SkillAllEnemies;
 	enemyObs2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -667,7 +668,7 @@ static void Skills_Starting(){
 	};
 	enemyObs2Skill.descrip = "Lowers every living opponent's RES by 20 for three turns without consuming its action.";
 
-	initSkill(enemyObs3Skill,"Iron Vow",0,3,2,1);
+	initSkill(enemyObs3Skill,"Iron Vow",0,5,2,3);
 	enemyObs3Skill.uphp = 710;
 	enemyObs3Skill.selfweak = -20;
 	enemyObs3Skill.target = SkillAllAllies;
@@ -685,7 +686,7 @@ static void Skills_Starting(){
 	};
 	enemyObs3Skill.descrip = "Restores 710 HP to the caster and grants every living enemy 20% Protection for two turns without consuming its action.";
 
-	initSkill(enemyObs4Skill,"Abyssal Mark",0,4,3,3);
+	initSkill(enemyObs4Skill,"Abyssal Mark",0,6,3,5);
 	enemyObs4Skill.anti_weak = 30;
 	enemyObs4Skill.target = SkillAllEnemies;
 	enemyObs4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -728,11 +729,13 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.logSkill(self.name+" used Ashen Cataclysm: dealt "+to_string(dmg)+" arts damage"
-			+(targ.alive && (targ.silent > 0 || targ.stun > 0) ? ", 2 rounds of silence and 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+			+(targ.alive && targ.silent > 0 ? ", 2 rounds of silence" : "")
+			+(targ.alive && targ.stun > 0 ? ", 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
 	enemyObsBoss2Skill.descrip = "Deals 140% ATK as arts damage to every living opponent, silencing and stunning them for two turns.";
 
 	initSkill(enemyObsBoss3Skill,"Overclocked Abyss",0,17,99,0);
+	enemyObsBoss3Skill.hindertick = false;
 	enemyObsBoss3Skill.upatk_rate = 1000;
 	enemyObsBoss3Skill.up_combo = 5;
 	enemyObsBoss3Skill.target = SkillSelf;
@@ -744,7 +747,7 @@ static void Skills_Starting(){
 	enemyObsBoss3Skill.descrip = "Raises ATK by 1000% and adds 5 hits to normal attacks for 99 turns without consuming its action.";
 
 	initSkill(enemyObsBoss4Skill,"Absolute Decree",1,5,0,3,true);
-	enemyObsBoss4Skill.atk_rate = 185;
+	enemyObsBoss4Skill.atk_rate = 285;
 	enemyObsBoss4Skill.silentime = 4;
 	enemyObsBoss4Skill.anti_stun = 4;
 	enemyObsBoss4Skill.target = SkillAllEnemies;
@@ -753,9 +756,10 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.logSkill(self.name+" used Absolute Decree: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && (targ.silent > 0 || targ.stun > 0) ? ", 4 rounds of silence and 4 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+			+(targ.alive && targ.silent > 0 ? ", 4 rounds of silence" : "")
+			+(targ.alive && targ.stun > 0 ? ", 4 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
-	enemyObsBoss4Skill.descrip = "Deals 185% ATK as physical damage to every living opponent, silencing and stunning them for four turns.";
+	enemyObsBoss4Skill.descrip = "Deals 285% ATK as physical damage to every living opponent, silencing and stunning them for four turns.";
 
 	initSkill(enemyObsBoss5Skill,"Endless Pilgrimage",2,1,0,1,true);
 	enemyObsBoss5Skill.target = SkillAllEnemies;
@@ -1008,7 +1012,7 @@ static void Enemies_Starting(){
 	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,6500,enemyObsBoss3Skill,1,1);
 	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2300,enemyObsBoss4Skill,1,1);
 	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
-	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,5000,enemyObsBoss6Skill,1,2);
+	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,4500,enemyObsBoss6Skill,1,2);
 }
 
 void Loading(){

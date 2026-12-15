@@ -102,7 +102,7 @@ struct char_bat{
 	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
 	bool insupply,alive,acted;
 	bool hitAll = false; // Normal attacks hit all living opponents.
-	bool stunresist = false; // Immune to stun and silence control effects.
+	bool stunresist = false; // Immune to stun.
 	int hprecovery = 0; // HP restored automatically on each tickSkill.
 	int revive = 0;
 	skill sk;
