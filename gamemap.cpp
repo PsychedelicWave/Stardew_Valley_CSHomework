@@ -25,7 +25,7 @@ void gamemap::print() const{
 	const char avatar = player.facing >= 1 && player.facing <= 4 ? facing[player.facing] : 'v';
 	std::string rows;
 
-	frameprintf("Current map:%s\n",name.c_str());
+	frameprintf("Current map:%-10sEquipped Tool:%s\n",name.c_str(),player.equipment ? player.equipment->name.c_str() : "None");
 	for(int x = 0;x < sizx && x < 30;x++){
 		for(int y = 0;y < sizy && y < 30;y++){
 			if(here && x == player.locX && y == player.locY){
@@ -268,6 +268,8 @@ void worldmove(){
 				}
 				break;
 			}
+			case 5:
+				categorymenu();break;
 		}
 		if(!dir)break;
 	}

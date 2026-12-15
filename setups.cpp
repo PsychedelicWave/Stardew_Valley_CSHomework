@@ -38,6 +38,7 @@ int GetDirection(){
             }
         }
 		else if(ch == 'c' || ch == 'C')ret = 0;
+		else if(ch == 'b' || ch == 'B')ret = 5;
 		else if(ch == '\r')ret = 6;
     }
     return ret;
