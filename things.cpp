@@ -1,5 +1,6 @@
 #include"things.h"
 #include"fight.h"
+#include"gamemap.h"
 
 #include<algorithm>
 #include<cassert>
@@ -1036,15 +1037,13 @@ static const vector<MineEncounter> mineEncounters[] = {
 };
 
 static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
-	const vector<pair<int,mapcnt>> &neighbors){
+	const vector<pair<int,mapcnt>> &neighbors,string bgmname){
 	gamemap &map = world[static_cast<int>(id)];
 	assert(sizx >= 0 && static_cast<size_t>(sizx) <= sizeof(map.content) / sizeof(map.content[0]));
 	assert(sizy >= 0 && static_cast<size_t>(sizy) <= sizeof(map.content[0]) / sizeof(map.content[0][0]));
-	map.name = name;
-	map.sizx = sizx;
-	map.sizy = sizy;
+	map.name = name,map.sizx = sizx,map.sizy = sizy;
 	map.neighborMap = neighbors;
-	map.id = id;
+	map.id = id,map.bgmname = bgmname;
 }
 
 struct MapTileCounts{
@@ -1141,10 +1140,12 @@ static void LinkPortals(land &first,land &second){
 	SinglewayPortals(first,second);SinglewayPortals(second,first);
 }
 
+static const char* minemusic[5]={"renegade","lettergaldr","panopticon","ofnr","wakingshadows"};
+
 static void map_starting(){
-	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}});
-	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}});
-	InitMap(mapcnt::ForestId,"Forest",sizeof(FOREST) / sizeof(FOREST[0]),strlen(FOREST[0]),{{1,mapcnt::farmId},{3,mapcnt::Mine1Id}});
+	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}},"altale");
+	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}},"excalibur");
+	InitMap(mapcnt::ForestId,"Forest",sizeof(FOREST) / sizeof(FOREST[0]),strlen(FOREST[0]),{{1,mapcnt::farmId},{3,mapcnt::Mine1Id}},"flamefrost");
 	MapTileCounts used;
 	gamemap &home = ApplyMapLayout(mapcnt::homeId,HOME,used);
 	gamemap &farmMap = ApplyMapLayout(mapcnt::farmId,FARM,used);
@@ -1163,7 +1164,7 @@ static void map_starting(){
 		const mapcnt id = static_cast<mapcnt>(index);
 		const mapcnt left = static_cast<mapcnt>(index - 1);
 		const mapcnt right = i == floorCount - 1 ? mapcnt::ForestId : static_cast<mapcnt>(index + 1);
-		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,{{1,left},{3,right}});
+		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,{{1,left},{3,right}},minemusic[i]);
 		gamemap &floor = ApplyMapLayout(id,mineLayouts[i],used,&mineEncounters[i]);
 		land &entrance = floor.content[mineMiddleRow][0];
 		if(previous)LinkPortals(previous->content[mineMiddleRow][mineColumns - 1],entrance);

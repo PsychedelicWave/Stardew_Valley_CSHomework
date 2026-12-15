@@ -4,9 +4,7 @@
 #include"things.h"
 #include"fight.h"
 
-#include<cstdio>
 #include<iomanip>
-#include<iostream>
 #include<sstream>
 #include<string>
 #include<utility>

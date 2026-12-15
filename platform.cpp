@@ -40,6 +40,7 @@ static string prepareFrame(const char* frameText) {
 static bool g_useVT = true;  // 终端是否支持 ANSI 转义序列
 // ---------------------------------------------------------------- Windows
 #include<windows.h>
+#include<mmsystem.h>
 
 void hideCursor(bool hide) {
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -54,6 +55,7 @@ void hideCursor(bool hide) {
 void platformShutdown() {
     if (!g_started) return;
     g_started = false;
+    playBgm("");
     if (g_useVT) { fputs("\033[?1049l", stdout); fflush(stdout); }
     hideCursor(false);
 }
@@ -100,6 +102,18 @@ void drawScreen(const char* frameText) {
     out += "\033[J";  // 擦掉画面下方的旧内容
     fputs(out.c_str(), stdout);
     fflush(stdout);
+}
+
+void playBgm(const char* path){
+    static std::string current;
+    std::string next = path ? path : "";
+    if (current == next) return;
+    current = next;
+    mciSendStringA("close bgm", nullptr, 0, nullptr);
+    if (next.empty()) return;
+    std::string cmd = "open \"audio/" + next + ".mp3\" type mpegvideo alias bgm";
+    mciSendStringA(cmd.c_str(), nullptr, 0, nullptr);
+    mciSendStringA("play bgm repeat", nullptr, 0, nullptr);
 }
 
 #else
@@ -162,5 +176,7 @@ void drawScreen(const char* frameText) {
     fputs(out.c_str(), stdout);
     fflush(stdout);
 }
+
+void playBgm(const char*) {}
 
 #endif

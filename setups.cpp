@@ -3,8 +3,6 @@
 
 #include<algorithm>
 #include<cassert>
-#include<cstddef>
-#include<cctype>
 #include<windows.h>
 #include<conio.h>
 

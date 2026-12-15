@@ -1,7 +1,9 @@
 #include"gamemap.h"
+#include"fight.h"
 #include"Growthpart.h"
 #include"module.h"
 #include"things.h"
+#include"platform.h"
 using namespace std;
 
 farm farmland[24];
@@ -236,16 +238,22 @@ void interact(){
 	else if(tile.type == taskId)taskProcess();
 }
 
+static void playHereBGM(){
+	playBgm(world[static_cast<int>(player.maploc)].bgmname.c_str());
+}
+
 static void transnexmap(portal &beginport){
 	if(confirmmenu([&]{frameprintf("Are you sure to enter district %s?\n",world[static_cast<int>(beginport.transland->belong)].name.c_str());})){
 		const land &nexland = *beginport.transland;
 		player.locX = nexland.locationX,player.locY = nexland.locationY;
 		player.maploc = nexland.belong;
+		playHereBGM();
 	}
 }
 
 void worldmove(){
 	int dir = player.facing;int &x = player.locX,&y = player.locY;
+	playHereBGM();
 	while(true){
 		gamemap* maploc = &world[static_cast<int>(player.maploc)];
 		clearScreen();

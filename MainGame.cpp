@@ -1,13 +1,12 @@
 #include"Animeach.h"
-#include"Growthpart.h"
+#include"gamemap.h"
 #include"module.h"
-#include"savefile.h"
-#include"things.h"
 #include"platform.h"
+#include"savefile.h"
+#include"setups.h"
+#include"things.h"
 
-#include<cstdio>
 #include<iostream>
-#include<sstream>
 
 using namespace std;
 

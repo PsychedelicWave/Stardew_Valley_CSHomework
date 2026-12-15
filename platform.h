@@ -12,3 +12,5 @@ void hideCursor(bool hide);
 
 // 把一整帧画面（含 '\n' 的字符串）覆盖到屏幕上，不会闪烁
 void drawScreen(const char* frame);
+
+void playBgm(const char* path);

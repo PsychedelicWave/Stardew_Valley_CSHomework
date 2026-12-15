@@ -5,7 +5,6 @@
 #include"platform.h"
 #include"things.h"
 
-#include<cstdio>
 #include<cstdlib>
 #include<iostream>
 #include<string>

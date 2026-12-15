@@ -1,6 +1,7 @@
 #include"savefile.h"
 #include"fight.h"
 #include"gamemap.h"
+#include"setups.h"
 
 #include<cerrno>
 #include<cstdio>

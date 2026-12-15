@@ -18,7 +18,8 @@
                 "${workspaceFolder}/savefile.cpp",
                 "${workspaceFolder}/gamemap.cpp",
                 "-o",
-                "${workspaceFolder}/MainGame.exe"
+                "${workspaceFolder}/MainGame.exe",
+                "-lwinmm"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"

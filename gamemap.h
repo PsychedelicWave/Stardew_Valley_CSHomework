@@ -1,7 +1,6 @@
 #pragma once
 
 #include"setups.h"
-#include"fight.h"
 
 enum class mapcnt{
 	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,Count
@@ -63,7 +62,7 @@ struct gamemap{
 	land content[30][30]{};
 	int sizx=0,sizy=0; // Number of rows, columns.
 	mapcnt id;
-	std::string name;
+	std::string name,bgmname;
 	std::vector<std::pair<int,mapcnt>> neighborMap;
 	void print() const;
 };

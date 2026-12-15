@@ -1,8 +1,6 @@
 #include"Animeach.h"
 #include"setups.h"
 
-#include<cstdio>
-#include<iostream>
 #include<windows.h>
 
 using namespace std;

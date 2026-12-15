@@ -1,7 +1,6 @@
 #pragma once
 
 #include"setups.h"
-#include"gamemap.h"
 
 /* Previous catalog declarations for reference.
 enum WeaponId{
