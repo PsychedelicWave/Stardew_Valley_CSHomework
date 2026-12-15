@@ -31,8 +31,8 @@ struct Fight{
 	void updatealive(char_bat side[],int size);
 	void flushRevives();
 	void skill_done(char_bat &self);
-	void tickSkill(char_bat &self,bool gainSp = true);
-	void tickSide(char_bat side[],int size,bool gainSp = true);
+	void endTurnSide(char_bat side[],int size);
+	void tickSide(char_bat side[],int size);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void attackAll(int i);

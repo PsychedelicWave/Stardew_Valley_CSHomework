@@ -103,7 +103,7 @@ struct char_bat{
 	bool insupply,alive,acted;
 	bool hitAll = false; // Normal attacks hit all living opponents.
 	bool stunresist = false; // Immune to stun.
-	int hprecovery = 0; // HP restored automatically on each tickSkill.
+	int hprecovery = 0; // HP restored automatically at the end of this side's turn.
 	int revive = 0;
 	skill sk;
 	weapon wea;

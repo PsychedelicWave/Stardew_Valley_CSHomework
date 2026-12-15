@@ -55,16 +55,22 @@ void Fight::skill_done(char_bat &self){
 	}
 }
 
-void Fight::tickSkill(char_bat &self,bool gainSp/*=true*/){
-	if(gainSp && self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick))self.sp++;
-	if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
-	if(self.stun > 0)self.stun--;
-	if(self.silent > 0)self.silent--;
+void Fight::endTurnSide(char_bat side[],int size){
+	for(int i = 0;i < size;i++){
+		char_bat &self = side[i];
+		if(!self.alive)continue;
+		if(self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick))self.sp++;
+		if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
+	}
 }
 
-void Fight::tickSide(char_bat side[],int size,bool gainSp/*=true*/){
-	for(int i = 0;i < size;i++)if(side[i].alive)tickSkill(side[i],gainSp);
-	// Expire skills after all regeneration/status ticks so slot order never skips a final recovery tick.
+void Fight::tickSide(char_bat side[],int size){
+	for(int i = 0;i < size;i++){
+		if(!side[i].alive)continue;
+		if(side[i].stun > 0)side[i].stun--;
+		if(side[i].silent > 0)side[i].silent--;
+	}
+	// Expire skills after status ticks so expiration effects (e.g. Exusiai self-stun) keep their full duration.
 	for(int i = 0;i < size;i++){
 		if(!side[i].alive)continue;
 		if(side[i].inskill == 1)skill_done(side[i]);
@@ -305,7 +311,8 @@ bool Fight::fightmain(){
 		if(endgame())break;
 		bool autoskip = true;
 		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
-		tickSide(frisk,ensum,round > 1);
+		endTurnSide(chara,alsum);
+		tickSide(frisk,ensum);
 		if(autoskip){
 			clearScreen();
 			printfightUI();
@@ -355,10 +362,11 @@ bool Fight::fightmain(){
 			}
 		}
 		if(endgame())break;
+		endTurnSide(frisk,ensum);
 		clearScreen();
 		printfightUI();
 		exprinp("Going to the next round...",1500);
-		tickSide(chara,alsum,true);
+		tickSide(chara,alsum);
 		for(int i = 0;i < alsum;i++)if(chara[i].alive && chara[i].insupply)chara[i].bullets += 3;
 	}
 	clearScreen();
