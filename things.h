@@ -28,7 +28,8 @@ enum WeaponId{
 
 enum CharacterId{
 	TravellerId,Knight6Id,Wizard5Id,Wizard6Id,Sniper5Id,Sniper6Id,Defender5Id,Defender6Id,
-	Knight5AltId,Knight6AltId,Wizard5AltId,Wizard6AltId,Sniper5AltId,Sniper6AltId,Defender5AltId,Defender6AltId
+	Knight5AltId,Knight6AltId,Wizard5AltId,Wizard6AltId,Sniper5AltId,Sniper6AltId,Defender5AltId,Defender6AltId,
+	Wizard6ThirdId,Defender5ThirdId
 };
 
 enum EnemyId : int{

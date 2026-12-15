@@ -243,6 +243,7 @@ static skill knight5Skill,knight6Skill,wizard5Skill,wizard6Skill;
 static skill sniper5Skill,sniper6Skill,defender5Skill,defender6Skill;
 static skill knight5AltSkill,knight6AltSkill,wizard5AltSkill,wizard6AltSkill;
 static skill sniper5AltSkill,sniper6AltSkill,defender5AltSkill,defender6AltSkill;
+static skill wizard6ThirdSkill,defender5ThirdSkill;
 static skill enemy1BossSkill,enemy2BossSkill,enemy3BossSkill;
 static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
@@ -289,7 +290,7 @@ static void Skills_Starting(){
 	};
 	knight5Skill.descrip = "Deals 170% ATK as physical damage to one enemy. The caster takes 20% less damage during the next enemy phase.";
 
-	initSkill(knight6Skill,"Ano Band",0,5,2,3);
+	initSkill(knight6Skill,"Ano Band",0,5,2,4);
 	knight6Skill.uphp = 200;
 	knight6Skill.selfweak = -30;
 	knight6Skill.upatk_rate = 35;
@@ -301,10 +302,16 @@ static void Skills_Starting(){
 		protectSkillTarget(battle,self,targ);
 		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
+		int spGain = 0;
+		if(targ.sk.effect && targ.sp < targ.sk.needsp && !targ.inskill){
+			const int before = targ.sp;
+			targ.sp = min(targ.sk.needsp,targ.sp + 1);
+			spGain = targ.sp - before;
+		}
 		battle.logSkill(self.name+" used Ano Band: restored "+to_string(healed)
-			+" HP and granted "+targ.name+" +35% ATK, +50% DEF, and 30% Protection for 2 rounds!",1000);
+			+" HP and granted "+targ.name+" +35% ATK, +50% DEF, 30% Protection (2 rounds), and +"+to_string(spGain)+" SP!",1000);
 	};
-	knight6Skill.descrip = "Restores 200 HP to up to two allies; they also gain 35% ATK and 50% DEF and take 30% less damage for the next two enemy phases.";
+	knight6Skill.descrip = "Restores 200 HP and up to 1 SP to up to two allies; they also gain 35% ATK and 50% DEF and take 30% less damage for the next two enemy phases.";
 
 	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,2,3,true);
 	wizard5Skill.anti_res = -30;
@@ -319,7 +326,7 @@ static void Skills_Starting(){
 	wizard5Skill.descrip = "Lowers up to three enemies' RES by 30 and ATK by 30% for the next two enemy phases.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
-	wizard6Skill.anti_def_rate = -60;
+	wizard6Skill.anti_def_rate = -50;
 	wizard6Skill.anti_weak = 20;
 	wizard6Skill.tar = 3;
 	wizard6Skill.silentime = 2;
@@ -329,12 +336,12 @@ static void Skills_Starting(){
 		// Enemies tick status counters before acting.
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" used Alter Ego: lowered "+targ.name
-			+"'s DEF by 60%, applied 20% Weak (3 rounds) and 2 rounds of silence!",1000);
+			+"'s DEF by 50%, applied 20% Weak (3 rounds) and 2 rounds of silence!",1000);
 	};
-	wizard6Skill.descrip = "Lowers up to three enemies' DEF by 60% and increases the damage they take by 20% for the next three enemy phases, and silences them for two enemy phases.";
+	wizard6Skill.descrip = "Lowers up to three enemies' DEF by 50% and increases the damage they take by 20% for the next three enemy phases, and silences them for two enemy phases.";
 
 	initSkill(sniper5Skill,"Seiza Ni Naretara",1,4,0,2,true);
-	sniper5Skill.atk_rate = 220;
+	sniper5Skill.atk_rate = 300;
 	sniper5Skill.ammoCost = 1;
 	sniper5Skill.anti_stun = 3;
 	sniper5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -343,7 +350,7 @@ static void Skills_Starting(){
 		battle.logSkill(self.name+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive ? " and applied 3 rounds of stun" : "")+" to "+targ.name+"!",1500,&targ);
 	};
-	sniper5Skill.descrip = "Spends 1 round of ammo to deal 220% ATK as physical damage to one enemy and stuns them for three enemy phases.";
+	sniper5Skill.descrip = "Spends 1 round of ammo to deal 300% ATK as physical damage to one enemy and stuns them for three enemy phases.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
@@ -397,22 +404,23 @@ static void Skills_Starting(){
 	knight5AltSkill.descrip = "Deals 130% ATK as physical damage to each of up to two enemies. The caster takes 15% less damage during the next enemy phase.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,2,3,true);
-	knight6AltSkill.atk_rate = 165;
+	knight6AltSkill.atk_rate = 215;
+	knight6AltSkill.combo = 2;
 	knight6AltSkill.selfweak = -22;
 	knight6AltSkill.anti_weak = 15;
 	knight6AltSkill.anti_stun = 1;
 	knight6AltSkill.target = SkillAllEnemies;
 	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
-		const int dmg = dealSkillDamage(battle,self,targ);
+		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		if(targ.alive){
 			battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		}
-		battle.logSkill(self.name+" used Testify: dealt "+to_string(dmg)+" physical damage"
+		battle.logSkill(self.name+" used Testify: dealt "+to_string(dmg)+" physical damage (2 hits)"
 			+(targ.alive ? ", applied 15% Weak and 1 round of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
-	knight6AltSkill.descrip = "Deals 165% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage; surviving enemies are also stunned for one enemy phase.";
+	knight6AltSkill.descrip = "Deals two hits of 215% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage; surviving enemies are also stunned for one enemy phase.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
@@ -428,7 +436,7 @@ static void Skills_Starting(){
 
 	initSkill(wizard6AltSkill,"Key to the order",0,12,2,7);
 	wizard6AltSkill.upres_c = 70;
-	wizard6AltSkill.upatk_rate = 190;
+	wizard6AltSkill.upatk_rate = 210;
 	wizard6AltSkill.anti_weak = 45;
 	wizard6AltSkill.target = SkillAllEnemies;
 	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -436,11 +444,11 @@ static void Skills_Starting(){
 		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 		self.hitAll = true;
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		battle.logSkill(self.name+" used Key to the order: gained +190% ATK / +70 RES / AoE attacks and applied 45% Weak (2 rounds) to "
+		battle.logSkill(self.name+" used Key to the order: gained +210% ATK / +70 RES / AoE attacks and applied 45% Weak (2 rounds) to "
 			+targ.name+"!",750);
 	};
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
-	wizard6AltSkill.descrip = "For the next two enemy phases, the caster gains 70 RES and 190% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
+	wizard6AltSkill.descrip = "For the next two enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
@@ -459,21 +467,21 @@ static void Skills_Starting(){
 	sniper6AltSkill.begin_upbullets = 12;
 	sniper6AltSkill.up_combo = 4;
 	sniper6AltSkill.upatk_rate = 25;
-	sniper6AltSkill.updef_c = -999;
-	sniper6AltSkill.upres_c = -999;
+	sniper6AltSkill.updef_rate = -95;
+	sniper6AltSkill.upres_c = -100;
 	sniper6AltSkill.target = SkillSelf;
 	sniper6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
 		self.bullets += self.sk.begin_upbullets;
 		battle.addSkillStat(self,self,&char_bat::combo,self.sk.up_combo);
 		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
-		battle.addSkillStat(self,self,&char_bat::updef_c,self.sk.updef_c);
+		battle.addSkillStat(self,self,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat(self,self,&char_bat::upres_c,self.sk.upres_c);
-		battle.logSkill(self.name+" activated Overloading Mode: loaded 12 bullets, +25% ATK and 5-hit attacks (-999 DEF/RES) for 3 rounds!",1500);
+		battle.logSkill(self.name+" activated Overloading Mode: loaded 12 bullets, +25% ATK and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
 	};
 	sniper6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
 		if(self.alive)self.stun = max(self.stun,1);
 	};
-	sniper6AltSkill.descrip = "Loads 12 rounds without spending ammo. For three turns, normal attacks fire five shots and spend 5 rounds, ATK rises by 25%, and DEF and RES fall by 999. Stuns the caster for one turn on expiration.";
+	sniper6AltSkill.descrip = "Loads 12 rounds without spending ammo. For three turns, normal attacks fire five shots and spend 5 rounds, ATK rises by 25%, DEF falls by 95%, and RES falls by 100. Stuns the caster for one turn on expiration.";
 
 	initSkill(defender5AltSkill,"2000VOLT",0,5,2,4);
 	defender5AltSkill.updef_rate = 80;
@@ -507,6 +515,43 @@ static void Skills_Starting(){
 			+" +75 DEF, +20 RES, and 40% Protection for 3 rounds!",1000);
 	};
 	defender6AltSkill.descrip = "Up to three allies gain 75 DEF and 20 RES and take 40% less damage for the next three enemy phases.";
+
+	initSkill(wizard6ThirdSkill,"Tempestissimo",2,6,3,4,true);
+	wizard6ThirdSkill.atk_rate = 350;
+	wizard6ThirdSkill.anti_atk_rate = -35;
+	wizard6ThirdSkill.anti_res = -15;
+	wizard6ThirdSkill.selfweak = 25;
+	wizard6ThirdSkill.target = SkillAllEnemies;
+	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.anti_res);
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.logSkill(self.name+" used Tempestissimo: lowered "+targ.name
+			+"'s ATK by 35% and RES by 15 (3 rounds), dealt "+to_string(dmg)
+			+" arts damage, and gained 25% Weak!",750,&targ);
+	};
+	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, then deals 350% ATK as arts damage to all of them. The caster also takes 25% more damage for the next three enemy phases.";
+
+	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
+	defender5ThirdSkill.updef_c = 30;
+	defender5ThirdSkill.upres_c = 12;
+	defender5ThirdSkill.upatk_rate = 20;
+	defender5ThirdSkill.uphp = 277;
+	defender5ThirdSkill.tar = 2;
+	defender5ThirdSkill.target = SkillAlly;
+	defender5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int healed = healSkillTarget(battle,self,targ);
+		battle.addSkillStat(self,targ,&char_bat::updef_c,self.sk.updef_c);
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
+		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+		const bool clearedStun = targ.stun > 0;
+		targ.stun = 0;
+		battle.logSkill(self.name+" used Anon Tokyo: restored "+to_string(healed)
+			+" HP, granted "+targ.name+" +30 DEF, +12 RES, +20% ATK (2 rounds)"
+			+(clearedStun ? ", and cleared stun!" : "!"),1000);
+	};
+	defender5ThirdSkill.descrip = "Restores 277 HP to up to two allies, clears their stun, and grants them 30 DEF, 12 RES, and 20% ATK for the next two enemy phases.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
@@ -622,7 +667,7 @@ static void Characters_Starting(){
 	initCharacter(Sniper5Id,"Kita Ikuyo",RifleKind,5,1,177,17,6,840,sniper5Skill,weaponpin[ServiceRifleId],false,6);
 	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,201,20,8,930,sniper6Skill,weaponpin[ServiceRifleId],false,7);
 	initCharacter(Defender5Id,"Ijichi Nijika",ArmorKind,5,1,86,67,12,1690,defender5Skill,weaponpin[IronArmorId],false);
-	initCharacter(Defender6Id,"Tsukimi yachiyo",ArmorKind,6,1,99,76,16,1900,defender6Skill,weaponpin[IronArmorId],false);
+	initCharacter(Defender6Id,"Tsukimi Yachiyo",ArmorKind,6,1,99,76,16,1900,defender6Skill,weaponpin[IronArmorId],false);
 
 	initCharacter(Knight5AltId,"Kaguya",SwordKind,5,1,145,40,11,1260,knight5AltSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Knight6AltId,"Hikari",SwordKind,6,1,154,52,15,1510,knight6AltSkill,weaponpin[TrainingSwordId],false);
@@ -632,6 +677,9 @@ static void Characters_Starting(){
 	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,207,19,7,900,sniper6AltSkill,weaponpin[ServiceRifleId],false,8);
 	initCharacter(Defender5AltId,"Sakuzyo",ArmorKind,5,1,83,70,14,1620,defender5AltSkill,weaponpin[IronArmorId],false);
 	initCharacter(Defender6AltId,"Sakoyori Iroha",ArmorKind,6,1,94,84,18,1840,defender6AltSkill,weaponpin[IronArmorId],false);
+
+	initCharacter(Wizard6ThirdId,"Tairitsu",WandKind,6,2,149,26,25,1060,wizard6ThirdSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Defender5ThirdId,"Anon",ArmorKind,5,1,85,68,13,1650,defender5ThirdSkill,weaponpin[IronArmorId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -687,6 +735,8 @@ static void Shop_Starting(){
 	cha(Wizard6AltId,590,20);
 	cha(Sniper6AltId,610,21);
 	cha(Defender6AltId,600,22);
+	cha(Wizard6ThirdId,600,23);
+	cha(Defender5ThirdId,250,24);
 
 	initMaterialShopItem(carrotSeedId,8);
 	initMaterialShopItem(pumSeedId,20);
