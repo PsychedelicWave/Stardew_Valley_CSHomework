@@ -1015,7 +1015,7 @@ static void Enemies_Starting(){
 	initEnemy(EnemyObsBoss1,"[BOSS]Metallica",1,300,799,0,3500,enemyObsBoss1Skill,1,1);
 	initEnemy(EnemyObsBoss2,"[BOSS]Furnace -RESURRECTION-",2,300,0,170,3500,enemyObsBoss2Skill,1,1);
 	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,6500,enemyObsBoss3Skill,1,1);
-	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2800,enemyObsBoss4Skill,1,1);
+	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,368,51,2800,enemyObsBoss4Skill,1,1);
 	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
 	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,4500,enemyObsBoss6Skill,1,2);
 }
