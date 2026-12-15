@@ -30,6 +30,7 @@ struct Fight{
 	void startSkill(char_bat &self);
 	void updatealive(char_bat side[],int size);
 	void flushRevives();
+	std::vector<char_bat*> clearSkillState(char_bat &self);
 	void skill_done(char_bat &self);
 	void endTurnSide(char_bat side[],int size);
 	void tickSide(char_bat side[],int size);

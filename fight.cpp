@@ -32,8 +32,8 @@ void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
 	targ.*field = max(targ.*field,turns);
 }
 
-void Fight::skill_done(char_bat &self){
-	if(self.inskill <= 0)return;
+vector<char_bat*> Fight::clearSkillState(char_bat &self){
+	if(self.inskill <= 0)return {};
 	self.inskill = 0;
 	skillStats.erase(remove_if(skillStats.begin(),skillStats.end(),[&](const SkillStat &change){
 		if(change.caster != &self)return false;
@@ -47,12 +47,14 @@ void Fight::skill_done(char_bat &self){
 	skillCastTargets.erase(remove_if(skillCastTargets.begin(),skillCastTargets.end(),[&](const SkillCastTarget &cast){
 		return cast.caster == &self;
 	}),skillCastTargets.end());
+	return targets;
+}
 
-	if(targets.empty())return;
-	if(auto effectvanish = self.sk.effectvanish){
-		for(char_bat *target : targets)effectvanish(*this,self,*target);
-		syncalive();
-	}
+void Fight::skill_done(char_bat &self){
+	vector<char_bat*> targets = clearSkillState(self);
+	if(targets.empty() || !self.sk.effectvanish)return;
+	for(char_bat *target : targets)self.sk.effectvanish(*this,self,*target);
+	syncalive();
 }
 
 void Fight::endTurnSide(char_bat side[],int size){
@@ -68,10 +70,19 @@ void Fight::endTurnSide(char_bat side[],int size){
 }
 
 void Fight::tickSide(char_bat side[],int size){
+	vector<pair<char_bat*,vector<char_bat*>>> vanishing;
 	for(int i = 0;i < size;i++){
 		if(!side[i].alive)continue;
-		if(side[i].inskill == 1)skill_done(side[i]);
+		if(side[i].inskill == 1){
+			vector<char_bat*> targets = clearSkillState(side[i]);
+			if(!targets.empty() && side[i].sk.effectvanish)vanishing.push_back({&side[i],move(targets)});
+		}
 		else if(side[i].inskill > 1)side[i].inskill--;
+	}
+	// Run expiration callbacks after all expiring buffs roll back so slot order never decides StunResist.
+	for(auto &entry : vanishing){
+		for(char_bat *target : entry.second)entry.first->sk.effectvanish(*this,*entry.first,*target);
+		syncalive();
 	}
 }
 

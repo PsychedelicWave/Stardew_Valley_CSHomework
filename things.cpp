@@ -485,8 +485,8 @@ static void Skills_Starting(){
 		battle.addSkillStat(self,self,&char_bat::upres_c,self.sk.upres_c);
 		battle.logSkill(self.name+" activated Overloading Mode: loaded 12 bullets, +25% ATK and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
 	};
-	sniper6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
-		if(self.alive)self.stun = max(self.stun,1);
+	sniper6AltSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStatus(self,&char_bat::stun,1);
 	};
 	sniper6AltSkill.descrip = "Loads 12 rounds without spending ammo. For three turns, normal attacks fire five shots and spend 5 rounds, ATK rises by 25%, DEF falls by 95%, and RES falls by 100. Stuns the caster for one turn on expiration.";
 
