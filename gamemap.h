@@ -44,7 +44,7 @@ constexpr int mineChallengeCount = 30;
 extern challenge mineChallenges[mineChallengeCount];
 
 enum landKind{
-	farmId,resId,wayid,portalId,wallId,monsterId,bedId,shopId,taskId
+	farmId,resId,wayid,portalId,wallId,monsterId,bedId,shopId,taskId,teleportId
 };
 
 struct land{

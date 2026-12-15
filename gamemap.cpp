@@ -63,6 +63,7 @@ void gamemap::print() const{
 				case bedId:symbol = 'B';break;
 				case shopId:symbol = '$';break;
 				case taskId:symbol = 'U';break;
+				case teleportId:symbol = '&';break;
 				case wayid:break;
 			}
 			rows += symbol;
@@ -93,7 +94,8 @@ static bool blocked(const gamemap &maploc,const int x,const int y){
 		case wallId:
 		case bedId:
 		case taskId:
-		case shopId:return true;
+		case shopId:
+		case teleportId:return true;
 		case farmId:return tile.farmx && tile.farmx->days_to_harvest > 0;
 		case resId:return tile.resx && tile.resx->days_to_revive <= 0;
 		case monsterId:
@@ -214,6 +216,32 @@ static void taskProcess(){
 	taskmenu();
 }
 
+static void playHereBGM(){
+	playBgm(world[static_cast<int>(player.maploc)].bgmname.c_str());
+}
+
+static void teleportProcess(){
+	menu pmenu;
+	bool moved = false;
+	pmenu.pre = []{frameprintf("Choose a teleport destination:\n");};
+	for(int m = 0;m < mapcntCount;m++){
+		const gamemap &area = world[m];
+		for(int r = 0;r < area.sizx;r++){
+			for(int c = 0;c < area.sizy;c++){
+				if(area.content[r][c].type != teleportId)continue;
+				pmenu.add(area.name,[&,m,r,c]{
+					player.maploc = static_cast<mapcnt>(m);
+					player.locX = r;
+					player.locY = c;
+					playHereBGM();
+					moved = true;
+				});
+			}
+		}
+	}
+	showmenu(pmenu,[&]{return moved;});
+}
+
 void interact(){
 	if(player.facing < 1 || player.facing > 4)return;
 	const int x = player.locX+dx[player.facing-1],y = player.locY+dy[player.facing-1];
@@ -242,10 +270,7 @@ void interact(){
 	else if(tile.type == bedId)bedProcess();
 	else if(tile.type == shopId)shop();
 	else if(tile.type == taskId)taskProcess();
-}
-
-static void playHereBGM(){
-	playBgm(world[static_cast<int>(player.maploc)].bgmname.c_str());
+	else if(tile.type == teleportId)teleportProcess();
 }
 
 static void transnexmap(portal &beginport){

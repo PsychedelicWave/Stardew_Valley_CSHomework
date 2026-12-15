@@ -292,6 +292,12 @@ void Fight::opt_menu(int i){
 bool Fight::fightmain(){
 	while(true){
 		round++;
+		if(round > 99){
+			clearScreen();
+			printfightUI();
+			linepreep("Round limit (99) exceeded!",1500);
+			return false;
+		}
 		for(int i = 0;i < alsum;i++)chara[i].acted = false;
 		menu pmenu;
 		pmenu.pre = [&]{

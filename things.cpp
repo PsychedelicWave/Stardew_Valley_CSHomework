@@ -444,17 +444,19 @@ static void Skills_Starting(){
 	wizard6AltSkill.upres_c = 70;
 	wizard6AltSkill.upatk_rate = 210;
 	wizard6AltSkill.anti_weak = 45;
+	wizard6AltSkill.silentime = 1;
 	wizard6AltSkill.target = SkillAllEnemies;
 	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::upres_c,self.sk.upres_c,true);
 		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 		self.hitAll = true;
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		battle.logSkill(self.name+" used Key to the order: gained +210% ATK / +70 RES / AoE attacks and applied 45% Weak (3 rounds) to "
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		battle.logSkill(self.name+" used Key to the order: gained +210% ATK / +70 RES / AoE attacks and applied 45% Weak (3 rounds) and 1 round of silence to "
 			+targ.name+"!",750);
 	};
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
-	wizard6AltSkill.descrip = "For the next three enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage.";
+	wizard6AltSkill.descrip = "For the next three enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage and are silenced for one enemy phase.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
@@ -528,18 +530,20 @@ static void Skills_Starting(){
 	wizard6ThirdSkill.atk_rate = 350;
 	wizard6ThirdSkill.anti_atk_rate = -35;
 	wizard6ThirdSkill.anti_res = -15;
-	wizard6ThirdSkill.selfweak = 25;
+	wizard6ThirdSkill.selfweak = 35;
 	wizard6ThirdSkill.target = SkillAllEnemies;
 	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
 		battle.addSkillStat(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
 		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.anti_res);
+		const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
+		if(spLost)targ.sp -= spLost;
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.logSkill(self.name+" used Tempestissimo: lowered "+targ.name
-			+"'s ATK by 35% and RES by 15 (3 rounds), dealt "+to_string(dmg)
-			+" arts damage, and gained 25% Weak!",750,&targ);
+			+"'s ATK by 35%, RES by 15 (3 rounds), and SP by "+to_string(spLost)
+			+", dealt "+to_string(dmg)+" arts damage, and gained 35% Weak!",750,&targ);
 	};
-	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, then deals 350% ATK as arts damage to all of them. The caster also takes 25% more damage for the next three enemy phases.";
+	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, reduces their SP by 1 (not below 0), and deals 350% ATK as arts damage to all of them. The caster also takes 35% more damage for the next three enemy phases.";
 
 	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
 	defender5ThirdSkill.updef_c = 30;
@@ -613,11 +617,11 @@ static void Skills_Starting(){
 	};
 	enemy44Skill.descrip = "Deals 155% ATK as arts damage to each of up to three targets, restoring 90 HP to the caster per target hit and silencing them for two turns.";
 
-	initSkill(enemy51Skill,"Greater Mend",4,3,0,0,true);
+	initSkill(enemy51Skill,"Greater Mend",4,3,0,0);
 	enemy51Skill.uphp = 330;
 	enemy51Skill.target = SkillAlly;
 	enemy51Skill.effect = castSkillHeal;
-	enemy51Skill.descrip = "Restores 330 HP to the living ally with the lowest percentage of HP.";
+	enemy51Skill.descrip = "Restores 330 HP to the living ally with the lowest percentage of HP without consuming its action.";
 
 	initSkill(enemy52Skill,"Rift Strike",1,3,0,0,true);
 	enemy52Skill.atk_rate = 120;
@@ -628,11 +632,11 @@ static void Skills_Starting(){
 	};
 	enemy52Skill.descrip = "Deals four hits of 120% ATK as physical damage to one target.";
 
-	initSkill(enemy53Skill,"Onyx Renewal",4,3,0,0,true);
+	initSkill(enemy53Skill,"Onyx Renewal",4,3,0,0);
 	enemy53Skill.uphp = 300;
 	enemy53Skill.target = SkillSelf;
 	enemy53Skill.effect = castSkillHeal;
-	enemy53Skill.descrip = "Restores 300 HP to the caster.";
+	enemy53Skill.descrip = "Restores 300 HP to the caster without consuming its action.";
 
 	initSkill(enemy54Skill,"Void Lance",2,3,0,0,true);
 	enemy54Skill.atk_rate = 145;
@@ -1011,7 +1015,7 @@ static void Enemies_Starting(){
 	initEnemy(EnemyObsBoss1,"[BOSS]Metallica",1,300,799,0,3500,enemyObsBoss1Skill,1,1);
 	initEnemy(EnemyObsBoss2,"[BOSS]Furnace -RESURRECTION-",2,300,0,170,3500,enemyObsBoss2Skill,1,1);
 	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,6500,enemyObsBoss3Skill,1,1);
-	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2300,enemyObsBoss4Skill,1,1);
+	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2800,enemyObsBoss4Skill,1,1);
 	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
 	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,4500,enemyObsBoss6Skill,1,2);
 }
@@ -1055,7 +1059,7 @@ static const char* HOME[] = {
     "################",
     "#B............$#",
     "#..............#",
-    "#.............U#",
+    "#&............U#",
     "#..............#",//neibormap:down:farm
     "#..............#",
     "#..............#",
@@ -1088,7 +1092,7 @@ static const char* FOREST[] = {
     "#.....T.......T........#",
     "#..........R...........#",
     "#.T.............T...R..#",
-    "#......................P",
+    "#.....&................P",
     "########################",
 };
 
@@ -1212,7 +1216,7 @@ static const char* MINE5[mineRows] = {
     "#..........................#",
     "#..........................#",
     "#....M............@......M.#",
-    "#..........................#",
+    "#&.........................#",
     "#######################P####",
 };
 
@@ -1346,6 +1350,7 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 				case 'B':tile.type = bedId;break;
 				case '$':tile.type = shopId;break;
 				case 'U':tile.type = taskId;break;
+				case '&':tile.type = teleportId;break;
 				case 'x':
 				case '~':
 					assert(used.farms < farmlandCount);
@@ -1397,6 +1402,11 @@ static void LinkPortals(land &first,land &second){
 
 static const char* minemusic[5]={"renegade","lettergaldr","panopticon","icecold","wakingshadows"};
 
+static bool mineFinalCleared(mapcnt id){
+	const land &tile = world[static_cast<int>(id)].content[mineMiddleRow][mineColumns - 1];
+	return tile.type == monsterId && tile.challx && tile.challx->cleared;
+}
+
 static void map_starting(){
 	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}},"altale");
 	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}},"excalibur");
@@ -1436,7 +1446,8 @@ static void map_starting(){
 	InitMap(mapcnt::ObservatoryId,"Observatory Abyss",sizeof(OBSERVATORY) / sizeof(OBSERVATORY[0]),
 		strlen(OBSERVATORY[0]),{{1,mapcnt::Mine5Id}},"observatory");
 	gamemap &observatory = ApplyMapLayout(mapcnt::ObservatoryId,OBSERVATORY,used,&observatoryEncounters);
-	LinkPortals(previous->content[20][23],observatory.content[2][0]);
+	SinglewayPortals(previous->content[20][23],observatory.content[2][0],[]{return mineFinalCleared(mapcnt::Mine5Id);});
+	SinglewayPortals(observatory.content[2][0],previous->content[20][23]);
 	SinglewayPortals(observatory.content[11][0],forestEntrance);
 	assert(used.challenges == mineChallengeCount);
 
@@ -1468,11 +1479,6 @@ static void InitTask(TaskIndex id,string name,string descrip,vector<funcbool> re
 	alltasks[id] = task{move(req),move(name),move(descrip),settle{gold,exp,0,0},false,weaponReward,weaponRecipient};
 }
 
-static bool mineFinalCleared(mapcnt id){
-	const land &tile = world[static_cast<int>(id)].content[mineMiddleRow][mineColumns - 1];
-	return tile.type == monsterId && tile.challx && tile.challx->cleared;
-}
-
 static void tasks_starting(){
 	InitTask(GoldTask,"Save 150 Gold","Have at least 150 gold. Turn this in to open the forest.",
 		{[]{return player.gold >= 150;}},0,40);
@@ -1484,6 +1490,6 @@ static void tasks_starting(){
 		{[]{return mineFinalCleared(mapcnt::Mine1Id);}},200,0);
 	InitTask(Mine3Task,"Clear Mine 3","Defeat the boss on mine floor 3.",
 		{[]{return mineFinalCleared(mapcnt::Mine3Id);}},0,0,&weaponpin[OathboundSwordId]);
-	InitTask(Mine5Task,"Clear Mine 5","Defeat the boss on mine floor 5.",
+	InitTask(Mine5Task,"Clear Mine 5","Defeat the boss on mine floor 5 to unlock the portal to Observatory Abyss.",
 		{[]{return mineFinalCleared(mapcnt::Mine5Id);}},1000,0);
 }
