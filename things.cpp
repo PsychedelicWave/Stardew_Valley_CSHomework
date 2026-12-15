@@ -327,7 +327,7 @@ static void Skills_Starting(){
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 		// Enemies tick status counters before acting.
-		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" used Alter Ego: lowered "+targ.name
 			+"'s DEF by 60%, applied 20% Weak (3 rounds) and 2 rounds of silence!",1000);
 	};
@@ -339,7 +339,7 @@ static void Skills_Starting(){
 	sniper5Skill.anti_stun = 3;
 	sniper5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		battle.logSkill(self.name+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive ? " and applied 3 rounds of stun" : "")+" to "+targ.name+"!",1500,&targ);
 	};
@@ -347,12 +347,13 @@ static void Skills_Starting(){
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
-	sniper6Skill.ammoCost = 3;
+	sniper6Skill.ammoCost = 1;
+	sniper6Skill.combo = 3;
 	sniper6Skill.target = SkillAllEnemies;
 	sniper6Skill.anti_stun = 2;
 	sniper6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		const int dmg = dealSkillDamage(battle,self,targ,3);
-		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		battle.logSkill(self.name+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive ? " and applied 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
@@ -406,7 +407,7 @@ static void Skills_Starting(){
 		const int dmg = dealSkillDamage(battle,self,targ);
 		if(targ.alive){
 			battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		}
 		battle.logSkill(self.name+" used Testify: dealt "+to_string(dmg)+" physical damage"
 			+(targ.alive ? ", applied 15% Weak and 1 round of stun" : "")+" to "+targ.name+"!",750,&targ);
@@ -444,11 +445,11 @@ static void Skills_Starting(){
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
 	sniper5AltSkill.tar = 2;
-	sniper5AltSkill.ammoCost = 2;
+	sniper5AltSkill.ammoCost = 1;
 	sniper5AltSkill.silentime = 2;
 	sniper5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive ? " and applied 2 rounds of silence" : "")+" to "+targ.name+"!",1000,&targ);
 	};
@@ -482,7 +483,7 @@ static void Skills_Starting(){
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
 		int spGain = 0;
-		if(targ.sk.effect && targ.sp < targ.sk.needsp){
+		if(targ.sk.effect && targ.sp < targ.sk.needsp && !targ.inskill){
 			const int before = targ.sp;
 			targ.sp = min(targ.sk.needsp,targ.sp + 2);
 			spGain = targ.sp - before;
@@ -524,8 +525,8 @@ static void Skills_Starting(){
 	enemy3BossSkill.silentime = 1;
 	enemy3BossSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
-		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" used Fault Line: dealt "+to_string(dmg)+" physical damage"
 			+(targ.alive ? ", 1 round of stun and 1 round of silence" : "")+" to "+targ.name+"!",1000,&targ);
 	};
@@ -550,7 +551,7 @@ static void Skills_Starting(){
 	enemy44Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,self);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime + 1);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" used Furnace Sweep: restored "+to_string(healed)
 			+" HP, dealt "+to_string(dmg)+" arts damage"
 			+(targ.alive ? " and applied 2 rounds of silence" : "")+" to "+targ.name+"!",1000,&targ);
@@ -589,7 +590,7 @@ static void Skills_Starting(){
 	enemy55Skill.target = SkillAllEnemies;
 	enemy55Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun + 1);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		battle.logSkill(self.name+" used Abyssal Sweep: dealt "+to_string(dmg)+" physical damage"
 			+(targ.alive ? " and applied 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};

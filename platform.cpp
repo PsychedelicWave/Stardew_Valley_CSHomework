@@ -55,7 +55,7 @@ void hideCursor(bool hide) {
 void platformShutdown() {
     if (!g_started) return;
     g_started = false;
-    playBgm("");
+    mciSendStringA("close bgm", nullptr, 0, nullptr);
     if (g_useVT) { fputs("\033[?1049l", stdout); fflush(stdout); }
     hideCursor(false);
 }

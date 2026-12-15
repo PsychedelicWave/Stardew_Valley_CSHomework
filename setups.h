@@ -51,6 +51,7 @@ struct skill{
 	int firsp; // Starting SP for each battle.
 	int atk_C = 0; // Flat damage parameter for skill effects.
 	int atk_rate = 0; // Skill damage as a percentage of ATK.
+	int combo = 1; // Skill damage times.
 	int tar = 0; // Number of cast targets. 0 defaults to one.
 	int upatk_c = 0,upatk_rate = 0; // Flat ATK and percentage ATK changes.
 	int updef_c = 0,updef_rate = 0; // Flat DEF and percentage DEF changes.
@@ -73,6 +74,7 @@ struct skill{
 	std::string descrip; // Text displayed in the character menu.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectvanish; // Optional cleanup for each target of a timed skill.
+	int actualAmmo();
 };
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};

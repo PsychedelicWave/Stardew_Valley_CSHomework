@@ -30,7 +30,7 @@ static bool validShopItem(const shopthing &item){
 
 static bool shopItemOwned(const shopthing &item){
 	switch(item.tybuy){
-		case shopWeapon:return weaponpin[item.itemId].sumhave > 0;
+		case shopWeapon:return false;
 		case shopCharacter:return charapin[item.itemId].have;
 		case shopItem:{
 			const gameitem &stock = categoryThings[item.itemId];
@@ -116,7 +116,8 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 			const bool hiring = item.tybuy == shopCharacter;
 			const int star = hiring ? charapin[item.itemId].star : weaponpin[item.itemId].star;
 			label << left << setw(24) << shopItemName(item) << star << "*  " << item.sunning << " gold";
-			if(owned)label << (hiring ? "  (Hired)" : "  (Sold)");
+			if(hiring && owned)label << "  (Hired)";
+			else if(!hiring && weaponpin[item.itemId].sumhave > 0)label << "  (" << weaponpin[item.itemId].sumhave << " owned)";
 			pmenu.add(label.str(),[&item]{buy_prog(item);});
 		}
 	};

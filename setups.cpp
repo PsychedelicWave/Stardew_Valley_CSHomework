@@ -80,6 +80,10 @@ void exprinp(const char st[],int minisec){
 void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
 void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
 
+int skill::actualAmmo(){
+	return combo*ammoCost;
+}
+
 void initSkill(skill &item,const string &name,int mode,int needsp,int last,int firsp/* = 0*/,bool consumeact/*=false*/){
 	item = skill{name,mode,needsp,last,firsp};
 	item.consumeact = consumeact;

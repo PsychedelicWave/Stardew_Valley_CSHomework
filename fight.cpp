@@ -28,7 +28,7 @@ void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int 
 
 void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
 	if(!targ.alive || turns <= 0)return;
-	targ.*field = max(targ.*field,turns);
+	targ.*field = max(targ.*field,turns+1);
 }
 
 void Fight::skill_done(char_bat &self){
@@ -89,7 +89,6 @@ static bool skillready(const char_bat &who){
 
 static void startSkill(char_bat &self){
 	self.sp = 0;
-	self.bullets -= self.sk.ammoCost;
 	self.inskill = self.sk.last;
 	self.acted = self.sk.consumeact;
 }
@@ -111,6 +110,7 @@ void Fight::skillmenu(int i){
 	char_bat &exct = chara[i];
 	if(exct.sk.target == SkillSelf){
 		startSkill(exct);
+		if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
 		applySkill(exct,exct);
 		return;
 	}
@@ -119,6 +119,7 @@ void Fight::skillmenu(int i){
 	const int size = ally ? alsum : ensum;
 	if(exct.sk.target == SkillAllAllies || exct.sk.target == SkillAllEnemies){
 		startSkill(exct);
+		if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
 		for(int j = 0;j < size && exct.alive && !endgame();j++){
 			if(targets[j].alive)applySkill(exct,targets[j]);
 		}
@@ -140,13 +141,14 @@ void Fight::skillmenu(int i){
 			else if(att[j])name += "   Selected";
 			pmenu.add(name,[&,j]{
 				if(atked == 0)startSkill(exct);
+				if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
 				att[j] = true;
 				atked++;
 				applySkill(exct,targets[j]);
 			},nullreq,[&,j]{return !targets[j].alive || att[j];});
 		}
 	};
-	showmenu(pmenu,[&]{return endgame() || !exct.alive || atked >= limit;});
+	showmenu(pmenu,[&]{return endgame() || !exct.alive || atked >= limit || exct.bullets < exct.sk.actualAmmo();});
 }
 
 bool Fight::playerAttack(char_bat &self,char_bat &targ){
@@ -188,7 +190,7 @@ void Fight::atkmenu(int i){
 		},{make_pair([&,j]{return !att[j];},"This enemy has been attacked by the same character previously.")},
 		[&,j]{return !frisk[j].alive;});
 	}
-	showmenu(pmenu,[&]{return endgame() || !exct.alive || atked >= limit;});
+	showmenu(pmenu,[&]{return endgame() || !exct.alive || atked >= limit || (atked > 0 && exct.wea.usebullets && exct.bullets < exct.combo);});
 }
 
 void Fight::changesupply(int i){
@@ -225,7 +227,7 @@ void Fight::opt_menu(int i){
 		},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
 		if(ready)pmenu.add(skilname,[&]{skillmenu(i);},{
 			make_pair([&]{return !chara[i].insupply;},"Supplying..."),
-			make_pair([&]{return chara[i].bullets >= chara[i].sk.ammoCost;},"Not enough bullets!")
+			make_pair([&]{return chara[i].bullets >= chara[i].sk.actualAmmo();},"Not enough bullets!")
 		},disabled);
 		if(chara[i].wea.usebullets)pmenu.add(chara[i].insupply ? "End Supply Mode" : "Enter Supply Mode",[&]{changesupply(i);});
 	};
@@ -257,17 +259,21 @@ bool Fight::fightmain(){
 		if(autoskip){
 			clearScreen();
 			printfightUI();
-			linepreep("All available operations done, automatically switching to your enemy to take action.",3000);
+			linepreep("All available operations done,\nautomatically switching to your enemy to take action.",3000);
 		}
 		for(int i = 0;i < ensum && !endgame();i++){
 			char_bat &exct = frisk[i];
 			if(exct.stun || !exct.alive)continue;
-			if(skillready(exct) && !exct.silent && exct.bullets >= exct.sk.ammoCost){
+			if(skillready(exct) && !exct.silent && exct.bullets >= exct.sk.actualAmmo()){
 				startSkill(exct);
-				if(exct.sk.target == SkillSelf)applySkill(exct,exct);
+				if(exct.sk.target == SkillSelf){
+					if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
+					applySkill(exct,exct);
+				}
 				else{
 					const bool ally = exct.sk.target == SkillAlly || exct.sk.target == SkillAllAllies;
 					const bool allTargets = exct.sk.target == SkillAllAllies || exct.sk.target == SkillAllEnemies;
+					if(allTargets && exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
 					char_bat *targets = ally ? frisk : chara;
 					auto order = shuffledTargets(targets,ally ? ensum : alsum);
 					if(ally && exct.sk.mode == 4){
@@ -279,7 +285,12 @@ bool Fight::fightmain(){
 					const int size = (int)order.size();
 					const int limit = allTargets ? size : min(max(1,exct.sk.tar),size);
 					for(int j = 0;j < limit && exct.alive && !endgame();j++){
-						if(targets[order[j]].alive)applySkill(exct,targets[order[j]]);
+						if(!targets[order[j]].alive)continue;
+						if(!allTargets && exct.sk.ammoCost){
+							if(exct.bullets < exct.sk.actualAmmo())break;
+							exct.bullets -= exct.sk.actualAmmo();
+						}
+						applySkill(exct,targets[order[j]]);
 					}
 				}
 				if(exct.acted || exct.stun || !exct.alive || endgame())continue;
