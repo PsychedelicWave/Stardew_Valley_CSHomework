@@ -87,6 +87,7 @@ int skill::actualAmmo(){
 void initSkill(skill &item,const string &name,int mode,int needsp,int last,int firsp/* = 0*/,bool consumeact/*=false*/){
 	item = skill{name,mode,needsp,last,firsp};
 	item.consumeact = consumeact;
+	item.hindertick = last > 0;
 }
 
 const char *weaponkindname(int kind){
@@ -175,6 +176,10 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
         }
         int intge = GetDirection();
 		while(intge != 0 && intge != 6){
+			if(intge == 5 && pmenu.onB){
+				pmenu.onB();
+				break;
+			}
 			if(intge == 2 || intge == 4){
 				const int step = intge == 2 ? -1 : 1;
 				int next = now + step;

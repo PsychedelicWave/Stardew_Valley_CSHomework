@@ -28,6 +28,7 @@ void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int 
 
 void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
 	if(!targ.alive || turns <= 0)return;
+	if(targ.stunresist && (field == &char_bat::stun || field == &char_bat::silent))return;
 	targ.*field = max(targ.*field,turns+1);
 }
 
@@ -55,12 +56,20 @@ void Fight::skill_done(char_bat &self){
 }
 
 void Fight::tickSkill(char_bat &self,bool gainSp/*=true*/){
-	if(gainSp && self.sp < self.sk.needsp && !self.inskill)self.sp++;
+	if(gainSp && self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick))self.sp++;
+	if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
 	if(self.stun > 0)self.stun--;
 	if(self.silent > 0)self.silent--;
-	// Expiration can apply a status for the next action.
-	if(self.inskill == 1)skill_done(self);
-	else if(self.inskill > 1)self.inskill--;
+}
+
+void Fight::tickSide(char_bat side[],int size,bool gainSp/*=true*/){
+	for(int i = 0;i < size;i++)if(side[i].alive)tickSkill(side[i],gainSp);
+	// Expire skills after all regeneration/status ticks so slot order never skips a final recovery tick.
+	for(int i = 0;i < size;i++){
+		if(!side[i].alive)continue;
+		if(side[i].inskill == 1)skill_done(side[i]);
+		else if(side[i].inskill > 1)side[i].inskill--;
+	}
 }
 
 void Fight::updatealive(char_bat side[],int size){
@@ -71,7 +80,9 @@ void Fight::updatealive(char_bat side[],int size){
 			if(who.revive > 0){
 				who.revive--;
 				who.hp = who.maxhp;
-				string msg = who.name + " revived! Full HP restored";
+				who.stun = 0;
+				who.silent = 0;
+				string msg = who.name + " revived! Full HP restored and control effects cleared";
 				if(who.revive > 0)msg += " (" + to_string(who.revive) + " revive left)";
 				msg += "!";
 				pendingRevives.push_back(move(msg));
@@ -88,11 +99,7 @@ void Fight::flushRevives(){
 	if(pendingRevives.empty())return;
 	vector<string> msgs;
 	msgs.swap(pendingRevives);
-	for(const string &msg : msgs){
-		clearScreen();
-		printfightUI();
-		linepreep(msg,1800);
-	}
+	for(const string &msg : msgs)logSkill(msg,1800);
 }
 
 void Fight::healAlliesOf(const char_bat &caster,int amount){
@@ -284,12 +291,21 @@ bool Fight::fightmain(){
 				make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
 			}
 		};
-		pmenu.footer = "Press [c] to end you turn in advance";
-		showmenu(pmenu,[&]{for(int i = 0;i < alsum;i++)if(!chara[i].acted && chara[i].alive && !chara[i].stun)return endgame();return true;});
+		pmenu.footer = "Press [c] to end your turn in advance | Press [b] to retreat";
+		pmenu.onB = [&]{
+			clearScreen();
+			if(confirmmenu([]{frameprintf("Are you sure to retreat from this battle?\n(Stamina will not be refunded.)\n");}))retreated = true;
+		};
+		showmenu(pmenu,[&]{
+			if(retreated)return true;
+			for(int i = 0;i < alsum;i++)if(!chara[i].acted && chara[i].alive && !chara[i].stun)return endgame();
+			return true;
+		});
+		if(retreated)return false;
 		if(endgame())break;
 		bool autoskip = true;
 		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
-		for(int i = 0;i < ensum;i++)if(frisk[i].alive)tickSkill(frisk[i],round > 1);
+		tickSide(frisk,ensum,round > 1);
 		if(autoskip){
 			clearScreen();
 			printfightUI();
@@ -342,10 +358,8 @@ bool Fight::fightmain(){
 		clearScreen();
 		printfightUI();
 		exprinp("Going to the next round...",1500);
-		for(int i = 0;i < alsum;i++)if(chara[i].alive){
-			tickSkill(chara[i]);
-			if(chara[i].insupply)chara[i].bullets += 3;
-		}
+		tickSide(chara,alsum,true);
+		for(int i = 0;i < alsum;i++)if(chara[i].alive && chara[i].insupply)chara[i].bullets += 3;
 	}
 	clearScreen();
 	printfightUI();
@@ -375,6 +389,8 @@ static void printCombatant(const char_bat &who,bool ally){
 	frameprintf("\n");
 	if(who.combo > 1)frameprintf("combo %-4d",who.combo);
 	if(who.revive > 0)frameprintf("Revive %d   ",who.revive);
+	if(who.hprecovery > 0)frameprintf("Regen %d   ",who.hprecovery);
+	if(who.stunresist)frameprintf("CtrlResist   ");
 	if(who.stun)frameprintf("Stunned %d   ",who.stun);
 	if(who.silent)frameprintf("Silenced %d  ",who.silent);
 	if(who.inskill)frameprintf("Skill Continuing %d   ",who.inskill);
@@ -455,6 +471,7 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	pendingRevives.clear();
 	round = 0;
 	castIndex = 0;
+	retreated = false;
 	alsum = 0;
 	for(const character *who : playerteam.ch){
 		if(who && who != &Nullchar)chara[alsum++] = charcpy(*who);
@@ -462,7 +479,7 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	alleft = alsum,ensum = enleft = y,fightname = fightn,done = z;
 	for(int i = 0;i < y;i++)frisk[i]=en[i];
 	if(fightmain())settlement();
-	else{
+	else if(!retreated){
 		linepreep("You Lose......",3000);
 		waitforreturn();
 	}

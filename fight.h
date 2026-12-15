@@ -13,7 +13,7 @@ char_bat charcpy(const character &char2);
 
 struct Fight{
 	private:
-	int alsum,ensum;int alleft,enleft;int round = 0;int castIndex = 0;
+	int alsum,ensum;int alleft,enleft;int round = 0;int castIndex = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	struct SkillStat{
 		char_bat *caster,*target;
@@ -32,6 +32,7 @@ struct Fight{
 	void flushRevives();
 	void skill_done(char_bat &self);
 	void tickSkill(char_bat &self,bool gainSp = true);
+	void tickSide(char_bat side[],int size,bool gainSp = true);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void attackAll(int i);

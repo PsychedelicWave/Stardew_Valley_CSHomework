@@ -70,6 +70,7 @@ struct skill{
 	int up_tar = 0; // Extra normal attack targets during a buff.
 	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
+	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
 	SkillTarget target = SkillEnemy; // Which side or set of characters the skill can target.
 	std::string descrip; // Text displayed in the character menu.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
@@ -101,6 +102,8 @@ struct char_bat{
 	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
 	bool insupply,alive,acted;
 	bool hitAll = false; // Normal attacks hit all living opponents.
+	bool stunresist = false; // Immune to stun and silence control effects.
+	int hprecovery = 0; // HP restored automatically on each tickSkill.
 	int revive = 0;
 	skill sk;
 	weapon wea;
@@ -147,6 +150,7 @@ struct menu{
 	funcvoid pre = nullptr;
 	std::vector<menuoption>opts;
 	std::string footer = "Press [c] to return";
+	funcvoid onB = nullptr;
 	void add(const std::string &name,const funcvoid &func,const std::vector<std::pair<funcbool,std::string> > &req = nullreq,const funcbool &disabled = falsefunc);
 };
 
