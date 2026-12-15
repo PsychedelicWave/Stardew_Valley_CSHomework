@@ -63,6 +63,7 @@ void Fight::endTurnSide(char_bat side[],int size){
 		if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
 		if(self.stun > 0)self.stun--;
 		if(self.silent > 0)self.silent--;
+		if(self.insupply)self.bullets += 3;
 	}
 }
 
@@ -363,7 +364,6 @@ bool Fight::fightmain(){
 		printfightUI();
 		exprinp("Going to the next round...",1500);
 		tickSide(chara,alsum);
-		for(int i = 0;i < alsum;i++)if(chara[i].alive && chara[i].insupply)chara[i].bullets += 3;
 	}
 	clearScreen();
 	printfightUI();
