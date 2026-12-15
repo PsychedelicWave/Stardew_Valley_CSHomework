@@ -3,7 +3,7 @@
 #include"setups.h"
 
 enum class mapcnt{
-	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,Count
+	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,ObservatoryId,Count
 };
 constexpr int mapcntCount = static_cast<int>(mapcnt::Count);
 
@@ -38,8 +38,9 @@ struct challenge{
 	int days_to_revive = 0;
 	portal* port = nullptr;
 	bool cleared = false;
+	std::string title;
 };
-constexpr int mineChallengeCount = 24;
+constexpr int mineChallengeCount = 30;
 extern challenge mineChallenges[mineChallengeCount];
 
 enum landKind{

@@ -54,8 +54,8 @@ void Fight::skill_done(char_bat &self){
 	}
 }
 
-void Fight::tickSkill(char_bat &self){
-	if(self.sp < self.sk.needsp && !self.inskill)self.sp++;
+void Fight::tickSkill(char_bat &self,bool gainSp/*=true*/){
+	if(gainSp && self.sp < self.sk.needsp && !self.inskill)self.sp++;
 	if(self.stun > 0)self.stun--;
 	if(self.silent > 0)self.silent--;
 	// Expiration can apply a status for the next action.
@@ -68,10 +68,40 @@ void Fight::updatealive(char_bat side[],int size){
 		char_bat &who = side[i];
 		if(!who.alive)continue;
 		if(who.hp <= 0){
+			if(who.revive > 0){
+				who.revive--;
+				who.hp = who.maxhp;
+				string msg = who.name + " revived! Full HP restored";
+				if(who.revive > 0)msg += " (" + to_string(who.revive) + " revive left)";
+				msg += "!";
+				pendingRevives.push_back(move(msg));
+				continue;
+			}
 			who.hp = 0;
 			who.alive = false;
 			skill_done(who);
 		}
+	}
+}
+
+void Fight::flushRevives(){
+	if(pendingRevives.empty())return;
+	vector<string> msgs;
+	msgs.swap(pendingRevives);
+	for(const string &msg : msgs){
+		clearScreen();
+		printfightUI();
+		linepreep(msg,1800);
+	}
+}
+
+void Fight::healAlliesOf(const char_bat &caster,int amount){
+	if(amount <= 0)return;
+	const bool isPlayer = &caster >= chara && &caster < chara + alsum;
+	char_bat *side = isPlayer ? chara : frisk;
+	const int size = isPlayer ? alsum : ensum;
+	for(int i = 0;i < size;i++){
+		if(side[i].alive)side[i].hp = min(side[i].maxhp,side[i].hp + amount);
 	}
 }
 
@@ -87,10 +117,11 @@ static bool skillready(const char_bat &who){
 	return who.sk.effect && who.sk.needsp >= 0 && who.sp >= who.sk.needsp && !who.inskill;
 }
 
-static void startSkill(char_bat &self){
+void Fight::startSkill(char_bat &self){
 	self.sp = 0;
 	self.inskill = self.sk.last;
 	self.acted = self.sk.consumeact;
+	castIndex = 0;
 }
 
 static vector<int> shuffledTargets(const char_bat side[],int size){
@@ -103,7 +134,9 @@ static vector<int> shuffledTargets(const char_bat side[],int size){
 void Fight::applySkill(char_bat &self,char_bat &targ){
 	if(self.inskill > 0 && self.sk.effectvanish)skillCastTargets.push_back({&self,&targ});
 	self.sk.effect(*this,self,targ);
+	castIndex++;
 	syncalive();
+	flushRevives();
 }
 
 void Fight::skillmenu(int i){
@@ -236,6 +269,7 @@ void Fight::opt_menu(int i){
 
 bool Fight::fightmain(){
 	while(true){
+		round++;
 		for(int i = 0;i < alsum;i++)chara[i].acted = false;
 		menu pmenu;
 		pmenu.pre = [&]{
@@ -255,7 +289,7 @@ bool Fight::fightmain(){
 		if(endgame())break;
 		bool autoskip = true;
 		for(int i = 0;i < alsum;i++)autoskip = autoskip && !(!chara[i].acted && chara[i].alive && !chara[i].stun);
-		for(int i = 0;i < ensum;i++)if(frisk[i].alive)tickSkill(frisk[i]);
+		for(int i = 0;i < ensum;i++)if(frisk[i].alive)tickSkill(frisk[i],round > 1);
 		if(autoskip){
 			clearScreen();
 			printfightUI();
@@ -320,7 +354,7 @@ bool Fight::fightmain(){
 }
 
 static void printCombatant(const char_bat &who,bool ally){
-	frameprintf("\n%-15s",who.name.c_str());
+	frameprintf(who.name.size() >= 15 ? "\n%s " : "\n%-15s",who.name.c_str());
 	if(!who.alive){
 		frameprintf("Defeated\n");
 		return;
@@ -340,6 +374,7 @@ static void printCombatant(const char_bat &who,bool ally){
 	if(ally && who.wea.usebullets)frameprintf("Bullets:%d",who.bullets);
 	frameprintf("\n");
 	if(who.combo > 1)frameprintf("combo %-4d",who.combo);
+	if(who.revive > 0)frameprintf("Revive %d   ",who.revive);
 	if(who.stun)frameprintf("Stunned %d   ",who.stun);
 	if(who.silent)frameprintf("Silenced %d  ",who.silent);
 	if(who.inskill)frameprintf("Skill Continuing %d   ",who.inskill);
@@ -350,7 +385,7 @@ static void printCombatant(const char_bat &who,bool ally){
 }
 
 void Fight::printfightUI(){
-	frameprintf("%s",fightname.c_str());
+	frameprintf("%s   (Round %d)",fightname.c_str(),round);
 	frameprintf("\nAllies:");
 	for(int i = 0;i < alsum;i++)printCombatant(chara[i],true);
 	frameprintf("\n\nEnemies:");
@@ -385,6 +420,7 @@ int Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode,b
 	if(mode == 2)frameprintf("%s has done %d arts damage to %s",self.name.c_str(),damage,targ.name.c_str());
 	linepreep("!",1500);
 	if(!targ.alive)linepreep(targ.name+" has been defeated!",2000);
+	flushRevives();
 	return damage;
 }
 
@@ -405,6 +441,7 @@ void Fight::logSkill(const string &msg,int ms/*=1500*/,const char_bat *targ/*=nu
 	if(!line.empty())wrapped += line;
 	linepreep(wrapped,ms);
 	if(targ && !targ->alive)linepreep(targ->name+" has been defeated!",ms);
+	flushRevives();
 }
 
 void Fight::settlement(){
@@ -415,6 +452,9 @@ void Fight::settlement(){
 void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	skillStats.clear();
 	skillCastTargets.clear();
+	pendingRevives.clear();
+	round = 0;
+	castIndex = 0;
 	alsum = 0;
 	for(const character *who : playerteam.ch){
 		if(who && who != &Nullchar)chara[alsum++] = charcpy(*who);

@@ -27,7 +27,7 @@ void gamemap::print() const{
 	const char avatar = player.facing >= 1 && player.facing <= 4 ? facing[player.facing] : 'v';
 	std::string rows;
 
-	frameprintf("Current map:%-10sEquipped Tool:%-8s Stamina:%d/%d\n",name.c_str(),player.equipment ? player.equipment->name.c_str() : "None",player.stamina,player.maxstamina);
+	frameprintf("Current map:%-10s  Equipped Tool:%-8s Stamina:%d/%d\n",name.c_str(),player.equipment ? player.equipment->name.c_str() : "None",player.stamina,player.maxstamina);
 	for(int x = 0;x < sizx && x < 30;x++){
 		for(int y = 0;y < sizy && y < 30;y++){
 			if(here && x == player.locX && y == player.locY){
@@ -177,7 +177,9 @@ static void challengeProcess(challenge &here,const string &mapName){
 		enemies[i] = enemyCatalog[id];
 	}
 
-	const string name = mapName + (here.port ? " - Final Challenge" : " - Challenge");
+	const string name = !here.title.empty()
+		? mapName + " - " + here.title
+		: mapName + (here.port ? " - Final Challenge" : " - Challenge");
 	const int stamina = 3;
 	menu pmenu;
 	bool accepted = false;

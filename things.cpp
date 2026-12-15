@@ -247,6 +247,8 @@ static skill wizard6ThirdSkill,defender5ThirdSkill;
 static skill enemy1BossSkill,enemy2BossSkill,enemy3BossSkill;
 static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
+static skill enemyObs1Skill,enemyObs2Skill,enemyObs3Skill,enemyObs4Skill,enemyObs5Skill;
+static skill enemyObsBoss1Skill,enemyObsBoss2Skill,enemyObsBoss3Skill,enemyObsBoss4Skill,enemyObsBoss5Skill,enemyObsBoss6Skill;
 
 static const char *damageModeName(int mode){
 	return mode == 2 ? "arts" : "physical";
@@ -412,15 +414,13 @@ static void Skills_Starting(){
 	knight6AltSkill.target = SkillAllEnemies;
 	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		if(targ.alive){
-			battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-			battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
-		}
-		battle.logSkill(self.name+" used Testify: dealt "+to_string(dmg)+" physical damage (2 hits)"
-			+(targ.alive ? ", applied 15% Weak and 1 round of stun" : "")+" to "+targ.name+"!",750,&targ);
+		battle.logSkill(self.name+" used Testify: applied 15% Weak and 1 round of stun to "
+			+targ.name+", then dealt "+to_string(dmg)+" physical damage (2 hits)!",750,&targ);
 	};
-	knight6AltSkill.descrip = "Deals two hits of 215% ATK as physical damage to every living enemy. For the next two enemy phases, the caster takes 22% less damage and surviving enemies take 15% more damage; surviving enemies are also stunned for one enemy phase.";
+	knight6AltSkill.descrip = "Applies 15% Weak for the next two enemy phases and stuns every living enemy for one enemy phase, then deals two hits of 215% ATK as physical damage to all of them. The caster takes 22% less damage for the next two enemy phases.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
@@ -640,6 +640,156 @@ static void Skills_Starting(){
 			+(targ.alive ? " and applied 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
 	};
 	enemy55Skill.descrip = "Deals 155% ATK as physical damage to every living opponent and stuns them for two turns.";
+
+	initSkill(enemyObs1Skill,"Armor Break",0,3,3,2);
+	enemyObs1Skill.anti_def_rate = -40;
+	enemyObs1Skill.target = SkillAllEnemies;
+	enemyObs1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
+		battle.logSkill(self.name+" used Armor Break: lowered "+targ.name+"'s DEF by 40% for 3 rounds!",750);
+	};
+	enemyObs1Skill.descrip = "Lowers every living opponent's DEF by 40% for three turns without consuming its action.";
+
+	initSkill(enemyObs2Skill,"Ward Sunder",0,3,3,2);
+	enemyObs2Skill.anti_res = -20;
+	enemyObs2Skill.target = SkillAllEnemies;
+	enemyObs2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.anti_res);
+		battle.logSkill(self.name+" used Ward Sunder: lowered "+targ.name+"'s RES by 20 for 3 rounds!",750);
+	};
+	enemyObs2Skill.descrip = "Lowers every living opponent's RES by 20 for three turns without consuming its action.";
+
+	initSkill(enemyObs3Skill,"Iron Vow",0,3,2,1);
+	enemyObs3Skill.uphp = 710;
+	enemyObs3Skill.selfweak = -20;
+	enemyObs3Skill.target = SkillAllAllies;
+	enemyObs3Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		protectSkillTarget(battle,self,targ);
+		if(&targ == &self){
+			const int healed = healSkillTarget(battle,self,self);
+			battle.logSkill(self.name+" used Iron Vow: restored "+to_string(healed)
+				+" HP to itself and granted 20% Protection (2 rounds)!",750);
+		}
+		else{
+			battle.logSkill(self.name+" used Iron Vow: granted 20% Protection (2 rounds) to "
+				+targ.name+"!",750);
+		}
+	};
+	enemyObs3Skill.descrip = "Restores 710 HP to the caster and grants every living enemy 20% Protection for two turns without consuming its action.";
+
+	initSkill(enemyObs4Skill,"Abyssal Mark",0,4,3,3);
+	enemyObs4Skill.anti_weak = 30;
+	enemyObs4Skill.target = SkillAllEnemies;
+	enemyObs4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.logSkill(self.name+" used Abyssal Mark: applied 30% Weak (3 rounds) to "+targ.name+"!",750);
+	};
+	enemyObs4Skill.descrip = "Applies 30% Weak to every living opponent for three turns without consuming its action.";
+
+	initSkill(enemyObs5Skill,"Sanctified Barrage",1,4,0,2,true);
+	enemyObs5Skill.atk_rate = 110;
+	enemyObs5Skill.combo = 7;
+	enemyObs5Skill.uphp = 350;
+	enemyObs5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+		battle.healAlliesOf(self,self.sk.uphp);
+		battle.logSkill(self.name+" used Sanctified Barrage: dealt "+to_string(dmg)
+			+" physical damage (7 hits) to "+targ.name+" and healed all enemies by 350 HP!",1500,&targ);
+	};
+	enemyObs5Skill.descrip = "Deals seven hits of 110% ATK as physical damage to one target and restores 350 HP to all living enemies.";
+
+	initSkill(enemyObsBoss1Skill,"Metallic Crash",1,5,0,3,true);
+	enemyObsBoss1Skill.atk_rate = 145;
+	enemyObsBoss1Skill.tar = 3;
+	enemyObsBoss1Skill.anti_stun = 3;
+	enemyObsBoss1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		battle.logSkill(self.name+" used Metallic Crash: dealt "+to_string(dmg)+" physical damage"
+			+(targ.alive ? " and applied 3 rounds of stun" : "")+" to "+targ.name+"!",1000,&targ);
+	};
+	enemyObsBoss1Skill.descrip = "Deals 145% ATK as physical damage to each of up to three targets and stuns them for three turns.";
+
+	initSkill(enemyObsBoss2Skill,"Ashen Cataclysm",2,4,0,3,true);
+	enemyObsBoss2Skill.atk_rate = 140;
+	enemyObsBoss2Skill.silentime = 2;
+	enemyObsBoss2Skill.anti_stun = 2;
+	enemyObsBoss2Skill.target = SkillAllEnemies;
+	enemyObsBoss2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		battle.logSkill(self.name+" used Ashen Cataclysm: dealt "+to_string(dmg)+" arts damage"
+			+(targ.alive ? ", 2 rounds of silence and 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+	};
+	enemyObsBoss2Skill.descrip = "Deals 140% ATK as arts damage to every living opponent, silencing and stunning them for two turns.";
+
+	initSkill(enemyObsBoss3Skill,"Overclocked Abyss",0,20,99,0);
+	enemyObsBoss3Skill.upatk_rate = 1000;
+	enemyObsBoss3Skill.up_combo = 5;
+	enemyObsBoss3Skill.target = SkillSelf;
+	enemyObsBoss3Skill.effect = [](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
+		battle.addSkillStat(self,self,&char_bat::combo,self.sk.up_combo);
+		battle.logSkill(self.name+" activated Overclocked Abyss: +1000% ATK and +5 normal attack combo for 99 rounds!",1500);
+	};
+	enemyObsBoss3Skill.descrip = "Raises ATK by 1000% and adds 5 hits to normal attacks for 99 turns without consuming its action.";
+
+	initSkill(enemyObsBoss4Skill,"Absolute Decree",1,5,0,3,true);
+	enemyObsBoss4Skill.atk_rate = 185;
+	enemyObsBoss4Skill.silentime = 4;
+	enemyObsBoss4Skill.anti_stun = 4;
+	enemyObsBoss4Skill.target = SkillAllEnemies;
+	enemyObsBoss4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		battle.logSkill(self.name+" used Absolute Decree: dealt "+to_string(dmg)+" physical damage"
+			+(targ.alive ? ", 4 rounds of silence and 4 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+	};
+	enemyObsBoss4Skill.descrip = "Deals 185% ATK as physical damage to every living opponent, silencing and stunning them for four turns.";
+
+	initSkill(enemyObsBoss5Skill,"Endless Pilgrimage",2,1,0,1,true);
+	enemyObsBoss5Skill.target = SkillAllEnemies;
+	enemyObsBoss5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int rate = battle.currentRound() * 25 + 200;
+		const int dmg = battle.dealDamage(self,targ,2,rate,1,false);
+		battle.logSkill(self.name+" used Endless Pilgrimage ("+to_string(rate)+"%): dealt "
+			+to_string(dmg)+" arts damage to "+targ.name+"!",750,&targ);
+	};
+	enemyObsBoss5Skill.descrip = "Deals (round * 25 + 200)% ATK as arts damage to every living opponent.";
+
+	initSkill(enemyObsBoss6Skill,"World Ender",1,5,0,2,true);
+	enemyObsBoss6Skill.atk_rate = 130;
+	enemyObsBoss6Skill.uphp = 800;
+	enemyObsBoss6Skill.silentime = 2;
+	enemyObsBoss6Skill.anti_stun = 2;
+	enemyObsBoss6Skill.target = SkillAllEnemies;
+	enemyObsBoss6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int healAmt = self.revive == 0 ? 1200 : 800;
+		const int rate = self.revive <= 1 ? 160 : 130;
+		const int hits = self.revive == 0 ? 2 : 1;
+		int healed = 0;
+		const bool first = battle.isFirstTarget();
+		if(first){
+			const int before = self.hp;
+			self.hp = min(self.maxhp,self.hp + healAmt);
+			healed = self.hp - before;
+		}
+		const int dmg = battle.dealDamage(self,targ,1,rate,hits,false);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		if(self.revive <= 1)battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		string msg = self.name+" used World Ender: ";
+		if(first)msg += "restored "+to_string(healed)+" HP, ";
+		msg += "dealt "+to_string(dmg)+" physical damage"+(hits > 1 ? " (2 hits)" : "");
+		if(targ.alive){
+			msg += " and applied 2 rounds of silence";
+			if(self.revive <= 1)msg += " and 2 rounds of stun";
+		}
+		msg += " to "+targ.name+"!";
+		battle.logSkill(msg,750,&targ);
+	};
+	enemyObsBoss6Skill.descrip = "Restores 800 HP to itself, deals 130% ATK physical damage to all living opponents, and silences them for two turns. At revive <= 1, raises damage to 160% ATK and adds two turns of stun; at revive == 0, raises healing to 1200 HP and hits twice.";
 }
 
 /* Previous character catalog for reference.
@@ -796,7 +946,7 @@ void Enemies_Starting(){
 char_bat enemyCatalog[EnemyCount];
 static const skill noEnemySkill{"",0,-1,0,0};
 
-static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill,int combo = 1){
+static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill,int combo = 1,int revive = 0){
 	char_bat &enemy = enemyCatalog[id];
 	enemy = char_bat{};
 	enemy.name = name;
@@ -808,6 +958,7 @@ static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int
 	enemy.sk = sk;
 	enemy.sp = sk.firsp;
 	enemy.combo = combo;
+	enemy.revive = revive;
 	enemy.targ = 1;
 	enemy.alive = true;
 }
@@ -838,6 +989,18 @@ static void Enemies_Starting(){
 	initEnemy(Enemy5_3,"Onyx Sentry",1,185,350,10,1380,enemy53Skill);
 	initEnemy(Enemy5_4,"Void Vanguard",1,215,210,55,1800,enemy54Skill);
 	initEnemy(Enemy5_5,"[BOSS]Voidroot",1,244,275,70,3700,enemy55Skill);
+
+	initEnemy(EnemyObs1,"Dantalion",1,240,510,17,2500,enemyObs1Skill);
+	initEnemy(EnemyObs2,"Astaroth",2,210,67,92,2500,enemyObs2Skill);
+	initEnemy(EnemyObs3,"Eligos",1,210,104,38,2500,enemyObs3Skill,1,1);
+	initEnemy(EnemyObs4,"Distorted Shadow",2,210,315,75,1700,enemyObs4Skill);
+	initEnemy(EnemyObs5,"Purified Hunter",1,160,136,42,2000,enemyObs5Skill,4);
+	initEnemy(EnemyObsBoss1,"[BOSS]Metallica",1,300,799,0,3500,enemyObsBoss1Skill,1,1);
+	initEnemy(EnemyObsBoss2,"[BOSS]Furnace -RESURRECTION-",2,300,0,170,3500,enemyObsBoss2Skill,1,1);
+	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,5500,enemyObsBoss3Skill,1,1);
+	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2300,enemyObsBoss4Skill,1,1);
+	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
+	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,5000,enemyObsBoss6Skill,1,2);
 }
 
 void Loading(){
@@ -1037,12 +1200,29 @@ static const char* MINE5[mineRows] = {
     "#..........................#",
     "#....M............@......M.#",
     "#..........................#",
-    "############################",
+    "#######################P####",
+};
+
+static const char* OBSERVATORY[13] = {
+    "#########################",
+    "#########################",
+    "P.....................@.#",
+    "#######################.#",
+    "#######################.#",
+    "#.@...................@.#",
+    "#.#######################",
+    "#.#######################",
+    "#.@...................@.#",
+    "#######################.#",
+    "#######################.#",
+    "!.......................#",
+    "#########################"
 };
 
 struct MineEncounter{
 	vector<EnemyId> enemies;
 	settle award;
+	string title;
 };
 
 static settle RepeatableMineAward(int gold,int exp){
@@ -1087,6 +1267,16 @@ static const vector<MineEncounter> mineEncounters[] = {
 	},
 };
 
+// Row-major order of '@' in OBSERVATORY; row 5 is walked right-to-left, so [5][2] is stage 3 and [5][22] is stage 2.
+static const vector<MineEncounter> observatoryEncounters = {
+	{{Enemy5_3,Enemy5_4,EnemyObs1,EnemyObs1,EnemyObsBoss1},RepeatableMineAward(900,500),"In Chaos"},
+	{{Enemy5_4,EnemyObs5,EnemyObs3,EnemyObs3,EnemyObsBoss3},RepeatableMineAward(1000,600),"Lament Rain"},
+	{{Enemy5_1,Enemy5_2,EnemyObs2,EnemyObs2,EnemyObsBoss2},RepeatableMineAward(950,550),"Tojita Sekai"},
+	{{Enemy5_3,EnemyObs4,EnemyObs2,Enemy4_4,EnemyObsBoss4},RepeatableMineAward(1050,650),"Glitched Universe"},
+	{{Enemy5_1,Enemy5_2,EnemyObs1,EnemyObs4,EnemyObsBoss5},RepeatableMineAward(1100,700),"Melodiniq Codex"},
+	{{EnemyObs3,EnemyObs4,EnemyObs5,Enemy5_5,EnemyObsBoss6},{0,0,1500,10000},"Abyssgazer"},
+};
+
 static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
 	const vector<pair<int,mapcnt>> &neighbors,string bgmname){
 	gamemap &map = world[static_cast<int>(id)];
@@ -1115,6 +1305,7 @@ static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool fin
 	tile.challx = stage;
 	*stage = challenge{};
 	stage->enemies = encounter.enemies;
+	stage->title = encounter.title;
 	if(final)stage->port = InitPortal(used);
 	stage->award = encounter.award;
 	stage->award.extraif = [stage]{return !stage->cleared;};
@@ -1191,7 +1382,7 @@ static void LinkPortals(land &first,land &second){
 	SinglewayPortals(first,second);SinglewayPortals(second,first);
 }
 
-static const char* minemusic[5]={"renegade","lettergaldr","panopticon","ofnr","wakingshadows"};
+static const char* minemusic[5]={"renegade","lettergaldr","panopticon","icecold","wakingshadows"};
 
 static void map_starting(){
 	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}},"altale");
@@ -1215,7 +1406,9 @@ static void map_starting(){
 		const mapcnt id = static_cast<mapcnt>(index);
 		const mapcnt left = static_cast<mapcnt>(index - 1);
 		const mapcnt right = i == floorCount - 1 ? mapcnt::ForestId : static_cast<mapcnt>(index + 1);
-		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,{{1,left},{3,right}},minemusic[i]);
+		vector<pair<int,mapcnt>> neighbors = {{1,left},{3,right}};
+		if(i == floorCount - 1)neighbors.push_back({4,mapcnt::ObservatoryId});
+		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,neighbors,minemusic[i]);
 		gamemap &floor = ApplyMapLayout(id,mineLayouts[i],used,&mineEncounters[i]);
 		land &entrance = floor.content[mineMiddleRow][0];
 		if(previous)LinkPortals(previous->content[mineMiddleRow][mineColumns - 1],entrance);
@@ -1226,6 +1419,12 @@ static void map_starting(){
 		previous = &floor;
 	}
 	SinglewayPortals(previous->content[mineMiddleRow][mineColumns - 1],forestEntrance);
+
+	InitMap(mapcnt::ObservatoryId,"Observatory Abyss",sizeof(OBSERVATORY) / sizeof(OBSERVATORY[0]),
+		strlen(OBSERVATORY[0]),{{1,mapcnt::Mine5Id}},"observatory");
+	gamemap &observatory = ApplyMapLayout(mapcnt::ObservatoryId,OBSERVATORY,used,&observatoryEncounters);
+	LinkPortals(previous->content[20][23],observatory.content[2][0]);
+	SinglewayPortals(observatory.content[11][0],forestEntrance);
 	assert(used.challenges == mineChallengeCount);
 
 	player.maploc = mapcnt::homeId;

@@ -101,6 +101,7 @@ struct char_bat{
 	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
 	bool insupply,alive,acted;
 	bool hitAll = false; // Normal attacks hit all living opponents.
+	int revive = 0;
 	skill sk;
 	weapon wea;
 };

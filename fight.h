@@ -13,7 +13,7 @@ char_bat charcpy(const character &char2);
 
 struct Fight{
 	private:
-	int alsum,ensum;int alleft,enleft;
+	int alsum,ensum;int alleft,enleft;int round = 0;int castIndex = 0;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	struct SkillStat{
 		char_bat *caster,*target;
@@ -25,10 +25,13 @@ struct Fight{
 	};
 	std::vector<SkillStat> skillStats;
 	std::vector<SkillCastTarget> skillCastTargets;
+	std::vector<std::string> pendingRevives;
 	bool endgame();
+	void startSkill(char_bat &self);
 	void updatealive(char_bat side[],int size);
+	void flushRevives();
 	void skill_done(char_bat &self);
-	void tickSkill(char_bat &self);
+	void tickSkill(char_bat &self,bool gainSp = true);
 	void skillmenu(int i);
 	void atkmenu(int i);
 	void attackAll(int i);
@@ -43,6 +46,9 @@ struct Fight{
 	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
+	int currentRound() const { return round; }
+	bool isFirstTarget() const { return castIndex == 0; }
+	void healAlliesOf(const char_bat &caster,int amount);
 	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true);
 	// Refresh the battle UI and display a skill action log for ms milliseconds.
 	void logSkill(const std::string &msg,int ms = 1500,const char_bat *targ = nullptr);
