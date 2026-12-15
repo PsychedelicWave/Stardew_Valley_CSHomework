@@ -107,6 +107,17 @@ void mainmenu(){
 	pmenu.add("Categories",upgrade);
 	pmenu.add("Others",others);
 	pmenu.footer = "Press [c] to exit the game";
-	showmenu(pmenu);
+	while(true){
+		showmenu(pmenu);
+		clearScreen();
+		if(confirmmenu([]{frameprintf("Are you sure to exit the game?\n");}))break;
+	}
+	clearScreen();
+	string error;
+	if(saveGame(error))linepreep("Game saved.",1000);
+	else{
+		frameprintf("Could not save the game.\n%s",error.c_str());
+		waitforreturn();
+	}
 }
 

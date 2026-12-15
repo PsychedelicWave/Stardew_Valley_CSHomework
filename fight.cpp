@@ -193,6 +193,7 @@ void Fight::skillmenu(int i){
 			string name = targ.name;
 			if(!targ.alive)name += "   Defeated";
 			else if(att[j])name += "   Selected";
+			else if(ally && targ.stun)name += "   Stunned " + to_string(targ.stun);
 			pmenu.add(name,[&,j]{
 				if(atked == 0)startSkill(exct);
 				if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
@@ -298,11 +299,15 @@ bool Fight::fightmain(){
 			frameprintf("Choose a character to act:");
 			pmenu.opts.clear();
 			for(int i = 0;i < alsum;i++){
-				string name = chara[i].name;funcbool disabled = [&,i]{return !chara[i].alive;};
+				string name = chara[i].name;
+				funcbool disabled = [&,i]{return !chara[i].alive || chara[i].stun || chara[i].acted;};
 				if(!chara[i].alive)name += "   Defeated";
-				else if(skillready(chara[i]) && !chara[i].silent)name += " !";
-				pmenu.add(name,[&,i]{opt_menu(i);},{make_pair([&,i]{return !chara[i].stun;},"This character has been stunned."),
-				make_pair([&,i]{return !chara[i].acted;},"This character has taken action this round.")},disabled);
+				else{
+					if(skillready(chara[i]) && !chara[i].silent)name += " !";
+					if(chara[i].stun)name += "   Stunned " + to_string(chara[i].stun);
+					if(chara[i].acted)name += "   Acted";
+				}
+				pmenu.add(name,[&,i]{opt_menu(i);},nullreq,disabled);
 			}
 		};
 		pmenu.footer = "Press [c] to end your turn in advance | Press [b] to retreat";
@@ -406,13 +411,12 @@ static void printCombatant(const char_bat &who,bool ally){
 	if(who.revive > 0)frameprintf("Revive %d   ",who.revive);
 	if(who.hprecovery > 0)frameprintf("Regen %d   ",who.hprecovery);
 	if(who.stunresist)frameprintf("StunResist   ");
-	if(who.stun)frameprintf("Stunned %d   ",who.stun);
+	if(!ally && who.stun)frameprintf("Stunned %d   ",who.stun);
 	if(who.silent)frameprintf("Silenced %d  ",who.silent);
 	if(who.inskill)frameprintf("Skill Continuing %d   ",who.inskill);
 	if(who.weaken > 0)frameprintf("Weak %d%%   ",who.weaken);
 	if(who.weaken < 0)frameprintf("Protection %d%%   ",-who.weaken);
 	if(ally && who.insupply)frameprintf("Supplying   ");
-	if(ally && who.acted)frameprintf("Acted");
 }
 
 void Fight::printfightUI(){

@@ -182,9 +182,9 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 			}
 			if(intge == 2 || intge == 4){
 				const int step = intge == 2 ? -1 : 1;
-				int next = now + step;
-				while(next >= 0 && next < siz && pmenu.opts[next].disabled())next += step;
-				if(next >= 0 && next < siz){
+				int next = (now + step + siz) % siz;
+				while(next != now && pmenu.opts[next].disabled())next = (next + step + siz) % siz;
+				if(next != now){
 					now = next;
 					break;
 				}
