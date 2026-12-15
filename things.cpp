@@ -724,7 +724,7 @@ static void Skills_Starting(){
 	};
 	enemyObsBoss2Skill.descrip = "Deals 140% ATK as arts damage to every living opponent, silencing and stunning them for two turns.";
 
-	initSkill(enemyObsBoss3Skill,"Overclocked Abyss",0,20,99,0);
+	initSkill(enemyObsBoss3Skill,"Overclocked Abyss",0,17,99,0);
 	enemyObsBoss3Skill.upatk_rate = 1000;
 	enemyObsBoss3Skill.up_combo = 5;
 	enemyObsBoss3Skill.target = SkillSelf;
@@ -759,7 +759,7 @@ static void Skills_Starting(){
 	};
 	enemyObsBoss5Skill.descrip = "Deals (round * 25 + 200)% ATK as arts damage to every living opponent.";
 
-	initSkill(enemyObsBoss6Skill,"World Ender",1,5,0,2,true);
+	initSkill(enemyObsBoss6Skill,"World Ender",1,5,0,0,true);
 	enemyObsBoss6Skill.atk_rate = 130;
 	enemyObsBoss6Skill.uphp = 800;
 	enemyObsBoss6Skill.silentime = 2;
@@ -997,7 +997,7 @@ static void Enemies_Starting(){
 	initEnemy(EnemyObs5,"Purified Hunter",1,160,136,42,2000,enemyObs5Skill,4);
 	initEnemy(EnemyObsBoss1,"[BOSS]Metallica",1,300,799,0,3500,enemyObsBoss1Skill,1,1);
 	initEnemy(EnemyObsBoss2,"[BOSS]Furnace -RESURRECTION-",2,300,0,170,3500,enemyObsBoss2Skill,1,1);
-	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,5500,enemyObsBoss3Skill,1,1);
+	initEnemy(EnemyObsBoss3,"[BOSS]#1f1e33",1,200,411,68,6500,enemyObsBoss3Skill,1,1);
 	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,218,31,2300,enemyObsBoss4Skill,1,1);
 	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
 	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,5000,enemyObsBoss6Skill,1,2);
