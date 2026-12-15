@@ -292,10 +292,22 @@ static void printSkillDescription(const string &description){
 	}
 }
 
+static const char *characterClassName(int kind){
+	switch(kind){
+		case RifleKind:return "Sniper";
+		case WandKind:return "Wizard";
+		case SwordKind:return "Knight";
+		case ArmorKind:return "Defender";
+		default:return "Unknown";
+	}
+}
+
 static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("%s\n",x.name.c_str());
+		frameprintf("%s   [%s]   ",x.name.c_str(),characterClassName(x.kind));
+		for(int i = 0;i < x.star;i++)frameprintf("\u2605");
+		frameprintf("\n");
 		frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.hp)).c_str());
 		frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
 		if(x.sk){
@@ -319,9 +331,11 @@ void charactermenu(){
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Characters\n");};
 	for(character &who : charapin){
-		if(who.id != -1 && who.have)pmenu.add(who.name,[&who]{characterinfo(who);});
+		if(who.id == -1)continue;
+		string name = who.have ? who.name : who.name + "   (Not Owned)";
+		pmenu.add(name,[&who]{characterinfo(who,who.have);});
 	}
-	showinventory(pmenu,"No characters owned.");
+	showmenu(pmenu);
 }
 
 static void weaponinfo(const weapon &item){
