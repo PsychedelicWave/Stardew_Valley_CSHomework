@@ -10,6 +10,7 @@ farm farmland[24];
 resource resland[resourceCount];
 portal portals[20];
 challenge mineChallenges[mineChallengeCount];
+teleportCircle teleportCircles[teleportCircleCount];
 gamemap world[mapcntCount];
 
 static bool portalOpen(const portal &gate){
@@ -220,7 +221,12 @@ static void playHereBGM(){
 	playBgm(world[static_cast<int>(player.maploc)].bgmname.c_str());
 }
 
-static void teleportProcess(){
+static void teleportProcess(teleportCircle &here){
+	if(!here.unlocked){
+		here.unlocked = true;
+		clearScreen();
+		linepreep("Teleport circle unlocked!",1500);
+	}
 	menu pmenu;
 	bool moved = false;
 	pmenu.pre = []{frameprintf("Choose a teleport destination:\n");};
@@ -228,7 +234,8 @@ static void teleportProcess(){
 		const gamemap &area = world[m];
 		for(int r = 0;r < area.sizx;r++){
 			for(int c = 0;c < area.sizy;c++){
-				if(area.content[r][c].type != teleportId)continue;
+				const land &tile = area.content[r][c];
+				if(tile.type != teleportId || !tile.telepx || !tile.telepx->unlocked)continue;
 				pmenu.add(area.name,[&,m,r,c]{
 					player.maploc = static_cast<mapcnt>(m);
 					player.locX = r;
@@ -270,7 +277,7 @@ void interact(){
 	else if(tile.type == bedId)bedProcess();
 	else if(tile.type == shopId)shop();
 	else if(tile.type == taskId)taskProcess();
-	else if(tile.type == teleportId)teleportProcess();
+	else if(tile.type == teleportId && tile.telepx)teleportProcess(*tile.telepx);
 }
 
 static void transnexmap(portal &beginport){

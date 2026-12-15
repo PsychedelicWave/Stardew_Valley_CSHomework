@@ -43,6 +43,12 @@ struct challenge{
 constexpr int mineChallengeCount = 30;
 extern challenge mineChallenges[mineChallengeCount];
 
+struct teleportCircle{
+	bool unlocked = false;
+};
+constexpr int teleportCircleCount = 3;
+extern teleportCircle teleportCircles[teleportCircleCount];
+
 enum landKind{
 	farmId,resId,wayid,portalId,wallId,monsterId,bedId,shopId,taskId,teleportId
 };
@@ -55,6 +61,7 @@ struct land{
 		resource* resx;
 		portal* portx;
 		challenge* challx;
+		teleportCircle* telepx;
 	};
 	int locationX,locationY; // Row, column.
 };

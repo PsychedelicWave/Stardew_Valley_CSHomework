@@ -37,6 +37,7 @@ struct SaveData{
 	farm plots[farmlandCount]{};
 	int resourceDays[resourceCount]{};
 	SavedChallenge challenges[mineChallengeCount]{};
+	bool teleports[teleportCircleCount]{};
 	bool accepted[tasktot]{};
 };
 
@@ -109,6 +110,14 @@ static bool readWorldTile(istream &file,const string &tag,SaveData &data){
 		return plot.days_to_harvest >= 0 && plot.days_to_harvest <= 2 && (plot.planted || plot.days_to_harvest == 0);
 	}
 
+	if(tag == "TELEPORT"){
+		if(tile->type != teleportId || !tile->telepx)return false;
+		bool &unlocked = data.teleports[tile->telepx - teleportCircles];
+		if(unlocked)return false;
+		unlocked = true;
+		return true;
+	}
+
 	int days;
 	if(!(file >> days) || days < 0 || days > 3)return false;
 	if(tag == "RESOURCE"){
@@ -126,7 +135,7 @@ static bool readWorldTile(istream &file,const string &tag,SaveData &data){
 }
 
 static bool readRecord(istream &file,const string &tag,SaveData &data){
-	if(tag == "FARM" || tag == "RESOURCE" || tag == "CHALLENGE")return readWorldTile(file,tag,data);
+	if(tag == "FARM" || tag == "RESOURCE" || tag == "CHALLENGE" || tag == "TELEPORT")return readWorldTile(file,tag,data);
 	if(tag == "TASK"){
 		int id;
 		if(!(file >> id) || id < 0 || id >= tasktot || data.accepted[id])return false;
@@ -210,6 +219,17 @@ LoadResult loadGame(string &error){
 		mineChallenges[id].cleared = data.challenges[id].cleared;
 		mineChallenges[id].days_to_revive = data.challenges[id].daysToRevive;
 	}
+	for(int m = 0;m < mapcntCount;m++){
+		const gamemap &area = world[m];
+		for(int r = 0;r < area.sizx;r++){
+			for(int c = 0;c < area.sizy;c++){
+				const land &tile = area.content[r][c];
+				if(tile.type == teleportId && tile.telepx){
+					tile.telepx->unlocked = (m == static_cast<int>(mapcnt::homeId)) || data.teleports[tile.telepx - teleportCircles];
+				}
+			}
+		}
+	}
 	return LoadResult::Loaded;
 }
 
@@ -230,6 +250,9 @@ static void writeWorld(ostream &file){
 				}
 				else if(tile.type == monsterId && tile.challx && tile.challx->cleared){
 					file << "CHALLENGE " << map << ' ' << row << ' ' << col << ' ' << tile.challx->days_to_revive << '\n';
+				}
+				else if(tile.type == teleportId && tile.telepx && tile.telepx->unlocked){
+					file << "TELEPORT " << map << ' ' << row << ' ' << col << '\n';
 				}
 			}
 		}

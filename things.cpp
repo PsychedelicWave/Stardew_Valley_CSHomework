@@ -1305,7 +1305,7 @@ static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
 }
 
 struct MapTileCounts{
-	size_t farms=0,resources=0,portals=0,challenges=0;
+	size_t farms=0,resources=0,portals=0,challenges=0,teleports=0;
 };
 
 static portal *InitPortal(MapTileCounts &used){
@@ -1350,7 +1350,12 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 				case 'B':tile.type = bedId;break;
 				case '$':tile.type = shopId;break;
 				case 'U':tile.type = taskId;break;
-				case '&':tile.type = teleportId;break;
+				case '&':
+					assert(used.teleports < teleportCircleCount);
+					tile.type = teleportId;
+					tile.telepx = &teleportCircles[used.teleports++];
+					*tile.telepx = teleportCircle{id == mapcnt::homeId};
+					break;
 				case 'x':
 				case '~':
 					assert(used.farms < farmlandCount);
@@ -1450,6 +1455,7 @@ static void map_starting(){
 	SinglewayPortals(observatory.content[2][0],previous->content[20][23]);
 	SinglewayPortals(observatory.content[11][0],forestEntrance);
 	assert(used.challenges == mineChallengeCount);
+	assert(used.teleports == teleportCircleCount);
 
 	player.maploc = mapcnt::homeId;
 	player.locX = 1;
