@@ -2,6 +2,7 @@
 
 struct shopthing;
 struct team;
+enum EnemyId : int;
 
 extern team playerteam;
 
@@ -14,6 +15,7 @@ void manageteam();
 bool manageteam_beforegame();
 void charactermenu();
 void weaponmenu();
+void enemyinfo(EnemyId id);
 void enemymenu();
 void categorymenu();
 void taskmenu();

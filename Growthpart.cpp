@@ -202,6 +202,7 @@ bool manageteam_beforegame(){
 		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
 		addTeamSlots(pmenu);
+		pmenu.add("",nullfunc,nullreq,truefunc);
 		pmenu.add("Start Battle",[&]{gamein = true;},{{[]{
 			for(const character *who : playerteam.ch){
 				if(who && who != &Nullchar)return true;
@@ -362,7 +363,7 @@ void weaponmenu(){
 	showinventory(pmenu,"No weapons owned.");
 }
 
-static void enemyinfo(EnemyId id){
+void enemyinfo(EnemyId id){
 	const char_bat &x = enemyCatalog[id];
 	clearScreen();
 	frameprintf("%s\n",x.name.c_str());

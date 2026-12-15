@@ -12,12 +12,15 @@ using namespace std;
 static bool g_started = false;
 
 static void getTerminalSize(int& rows, int& cols);  // 各平台分别实现
+static void renderFrame(const string& frame);
+static bool waitAnyKey();
 
 /*
  * 整帧画面的预处理：去掉末尾换行（避免恰好占满终端时多滚一行）；
  * 如果终端放不下整帧画面，就换成一条"请放大窗口"的提示，防止画面滚动、残留
  */
-static string prepareFrame(const char* frameText) {
+static string prepareFrame(const char* frameText, bool& tooSmall) {
+    tooSmall = false;
     string frame = frameText;
     while (!frame.empty() && frame[frame.size() - 1] == '\n') frame.erase(frame.size() - 1);
     int lines = 1, width = 0, maxWidth = 0;
@@ -31,9 +34,20 @@ static string prepareFrame(const char* frameText) {
     int rows = 0, cols = 0;
     getTerminalSize(rows, cols);
     if (rows <= 0 || cols <= 0 || (lines <= rows && maxWidth < cols)) return frame;
+    tooSmall = true;
     char buf[200];
     snprintf(buf, sizeof(buf), "终端窗口太小，请放大。\n需要 %d 行 %d 列\n当前 %d 行 %d 列\n放大后按任意键", lines, maxWidth + 1, rows, cols);
     return buf;
+}
+
+// 把一整帧画面覆盖到屏幕上（不闪烁）；窗口过小时等待任意键并重绘，不将按键透传给上层
+void drawScreen(const char* frameText) {
+    while (true) {
+        bool tooSmall = false;
+        string frame = prepareFrame(frameText, tooSmall);
+        renderFrame(frame);
+        if (!tooSmall || !waitAnyKey()) break;
+    }
 }
 
 #ifdef _WIN32
@@ -41,6 +55,7 @@ static bool g_useVT = true;  // 终端是否支持 ANSI 转义序列
 // ---------------------------------------------------------------- Windows
 #include<windows.h>
 #include<mmsystem.h>
+#include<conio.h>
 
 void hideCursor(bool hide) {
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -84,9 +99,7 @@ static void getTerminalSize(int& rows, int& cols) {
     cols = info.srWindow.Right - info.srWindow.Left + 1;
 }
 
-// 把一整帧画面覆盖到屏幕上（不闪烁）
-void drawScreen(const char* frameText) {
-    string frame = prepareFrame(frameText);
+static void renderFrame(const string& frame) {
     if (!g_useVT) {  // 老版本控制台：退化为 cls（会闪烁，但功能正常）
         system("cls");
         fputs(frame.c_str(), stdout);
@@ -104,6 +117,17 @@ void drawScreen(const char* frameText) {
     fflush(stdout);
 }
 
+static bool waitAnyKey() {
+    while (_kbhit()) {
+        int ch = _getch();
+        if (ch == 0 || ch == 224) _getch();
+    }
+    int ch = _getch();
+    if (ch == EOF) return false;
+    if (ch == 0 || ch == 224) return _getch() != EOF;
+    return true;
+}
+
 void playBgm(const char* path){
     static std::string current;
     std::string next = path ? path : "";
@@ -119,6 +143,7 @@ void playBgm(const char* path){
 #else
 // ------------------------------------------------------- macOS / Linux
 #include<sys/ioctl.h>
+#include<sys/select.h>
 #include<termios.h>
 #include<unistd.h>
 
@@ -164,9 +189,7 @@ static void getTerminalSize(int& rows, int& cols) {
     cols = ws.ws_col;
 }
 
-// 把一整帧画面覆盖到屏幕上（不闪烁）
-void drawScreen(const char* frameText) {
-    string frame = prepareFrame(frameText);
+static void renderFrame(const string& frame) {
     string out = "\033[H";  // 光标回到左上角，直接覆盖旧画面
     for (size_t i = 0; i < frame.size(); i++) {
         if (frame[i] == '\n') out += "\033[K";
@@ -175,6 +198,22 @@ void drawScreen(const char* frameText) {
     out += "\033[J";
     fputs(out.c_str(), stdout);
     fflush(stdout);
+}
+
+static bool waitAnyKey() {
+    unsigned char ch = 0;
+    if (read(STDIN_FILENO, &ch, 1) <= 0) return false;
+    if (ch == 0x1b) {  // Consume trailing bytes of an ANSI escape sequence.
+        while (true) {
+            fd_set rfds;
+            struct timeval tv = {0, 10000};
+            FD_ZERO(&rfds);
+            FD_SET(STDIN_FILENO, &rfds);
+            if (select(STDIN_FILENO + 1, &rfds, nullptr, nullptr, &tv) <= 0) break;
+            if (read(STDIN_FILENO, &ch, 1) <= 0) break;
+        }
+    }
+    return true;
 }
 
 void playBgm(const char*) {}

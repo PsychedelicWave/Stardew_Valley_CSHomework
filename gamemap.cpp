@@ -185,8 +185,12 @@ static void challengeProcess(challenge &here,const string &mapName){
 	bool accepted = false;
 	pmenu.pre = [&]{
 		frameprintf("%s\n",name.c_str());
-		for(size_t i = 0;i < count;i++)frameprintf("%s\n",enemies[i].name.c_str());
 	};
+	for(size_t i = 0;i < count;i++){
+		const EnemyId id = here.enemies[i];
+		pmenu.add(enemies[i].name,[id]{enemyinfo(id);});
+	}
+	pmenu.add("",nullfunc,nullreq,truefunc);
 	pmenu.add("Challenge ("+to_string(stamina)+" stamina)",[&]{accepted = true;},
 		{{[stamina]{return player.stamina >= stamina;},"Not enough stamina!"}});
 	showmenu(pmenu,[&]{return accepted;});
