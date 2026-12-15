@@ -29,7 +29,7 @@ void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int 
 void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
 	if(!targ.alive || turns <= 0)return;
 	if(targ.stunresist && field == &char_bat::stun)return;
-	targ.*field = max(targ.*field,turns+1);
+	targ.*field = max(targ.*field,turns);
 }
 
 void Fight::skill_done(char_bat &self){
@@ -61,16 +61,12 @@ void Fight::endTurnSide(char_bat side[],int size){
 		if(!self.alive)continue;
 		if(self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick))self.sp++;
 		if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
+		if(self.stun > 0)self.stun--;
+		if(self.silent > 0)self.silent--;
 	}
 }
 
 void Fight::tickSide(char_bat side[],int size){
-	for(int i = 0;i < size;i++){
-		if(!side[i].alive)continue;
-		if(side[i].stun > 0)side[i].stun--;
-		if(side[i].silent > 0)side[i].silent--;
-	}
-	// Expire skills after status ticks so expiration effects (e.g. Exusiai self-stun) keep their full duration.
 	for(int i = 0;i < size;i++){
 		if(!side[i].alive)continue;
 		if(side[i].inskill == 1)skill_done(side[i]);

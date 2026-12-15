@@ -335,7 +335,6 @@ static void Skills_Starting(){
 	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		// Enemies tick status counters before acting.
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.logSkill(self.name+" used Alter Ego: lowered "+targ.name
 			+"'s DEF by 50%, applied 20% Weak (3 rounds) and 2 rounds of silence!",1000);
