@@ -18,7 +18,7 @@
 | **商店与养成** | 仅买卖种子、作物与资源；可选单把「剑」 | **四分区商店**（角色店、武器店、材料店、出售店）；**12 种 4★–6★ 职业武器**与角色间一键换装；**Lv.1–Lv.30 等级与体力上限成长** |
 | **任务与图鉴** | 1 个基础任务（+ 1 个可选矿洞解锁任务） | **5 个递进式任务**（串联解锁森林、矿洞、角色/武器商店及 1/3/5 层首领讨伐与武器奖励）；内置**角色库、武器库、全 21 种敌人图鉴** |
 | **持久化存档** | 未作要求 | **完整版本化存档（`save.txt`）**，启动自动续玩，持久化全部世界状态，含**数据合法性校验**与**临时文件原子写入** |
-| **界面与架构** | 允许 `system("cls")` 刷屏 | **整帧缓冲无闪烁渲染** + 终端窗口尺寸检测；通用声明式菜单框架；角色/武器/奖励结算演出；玩家中心（昵称与个性签名）；10 组模块化源码 |
+| **界面与架构** | 允许 `system("cls")` 刷屏 | **整帧缓冲无闪烁渲染** + 终端窗口尺寸检测；通用声明式菜单框架；角色/武器/奖励结算演出；**8 张地图独立循环 BGM**；玩家中心（昵称与个性签名）；10 组模块化源码 |
 
 ---
 
@@ -54,6 +54,7 @@
 #### 5. 终端渲染、交互框架与工程体验
 - **无闪烁整帧渲染（`platform.cpp` + `framecontent`）**：采用全帧缓冲拼接、终端备用屏幕与光标归位覆盖输出，替代 `system("cls")` 消除频闪，并在终端窗口过小时自动检测行列并提示放大。
 - **声明式通用菜单框架（`setups.cpp`）**：抽象 `menu`、`showmenu`、`confirmmenu`、`showinventory`，统一支持光标上下选择、自动跳过禁用项、前置条件校验与动态提示文本。
+- **分地图循环背景音乐（`platform.cpp`）**：为全部 8 张地图配置独立 BGM，切换地图时自动切歌、退出游戏时自动关闭；音频文件按需外置，缺失时自动静默运行不影响游玩。
 - **玩家中心与建档流程**：支持新游戏起名（含空格与保留名校验）、开场文字演出以及随时修改昵称与个人签名。
 
 ---
@@ -64,20 +65,38 @@
 | --- | --- | --- |
 | `↑` / `↓` / `←` / `→` | 移动并切换朝向 | 上下移动选项光标 |
 | `Enter` | 与面朝方向的格子交互（耕地、播种、收获、采集、挑战、使用设施） | 确认选择 |
+| `b` / `B` | 快速打开背包（切换手持工具 / 食用食物） | - |
 | `c` / `C` | 返回主菜单 | 返回上一级 / 取消 / 战斗中提前结束回合 |
 
 ---
 
 ## 编译与运行
 
-本项目面向 Windows 控制台开发（使用了 `<windows.h>` 与 `<conio.h>`），需使用支持 C++11 及以上的编译器（如 MinGW-w64 / TDM-GCC）：
+本项目面向 Windows 控制台开发（使用了 `<windows.h>`、`<conio.h>` 与 `<mmsystem.h>`），需使用支持 C++11 及以上的编译器（如 MinGW-w64 / TDM-GCC），链接时附带 `-lwinmm`：
 
 ```bash
-g++ -g MainGame.cpp setups.cpp platform.cpp things.cpp Animeach.cpp fight.cpp Growthpart.cpp module.cpp savefile.cpp gamemap.cpp -o MainGame.exe
+g++ -g MainGame.cpp setups.cpp platform.cpp things.cpp Animeach.cpp fight.cpp Growthpart.cpp module.cpp savefile.cpp gamemap.cpp -o MainGame.exe -lwinmm
 ./MainGame.exe
 ```
 
 > 建议使用支持 ANSI/VT 转义序列的现代终端（如 Windows Terminal 或 VS Code 集成终端），并保持足够窗口尺寸以完整显示 21×28 的矿洞地图。
+
+### 背景音乐配置（可选）
+
+为避免大体积二进制音频撑大 Git 仓库，音频目录 `audio/` 已加入 `.gitignore`。**不放置音频文件时游戏仍可正常运行（仅静音，不会报错）**。
+
+如需启用分地图 BGM，可从本仓库的 **Releases** 下载音频包（如有提供），或自行准备 `.mp3` 文件，放在与 `MainGame.exe` 同级的 `audio/` 目录下（注意运行时的工作目录需包含 `audio/`），并按以下文件名存放：
+
+| 地图 | 音频文件路径 |
+| --- | --- |
+| `Home` | `audio/altale.mp3` |
+| `Farm` | `audio/excalibur.mp3` |
+| `Forest` | `audio/flamefrost.mp3` |
+| `Mine 1` | `audio/renegade.mp3` |
+| `Mine 2` | `audio/lettergaldr.mp3` |
+| `Mine 3` | `audio/panopticon.mp3` |
+| `Mine 4` | `audio/ofnr.mp3` |
+| `Mine 5` | `audio/wakingshadows.mp3` |
 
 ---
 
@@ -94,5 +113,5 @@ g++ -g MainGame.cpp setups.cpp platform.cpp things.cpp Animeach.cpp fight.cpp Gr
 | `savefile.h / .cpp` | `save.txt` 版本化存档读写、完整性校验与原子文件替换 |
 | `Animeach.h / .cpp` | 角色获取、武器获取、经验升级与战斗/任务奖励演出 |
 | `setups.h / .cpp` | 通用数据结构、按键处理、整帧输出缓冲与通用菜单框架 |
-| `platform.h / .cpp` | 终端初始化、光标隐藏、尺寸检测与无闪烁整帧绘制 |
+| `platform.h / .cpp` | 终端初始化、光标隐藏、尺寸检测、无闪烁整帧绘制与分地图 BGM 播放 |
 | [AI Use Description.md](./AI%20Use%20Description.md) | 本项目的 AI 辅助使用说明 |
