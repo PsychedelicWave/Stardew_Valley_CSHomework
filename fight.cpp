@@ -68,7 +68,9 @@ static string colorizeBattleLog(const string &msg){
 			const pair<const char*,const char*> terms[] = {
 				{"HP/round recovery",CLR_CYAN},
 				{"Stun Resist",CLR_CYAN},
+				{"cleared stun",CLR_CYAN},
 				{"Protection",CLR_CYAN},
+				{"combo",CLR_CYAN},
 				{"Weak",CLR_RED},
 			};
 			bool matched = false;

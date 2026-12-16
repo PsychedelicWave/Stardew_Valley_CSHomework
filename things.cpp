@@ -889,7 +889,7 @@ static void Skills_Starting(){
 	enemyObsBoss3Skill.effect = [](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
-		battle.logSkill(self.displayName()+" activated Overclocked Abyss: +1000% ATK and +5 normal attack combo for 99 rounds!",1500);
+		battle.logSkill(self.displayName()+" activated Overclocked Abyss: +1000% ATK and +5 combo for 99 rounds!",1500);
 	};
 	enemyObsBoss3Skill.descrip = "While active, caster gains +1000% ATK and +5 normal-attack hits.";
 
@@ -1394,6 +1394,7 @@ struct MineEncounter{
 	vector<EnemyId> enemies;
 	settle award;
 	string title;
+	int order = 0;
 };
 
 static settle RepeatableMineAward(int gold,int exp){
@@ -1442,8 +1443,8 @@ static const vector<MineEncounter> mineEncounters[] = {
 // Row-major order of '@' in OBSERVATORY; row 5 is walked right-to-left, so [5][2] is stage 3 and [5][22] is stage 2.
 static const vector<MineEncounter> observatoryEncounters = {
 	{{EnemyObs1,Enemy5_3,EnemyObs1,Enemy5_4,EnemyObsBoss1},RepeatableMineAward(900,500),"In Chaos"},
-	{{EnemyObs5,EnemyObs3,Enemy5_4,EnemyObs3,EnemyObsBoss3},RepeatableMineAward(1000,600),"Lament Rain"},
-	{{Enemy5_2,EnemyObs2,Enemy5_1,EnemyObs2,EnemyObsBoss2},RepeatableMineAward(950,550),"Tojita Sekai"},
+	{{EnemyObs5,EnemyObs3,Enemy5_4,EnemyObs3,EnemyObsBoss3},RepeatableMineAward(1000,600),"Lament Rain",3},
+	{{Enemy5_2,EnemyObs2,Enemy5_1,EnemyObs2,EnemyObsBoss2},RepeatableMineAward(950,550),"Tojita Sekai",2},
 	{{Enemy4_4,EnemyObs4,EnemyObs2,Enemy5_3,EnemyObsBoss4},RepeatableMineAward(1050,650),"Glitched Universe"},
 	{{EnemyObs4,Enemy5_1,Enemy5_2,EnemyObs1,EnemyObsBoss5},RepeatableMineAward(1100,700),"Melodiniq Codex"},
 	{{Enemy5_5,EnemyObs4,EnemyObs5,EnemyObs3,EnemyObsBoss6},{0,0,1500,10000},"Abyssgazer"},
@@ -1474,9 +1475,9 @@ static portal *InitPortal(MapTileCounts &used){
 	return &gate;
 }
 
-static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool final,MapTileCounts &used,const string &fallbackTitle){
+static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool final,MapTileCounts &used,const string &fallbackTitle,int defaultOrder){
 	// Bind a battle encounter from mineChallenges to a map tile and wire its clear hook.
-	// final: true for a floor's '!' boss tile (attaches an exit portal); used: pool counters; fallbackTitle: label used when encounter.title is empty.
+	// final: true for a floor's '!' boss tile (attaches an exit portal); used: pool counters; fallbackTitle: label used when encounter.title is empty; defaultOrder: display order when encounter.order is 0.
 	assert(used.challenges < mineChallengeCount);
 	challenge *stage = &mineChallenges[used.challenges++];
 	tile.type = monsterId;
@@ -1484,6 +1485,7 @@ static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool fin
 	*stage = challenge{};
 	stage->enemies = encounter.enemies;
 	stage->title = !encounter.title.empty() ? encounter.title : fallbackTitle;
+	stage->order = encounter.order ? encounter.order : defaultOrder;
 	if(final)stage->port = InitPortal(used);
 	stage->award = encounter.award;
 	stage->award.extraif = [stage]{return !stage->cleared;};
@@ -1538,12 +1540,12 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 					break;
 				case '@':
 					assert(encounters && ordinary + 1 < encounters->size());
-					InitMineEncounter(tile,(*encounters)[ordinary],false,used,"Stage " + to_string(ordinary + 1));
+					InitMineEncounter(tile,(*encounters)[ordinary],false,used,"Stage " + to_string(ordinary + 1),static_cast<int>(ordinary + 1));
 					ordinary++;
 					break;
 				case '!':
 					assert(encounters && !encounters->empty() && !hasFinal);
-					InitMineEncounter(tile,encounters->back(),true,used,"Final Challenge");
+					InitMineEncounter(tile,encounters->back(),true,used,"Final Challenge",static_cast<int>(encounters->size()));
 					hasFinal = true;
 					break;
 				default:assert(false && "Unknown map tile");break;

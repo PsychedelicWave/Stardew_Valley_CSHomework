@@ -38,6 +38,7 @@ struct challenge{
 	portal* port = nullptr;
 	bool cleared = false;
 	std::string title;
+	int order = 0;
 };
 constexpr int mineChallengeCount = 30;
 extern challenge mineChallenges[mineChallengeCount];

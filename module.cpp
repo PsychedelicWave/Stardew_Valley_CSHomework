@@ -6,6 +6,7 @@
 #include"platform.h"
 #include"things.h"
 
+#include<algorithm>
 #include<cstdlib>
 #include<iostream>
 #include<string>
@@ -138,14 +139,17 @@ static void openMapResonance(int mapIdx){
 	menu pmenu;
 	const gamemap &area = world[mapIdx];
 	pmenu.pre = [&]{frameprintf("Battle Resonance - %s\n",area.name.c_str());};
+	vector<challenge*> stages;
 	for(int r = 0;r < area.sizx;r++){
 		for(int c = 0;c < area.sizy;c++){
 			const land &tile = area.content[r][c];
-			if(tile.type != monsterId || !tile.challx || !tile.challx->cleared)continue;
-			challenge *stage = tile.challx;
-			const string label = !stage->title.empty() ? stage->title : (stage->port ? "Final Challenge" : "Challenge");
-			pmenu.add(label,[stage,&area]{challengeProcess(*stage,area.name,true,area.bgmname);});
+			if(tile.type == monsterId && tile.challx && tile.challx->cleared)stages.push_back(tile.challx);
 		}
+	}
+	sort(stages.begin(),stages.end(),[](const challenge *a,const challenge *b){return a->order < b->order;});
+	for(challenge *stage : stages){
+		const string label = !stage->title.empty() ? stage->title : (stage->port ? "Final Challenge" : "Challenge");
+		pmenu.add(label,[stage,&area]{challengeProcess(*stage,area.name,true,area.bgmname);});
 	}
 	showmenu(pmenu);
 }

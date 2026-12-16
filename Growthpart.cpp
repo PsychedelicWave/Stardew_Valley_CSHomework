@@ -5,6 +5,7 @@
 #include"things.h"
 #include"fight.h"
 
+#include<algorithm>
 #include<sstream>
 #include<string>
 #include<utility>
@@ -496,15 +497,19 @@ void enemymenu(){
 	for(int m = 0;m < mapcntCount;m++){
 		const gamemap &area = world[m];
 		vector<EnemyId> firstSeen;
+		vector<const challenge*> stages;
 		for(int r = 0;r < area.sizx;r++){
 			for(int c = 0;c < area.sizy;c++){
 				const land &tile = area.content[r][c];
-				if(tile.type != monsterId || !tile.challx)continue;
-				for(EnemyId id : tile.challx->enemies){
-					if(id < 0 || id >= EnemyCount || seen[id])continue;
-					seen[id] = true;
-					firstSeen.push_back(id);
-				}
+				if(tile.type == monsterId && tile.challx)stages.push_back(tile.challx);
+			}
+		}
+		sort(stages.begin(),stages.end(),[](const challenge *a,const challenge *b){return a->order < b->order;});
+		for(const challenge *stage : stages){
+			for(EnemyId id : stage->enemies){
+				if(id < 0 || id >= EnemyCount || seen[id])continue;
+				seen[id] = true;
+				firstSeen.push_back(id);
 			}
 		}
 		if(!firstSeen.empty())groups.push_back({area.name,move(firstSeen)});
