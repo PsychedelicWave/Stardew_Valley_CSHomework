@@ -17,13 +17,8 @@
 using namespace std;
 
 static const char savePath[] = "save.txt";
-static const int saveVersion = 2;
+static const int saveVersion = 3;
 static const int teamSize = sizeof(playerteam.ch) / sizeof(playerteam.ch[0]);
-
-struct SavedChallenge{
-	bool cleared = false;
-	int daysToRevive = 0;
-};
 
 struct SaveData{
 	play profile{};
@@ -36,7 +31,7 @@ struct SaveData{
 	int items[gameItemCount]{};
 	farm plots[farmlandCount]{};
 	int resourceDays[resourceCount]{};
-	SavedChallenge challenges[mineChallengeCount]{};
+	bool challenges[mineChallengeCount]{};
 	bool teleports[teleportCircleCount]{};
 	bool accepted[tasktot]{};
 };
@@ -96,7 +91,7 @@ static bool readPlayer(istream &file,SaveData &data){
 	return true;
 }
 
-static bool readWorldTile(istream &file,const string &tag,SaveData &data){
+static bool readWorldTile(istream &file,const string &tag,int version,SaveData &data){
 	int map,row,col;
 	if(!(file >> map >> row >> col))return false;
 	const land *tile = findTile(map,row,col);
@@ -118,24 +113,29 @@ static bool readWorldTile(istream &file,const string &tag,SaveData &data){
 		return true;
 	}
 
-	int days;
-	if(!(file >> days) || days < 0 || days > 3)return false;
 	if(tag == "RESOURCE"){
+		int days;
+		if(!(file >> days) || days <= 0 || days > 3)return false;
 		if(tile->type != resId || !tile->resx)return false;
 		int &cooldown = data.resourceDays[tile->resx - resland];
-		if(cooldown || days == 0)return false;
+		if(cooldown)return false;
 		cooldown = days;
 		return true;
 	}
-	if(tile->type != monsterId || !tile->challx || (tile->challx->port && days != 0))return false;
-	SavedChallenge &stage = data.challenges[tile->challx - mineChallenges];
-	if(stage.cleared)return false;
-	stage = SavedChallenge{true,days};
+
+	if(tile->type != monsterId || !tile->challx)return false;
+	if(version == 2){
+		int days;
+		if(!(file >> days) || days < 0 || days > 3 || (tile->challx->port && days != 0))return false;
+	}
+	bool &cleared = data.challenges[tile->challx - mineChallenges];
+	if(cleared)return false;
+	cleared = true;
 	return true;
 }
 
-static bool readRecord(istream &file,const string &tag,SaveData &data){
-	if(tag == "FARM" || tag == "RESOURCE" || tag == "CHALLENGE" || tag == "TELEPORT")return readWorldTile(file,tag,data);
+static bool readRecord(istream &file,const string &tag,int version,SaveData &data){
+	if(tag == "FARM" || tag == "RESOURCE" || tag == "CHALLENGE" || tag == "TELEPORT")return readWorldTile(file,tag,version,data);
 	if(tag == "TASK"){
 		int id;
 		if(!(file >> id) || id < 0 || id >= tasktot || data.accepted[id])return false;
@@ -165,13 +165,13 @@ static bool readSave(istream &file,SaveData &data,string &error){
 	string tag;
 	int version;
 	if(!(file >> tag >> version) || tag != "VERSION")return false;
-	if(version != saveVersion){
+	if(version != saveVersion && version != 2){
 		error = "Unsupported save version.";
 		return false;
 	}
 	if(!readPlayer(file,data))return false;
 	while(file >> tag && tag != "TEAM"){
-		if(!readRecord(file,tag,data))return false;
+		if(!readRecord(file,tag,version,data))return false;
 	}
 	if(tag != "TEAM" || !(file >> quoted(data.teamName)))return false;
 	for(int &id : data.teamIds)if(!(file >> id))return false;
@@ -216,8 +216,7 @@ LoadResult loadGame(string &error){
 	for(int id = 0;id < farmlandCount;id++)farmland[id] = data.plots[id];
 	for(int id = 0;id < resourceCount;id++)resland[id].days_to_revive = data.resourceDays[id];
 	for(int id = 0;id < mineChallengeCount;id++){
-		mineChallenges[id].cleared = data.challenges[id].cleared;
-		mineChallenges[id].days_to_revive = data.challenges[id].daysToRevive;
+		mineChallenges[id].cleared = data.challenges[id];
 	}
 	for(int m = 0;m < mapcntCount;m++){
 		const gamemap &area = world[m];
@@ -249,7 +248,7 @@ static void writeWorld(ostream &file){
 					file << "RESOURCE " << map << ' ' << row << ' ' << col << ' ' << tile.resx->days_to_revive << '\n';
 				}
 				else if(tile.type == monsterId && tile.challx && tile.challx->cleared){
-					file << "CHALLENGE " << map << ' ' << row << ' ' << col << ' ' << tile.challx->days_to_revive << '\n';
+					file << "CHALLENGE " << map << ' ' << row << ' ' << col << '\n';
 				}
 				else if(tile.type == teleportId && tile.telepx && tile.telepx->unlocked){
 					file << "TELEPORT " << map << ' ' << row << ' ' << col << '\n';

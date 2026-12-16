@@ -13,6 +13,7 @@ using namespace std;
 enum TaskIndex{GoldTask,MaterialsTask,Mine1Task,Mine3Task,Mine5Task};
 
 bool miningSuppliesAccepted(){
+	// True once the player has turned in the mining supplies task (unlocks the mine and gear shops).
 	return alltasks[MaterialsTask].accepted;
 }
 
@@ -45,6 +46,7 @@ void Weapons_Starting(){
 }
 */
 static void Weapons_Starting(){
+	// Register all purchasable and reward weapons into weaponpin.
 	initWeapon(TrainingSwordId,"Hero's Sword",SwordKind,4,21,10,0);
 	initWeapon(GuardsLongswordId,"Sword of Hope",SwordKind,5,31,17,2);
 	initWeapon(OathboundSwordId,"Excalibur",SwordKind,6,41,24,4);
@@ -244,6 +246,8 @@ static skill sniper5Skill,sniper6Skill,defender5Skill,defender6Skill;
 static skill knight5AltSkill,knight6AltSkill,wizard5AltSkill,wizard6AltSkill;
 static skill sniper5AltSkill,sniper6AltSkill,defender5AltSkill,defender6AltSkill;
 static skill wizard6ThirdSkill,defender5ThirdSkill;
+static skill knight6ThirdSkill,sniper6ThirdSkill,defender6ThirdSkill;
+static skill wizard5ThirdSkill,sniper5ThirdSkill,knight5ThirdSkill;
 static skill enemy1BossSkill,enemy2BossSkill,enemy3BossSkill;
 static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
@@ -251,36 +255,44 @@ static skill enemyObs1Skill,enemyObs2Skill,enemyObs3Skill,enemyObs4Skill,enemyOb
 static skill enemyObsBoss1Skill,enemyObsBoss2Skill,enemyObsBoss3Skill,enemyObsBoss4Skill,enemyObsBoss5Skill,enemyObsBoss6Skill;
 
 static const char *damageModeName(int mode){
+	// Map numeric damage mode (2=arts, otherwise physical) to its combat log label.
 	return mode == 2 ? "arts" : "physical";
 }
 
 static int dealSkillDamage(Fight &battle,char_bat &self,char_bat &targ,int hits = 1){
+	// Deal self's skill ATK% damage without auto-refreshing UI so the caller can format its own log.
+	// hits: strike count multiplied after per-hit mitigation.
 	return battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate,hits,false);
 }
 
 static void castSkillDamage(Fight &battle,char_bat &self,char_bat &targ){
+	// Standard single-target damaging skill callback using self.sk.mode and atk_rate.
 	const int dmg = dealSkillDamage(battle,self,targ);
 	battle.logSkill(self.name+" used "+self.sk.name+": dealt "+to_string(dmg)+" "
 		+damageModeName(self.sk.mode)+" damage to "+targ.name+"!",1500,&targ);
 }
 
 static void protectSkillTarget(Fight &battle,char_bat &self,char_bat &targ){
+	// Apply self.sk.selfweak (negative for Protection) as a timed stat modifier on targ.
 	battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.selfweak);
 }
 
 static int healSkillTarget(Fight &,char_bat &self,char_bat &targ){
+	// Restore up to self.sk.uphp HP to targ (clamped to maxhp) and return the actual HP restored.
 	const int before = targ.hp;
 	targ.hp = min(targ.maxhp,targ.hp + self.sk.uphp);
 	return targ.hp - before;
 }
 
 static void castSkillHeal(Fight &battle,char_bat &self,char_bat &targ){
+	// Standard single-target healing skill callback using self.sk.uphp.
 	const int healed = healSkillTarget(battle,self,targ);
 	battle.logSkill(self.name+" used "+self.sk.name+": restored "+to_string(healed)+" HP to "
 		+(&self == &targ ? "itself" : targ.name)+"!",1500);
 }
 
 static void Skills_Starting(){
+	// Configure all playable character and enemy skill definitions and callbacks.
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
 	knight5Skill.atk_rate = 170;
 	knight5Skill.selfweak = -20;
@@ -368,8 +380,8 @@ static void Skills_Starting(){
 	sniper6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.logSkill(self.name+" has done "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.stun > 0 ? " and applied 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+		battle.noteDamage(targ,dmg,"physical (3 hits)");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	};
 	sniper6Skill.descrip = "Spends 3 rounds of ammo, deals three hits of 270% ATK as physical damage to every living enemy, and stuns them for two enemy phases.";
 
@@ -393,8 +405,7 @@ static void Skills_Starting(){
 	defender6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::hprecovery,self.sk.uphp);
 		protectSkillTarget(battle,self,targ);
-		battle.logSkill(self.name+" used Ex-Otogibanashi: granted "+targ.name
-			+" 168 HP/round recovery and 21% Protection for 3 rounds!",750);
+		battle.noteEffect("168 HP/round recovery & 21% Protection (3 rounds)",targ);
 	};
 	defender6Skill.descrip = "Grants all living allies 168 HP recovery per round and reduces the damage they take by 21% for the next three enemy phases.";
 
@@ -422,8 +433,10 @@ static void Skills_Starting(){
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.logSkill(self.name+" used Testify: applied 15% Weak and 1 round of stun to "
-			+targ.name+", then dealt "+to_string(dmg)+" physical damage (2 hits)!",750,&targ);
+		battle.noteSelf("22% Protection (2 rounds)");
+		battle.noteDamage(targ,dmg,"physical (2 hits)");
+		if(targ.alive)battle.noteEffect("15% Weak (2 rounds)",targ);
+		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 	};
 	knight6AltSkill.descrip = "Applies 15% Weak for the next two enemy phases and stuns every living enemy for one enemy phase, then deals two hits of 215% ATK as physical damage to all of them. The caster takes 22% less damage for the next two enemy phases.";
 
@@ -452,8 +465,8 @@ static void Skills_Starting(){
 		self.hitAll = true;
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
-		battle.logSkill(self.name+" used Key to the order: gained +210% ATK / +70 RES / AoE attacks and applied 45% Weak (3 rounds) and 1 round of silence to "
-			+targ.name+"!",750);
+		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (3 rounds)");
+		battle.noteEffect("45% Weak (3 rounds) & 1 round of silence",targ);
 	};
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
 	wizard6AltSkill.descrip = "For the next three enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage and are silenced for one enemy phase.";
@@ -539,9 +552,9 @@ static void Skills_Starting(){
 		const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
 		if(spLost)targ.sp -= spLost;
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Tempestissimo: lowered "+targ.name
-			+"'s ATK by 35%, RES by 15 (3 rounds), and SP by "+to_string(spLost)
-			+", dealt "+to_string(dmg)+" arts damage, and gained 35% Weak!",750,&targ);
+		battle.noteSelf("35% Weak (3 rounds)");
+		battle.noteDamage(targ,dmg,"arts",spLost ? "SP -" + to_string(spLost) : "");
+		if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
 	};
 	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, reduces their SP by 1 (not below 0), and deals 350% ATK as arts damage to all of them. The caster also takes 35% more damage for the next three enemy phases.";
 
@@ -566,6 +579,134 @@ static void Skills_Starting(){
 	};
 	defender5ThirdSkill.descrip = "Restores 377 HP to up to two allies, clears their stun, and grants them 30 DEF, 12 RES, and 20% ATK for the next two enemy phases. Permanently grants the caster Stun Resist for the rest of the battle.";
 
+	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,7,4,5,true);
+	knight6ThirdSkill.atk_rate = 250;
+	knight6ThirdSkill.anothermode_rate = 230;
+	knight6ThirdSkill.anothermode_c = 0;
+	knight6ThirdSkill.silentime = 1;
+	knight6ThirdSkill.anti_atk_c = -35;
+	knight6ThirdSkill.upatk_rate = 110;
+	knight6ThirdSkill.target = SkillAllEnemies;
+	knight6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		const pair<int,int> dmg = battle.dealSkillDualDamage(self,targ);
+		battle.noteDamage(targ,dmg.first + dmg.second,"physical+arts",
+			to_string(dmg.first) + "P+" + to_string(dmg.second) + "A");
+		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
+		battle.addSkillStat(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
+		if(targ.alive)battle.noteEffect("-35 ATK (4 rounds)",targ);
+		battle.noteSelf("Arts attacks, +110% ATK, splash 1 (70%) (4 rounds)");
+		if(battle.isLastTarget()){
+			battle.addSkillStat(self,self,&char_bat::mode,2 - self.mode,true);
+			battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat(self,self,&char_bat::splutterange,1,true);
+			battle.addSkillStat(self,self,&char_bat::spluttercoefficient,-30,true);
+		}
+	};
+	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to every living enemy and silences them for one turn. For the next four turns, lowers all enemies' ATK by 35 while the caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
+
+	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,3);
+	sniper6ThirdSkill.hindertick = false;
+	sniper6ThirdSkill.up_tar = 1;
+	sniper6ThirdSkill.begin_upbullets = 3;
+	sniper6ThirdSkill.done_upbullets = 1;
+	sniper6ThirdSkill.target = SkillSelf;
+	sniper6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+		self.bullets += self.sk.begin_upbullets;
+		battle.addSkillStat(self,self,&char_bat::targ,self.sk.up_tar);
+		self.allowrepeatatk = true;
+		battle.addSkillStat(self,self,&char_bat::splutterange,1);
+		battle.addSkillStat(self,self,&char_bat::normalAtkRate,180);
+		battle.addSkillStat(self,self,&char_bat::spluttercoefficient,120);
+		battle.logSkill(self.name+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (280% ATK, range-1 220% splash)!",1500);
+	};
+	sniper6ThirdSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
+		self.allowrepeatatk = false;
+		if(self.alive)self.bullets += self.sk.done_upbullets;
+	};
+	sniper6ThirdSkill.descrip = "Loads 3 rounds immediately (and 1 more on expiration). For three turns (blocks SP gain while continuing), normal attacks hit two targets (may repeat the same target) for 280% ATK with range-1 220% splash.";
+
+	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
+	defender6ThirdSkill.uphp = 335;
+	defender6ThirdSkill.upatk_c = 50;
+	defender6ThirdSkill.updef_rate = 65;
+	defender6ThirdSkill.upres_c = 15;
+	defender6ThirdSkill.target = SkillAllAllies;
+	defender6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		healSkillTarget(battle,self,targ);
+		battle.addSkillStat(self,targ,&char_bat::upatk_c,self.sk.upatk_c);
+		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
+		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
+		battle.noteEffect("335 HP heal, +50 ATK, +65% DEF, +15 RES (4 rounds)",targ);
+	};
+	defender6ThirdSkill.descrip = "Restores 335 HP to all living allies, then grants them +50 ATK, +65% DEF, and +15 RES for the next four enemy phases.";
+
+	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,3,0,2,true);
+	wizard5ThirdSkill.atk_rate = 150;
+	wizard5ThirdSkill.splutterange = 1;
+	wizard5ThirdSkill.spluttercoefficient = 300;
+	wizard5ThirdSkill.anti_stun = 1;
+	wizard5ThirdSkill.silentime = 1;
+	wizard5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.noteDamage(targ,dmg,"arts");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
+		for(char_bat *nb : splashed){
+			if(!nb->alive)continue;
+			battle.addSkillStatus(*nb,&char_bat::stun,self.sk.anti_stun);
+			battle.addSkillStatus(*nb,&char_bat::silent,self.sk.silentime);
+			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.spluttercoefficient,1,false);
+			battle.noteDamage(*nb,sdmg,"arts","Splash");
+			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
+			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
+		}
+	};
+	wizard5ThirdSkill.descrip = "Deals 150% ATK arts damage to one enemy and splashes 300% ATK arts damage to adjacent enemies (range 1), stunning and silencing every target hit for one turn.";
+
+	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,5,true);
+	sniper5ThirdSkill.atk_rate = 240;
+	sniper5ThirdSkill.splutterange = 1;
+	sniper5ThirdSkill.spluttercoefficient = 240;
+	sniper5ThirdSkill.anti_stun = 2;
+	sniper5ThirdSkill.ammoCost = 1;
+	sniper5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
+		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
+		for(char_bat *nb : splashed){
+			if(!nb->alive)continue;
+			battle.addSkillStatus(*nb,&char_bat::stun,self.sk.anti_stun);
+			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.spluttercoefficient,1,false);
+			battle.noteDamage(*nb,sdmg,"physical","Splash");
+			if(nb->alive && nb->stun > 0)battle.noteEffect("2 rounds of stun",*nb);
+		}
+	};
+	sniper5ThirdSkill.descrip = "Spends 1 round of ammo to deal 240% ATK physical damage to one enemy and adjacent enemies (range 1), stunning every target hit for two turns.";
+
+	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
+	knight5ThirdSkill.hindertick = false;
+	knight5ThirdSkill.up_tar = 1;
+	knight5ThirdSkill.upatk_rate = 100;
+	knight5ThirdSkill.uphp = 200;
+	knight5ThirdSkill.target = SkillSelf;
+	knight5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStat(self,self,&char_bat::targ,self.sk.up_tar);
+		self.allowrepeatatk = true;
+		battle.addSkillStat(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
+		battle.addSkillStat(self,self,&char_bat::hprecovery,self.sk.uphp);
+		battle.logSkill(self.name+" activated Utakotoba: +100% ATK, 200 HP/round recovery, and 2 repeatable normal-attack targets for 3 rounds!",1500);
+	};
+	knight5ThirdSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
+		self.allowrepeatatk = false;
+	};
+	knight5ThirdSkill.descrip = "For three turns (blocks SP gain while continuing), normal attacks hit two repeatable targets, ATK increases by 100%, and the caster recovers 200 HP at the end of each turn.";
+
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
 	enemy1BossSkill.effect = castSkillDamage;
@@ -585,9 +726,9 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Fault Line: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.stun > 0 ? ", 1 round of stun" : "")
-			+(targ.alive && targ.silent > 0 ? ", 1 round of silence" : "")+" to "+targ.name+"!",1000,&targ);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
 	};
 	enemy3BossSkill.descrip = "Deals 130% ATK as physical damage to each of up to two targets, stunning and silencing them for one turn.";
 
@@ -611,9 +752,9 @@ static void Skills_Starting(){
 		const int healed = healSkillTarget(battle,self,self);
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Furnace Sweep: restored "+to_string(healed)
-			+" HP, dealt "+to_string(dmg)+" arts damage"
-			+(targ.alive && targ.silent > 0 ? " and applied 2 rounds of silence" : "")+" to "+targ.name+"!",1000,&targ);
+		battle.noteSelfHeal(healed);
+		battle.noteDamage(targ,dmg,"arts");
+		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
 	};
 	enemy44Skill.descrip = "Deals 155% ATK as arts damage to each of up to three targets, restoring 90 HP to the caster per target hit and silencing them for two turns.";
 
@@ -650,8 +791,8 @@ static void Skills_Starting(){
 	enemy55Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Abyssal Sweep: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.stun > 0 ? " and applied 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	};
 	enemy55Skill.descrip = "Deals 155% ATK as physical damage to every living opponent and stuns them for two turns.";
 
@@ -660,7 +801,7 @@ static void Skills_Starting(){
 	enemyObs1Skill.target = SkillAllEnemies;
 	enemyObs1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
-		battle.logSkill(self.name+" used Armor Break: lowered "+targ.name+"'s DEF by 40% for 3 rounds!",750);
+		battle.noteEffect("-40% DEF (3 rounds)",targ);
 	};
 	enemyObs1Skill.descrip = "Lowers every living opponent's DEF by 40% for three turns without consuming its action.";
 
@@ -669,7 +810,7 @@ static void Skills_Starting(){
 	enemyObs2Skill.target = SkillAllEnemies;
 	enemyObs2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.anti_res);
-		battle.logSkill(self.name+" used Ward Sunder: lowered "+targ.name+"'s RES by 20 for 3 rounds!",750);
+		battle.noteEffect("-20 RES (3 rounds)",targ);
 	};
 	enemyObs2Skill.descrip = "Lowers every living opponent's RES by 20 for three turns without consuming its action.";
 
@@ -679,15 +820,8 @@ static void Skills_Starting(){
 	enemyObs3Skill.target = SkillAllAllies;
 	enemyObs3Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,targ);
-		if(&targ == &self){
-			const int healed = healSkillTarget(battle,self,self);
-			battle.logSkill(self.name+" used Iron Vow: restored "+to_string(healed)
-				+" HP to itself and granted 20% Protection (2 rounds)!",750);
-		}
-		else{
-			battle.logSkill(self.name+" used Iron Vow: granted 20% Protection (2 rounds) to "
-				+targ.name+"!",750);
-		}
+		if(&targ == &self)battle.noteSelfHeal(healSkillTarget(battle,self,self));
+		battle.noteEffect("20% Protection (2 rounds)",targ);
 	};
 	enemyObs3Skill.descrip = "Restores 710 HP to the caster and grants every living enemy 20% Protection for two turns without consuming its action.";
 
@@ -696,7 +830,7 @@ static void Skills_Starting(){
 	enemyObs4Skill.target = SkillAllEnemies;
 	enemyObs4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		battle.logSkill(self.name+" used Abyssal Mark: applied 30% Weak (3 rounds) to "+targ.name+"!",750);
+		battle.noteEffect("30% Weak (3 rounds)",targ);
 	};
 	enemyObs4Skill.descrip = "Applies 30% Weak to every living opponent for three turns without consuming its action.";
 
@@ -719,8 +853,8 @@ static void Skills_Starting(){
 	enemyObsBoss1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Metallic Crash: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.stun > 0 ? " and applied 3 rounds of stun" : "")+" to "+targ.name+"!",1000,&targ);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("3 rounds of stun",targ);
 	};
 	enemyObsBoss1Skill.descrip = "Deals 195% ATK as physical damage to each of up to three targets and stuns them for three turns.";
 
@@ -733,9 +867,9 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Ashen Cataclysm: dealt "+to_string(dmg)+" arts damage"
-			+(targ.alive && targ.silent > 0 ? ", 2 rounds of silence" : "")
-			+(targ.alive && targ.stun > 0 ? ", 2 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+		battle.noteDamage(targ,dmg,"arts");
+		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
+		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	};
 	enemyObsBoss2Skill.descrip = "Deals 185% ATK as arts damage to every living opponent, silencing and stunning them for two turns.";
 
@@ -760,9 +894,9 @@ static void Skills_Starting(){
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.name+" used Absolute Decree: dealt "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.silent > 0 ? ", 4 rounds of silence" : "")
-			+(targ.alive && targ.stun > 0 ? ", 4 rounds of stun" : "")+" to "+targ.name+"!",750,&targ);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.silent > 0)battle.noteEffect("4 rounds of silence",targ);
+		if(targ.alive && targ.stun > 0)battle.noteEffect("4 rounds of stun",targ);
 	};
 	enemyObsBoss4Skill.descrip = "Deals 285% ATK as physical damage to every living opponent, silencing and stunning them for four turns.";
 
@@ -771,8 +905,7 @@ static void Skills_Starting(){
 	enemyObsBoss5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int rate = battle.currentRound() * 25 + 200;
 		const int dmg = battle.dealDamage(self,targ,2,rate,1,false);
-		battle.logSkill(self.name+" used Endless Pilgrimage ("+to_string(rate)+"%): dealt "
-			+to_string(dmg)+" arts damage to "+targ.name+"!",750,&targ);
+		battle.noteDamage(targ,dmg,"arts (" + to_string(rate) + "%)");
 	};
 	enemyObsBoss5Skill.descrip = "Deals (round * 25 + 200)% ATK as arts damage to every living opponent.";
 
@@ -786,25 +919,17 @@ static void Skills_Starting(){
 		const int healAmt = self.revive == 0 ? 1200 : 800;
 		const int rate = self.revive <= 1 ? 160 : 130;
 		const int hits = self.revive == 0 ? 2 : 1;
-		int healed = 0;
-		const bool first = battle.isFirstTarget();
-		if(first){
+		if(battle.isFirstTarget()){
 			const int before = self.hp;
 			self.hp = min(self.maxhp,self.hp + healAmt);
-			healed = self.hp - before;
+			battle.noteSelfHeal(self.hp - before);
 		}
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
 		if(self.revive <= 1)battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		const int dmg = battle.dealDamage(self,targ,1,rate,hits,false);
-		string msg = self.name+" used World Ender: ";
-		if(first)msg += "restored "+to_string(healed)+" HP, ";
-		msg += "dealt "+to_string(dmg)+" physical damage"+(hits > 1 ? " (2 hits)" : "");
-		if(targ.alive && (targ.silent > 0 || (self.revive <= 1 && targ.stun > 0))){
-			msg += " and applied 2 rounds of silence";
-			if(self.revive <= 1 && targ.stun > 0)msg += " and 2 rounds of stun";
-		}
-		msg += " to "+targ.name+"!";
-		battle.logSkill(msg,750,&targ);
+		battle.noteDamage(targ,dmg,hits > 1 ? "physical (2 hits)" : "physical");
+		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
+		if(targ.alive && self.revive <= 1 && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	};
 	enemyObsBoss6Skill.descrip = "Restores 800 HP to itself, deals 130% ATK physical damage to all living opponents, and silences them for two turns. At revive <= 1, raises damage to 160% ATK and adds two turns of stun; at revive == 0, raises healing to 1200 HP and hits twice.";
 }
@@ -824,6 +949,7 @@ void Characters_Starting(){
 }
 */
 static void Characters_Starting(){
+	// Initialize default player state, playable character roster in charapin, and starting party.
 	player = play{"","",1,0,30};
 	player.stamina = player.maxstamina = 28 + player.lv * 2;
 
@@ -831,8 +957,8 @@ static void Characters_Starting(){
 	initCharacter(Knight6Id,"Yamada Ryo",SwordKind,6,1,150,54,14,1560,knight6Skill,weaponpin[TrainingSwordId],false);
 	initCharacter(Wizard5Id,"Gotoh Hitori",WandKind,5,2,126,24,20,980,wizard5Skill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Wizard6Id,"Mortis",WandKind,6,2,141,28,24,1110,wizard6Skill,weaponpin[WhitewoodWandId],false);
-	initCharacter(Sniper5Id,"Kita Ikuyo",RifleKind,5,1,177,17,6,840,sniper5Skill,weaponpin[ServiceRifleId],false,6);
-	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,201,20,8,930,sniper6Skill,weaponpin[ServiceRifleId],false,7);
+	initCharacter(Sniper5Id,"Kita Ikuyo",RifleKind,5,1,177,17,6,840,sniper5Skill,weaponpin[ServiceRifleId],false);
+	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,201,20,8,930,sniper6Skill,weaponpin[ServiceRifleId],false);
 	initCharacter(Defender5Id,"Ijichi Nijika",ArmorKind,5,1,86,67,12,1690,defender5Skill,weaponpin[IronArmorId],false);
 	initCharacter(Defender6Id,"Tsukimi Yachiyo",ArmorKind,6,1,99,76,16,1900,defender6Skill,weaponpin[IronArmorId],false);
 
@@ -840,13 +966,20 @@ static void Characters_Starting(){
 	initCharacter(Knight6AltId,"Hikari",SwordKind,6,1,154,52,15,1510,knight6AltSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Wizard5AltId,"Warfarin",WandKind,5,2,118,25,22,1030,wizard5AltSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Wizard6AltId,"Mostima",WandKind,6,2,153,25,25,1030,wizard6AltSkill,weaponpin[WhitewoodWandId],false);
-	initCharacter(Sniper5AltId,"Oblivious",RifleKind,5,1,181,16,5,800,sniper5AltSkill,weaponpin[ServiceRifleId],false,7);
-	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,207,19,7,900,sniper6AltSkill,weaponpin[ServiceRifleId],false,8);
+	initCharacter(Sniper5AltId,"Oblivious",RifleKind,5,1,181,16,5,800,sniper5AltSkill,weaponpin[ServiceRifleId],false);
+	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,207,19,7,900,sniper6AltSkill,weaponpin[ServiceRifleId],false);
 	initCharacter(Defender5AltId,"Sakuzyo",ArmorKind,5,1,83,70,14,1620,defender5AltSkill,weaponpin[IronArmorId],false);
 	initCharacter(Defender6AltId,"Sakoyori Iroha",ArmorKind,6,1,94,84,18,1840,defender6AltSkill,weaponpin[IronArmorId],false);
 
 	initCharacter(Wizard6ThirdId,"Tairitsu",WandKind,6,2,149,26,25,1060,wizard6ThirdSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Defender5ThirdId,"Anon",ArmorKind,5,1,85,68,13,1650,defender5ThirdSkill,weaponpin[IronArmorId],false);
+
+	initCharacter(Knight6ThirdId,"Lacrymira",SwordKind,6,1,156,50,16,1520,knight6ThirdSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Sniper6ThirdId,"SynclariA",RifleKind,6,1,204,19,8,910,sniper6ThirdSkill,weaponpin[ServiceRifleId],false);
+	initCharacter(Defender6ThirdId,"Fun_Strawberry",ArmorKind,6,1,96,80,17,1880,defender6ThirdSkill,weaponpin[IronArmorId],false);
+	initCharacter(Wizard5ThirdId,"Psychedelic_Wave",WandKind,5,2,124,24,22,1000,wizard5ThirdSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Sniper5ThirdId,"Maya",RifleKind,5,1,179,16,6,820,sniper5ThirdSkill,weaponpin[ServiceRifleId],false);
+	initCharacter(Knight5ThirdId,"Tomori",SwordKind,5,1,140,44,12,1340,knight5ThirdSkill,weaponpin[TrainingSwordId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -873,10 +1006,12 @@ void Shop_Starting(){
 }
 */
 static void initMaterialShopItem(gameItemId id,int price){
+	// Register a material/seed/tool entry in shopitempin at slot id.
 	shopitempin[id] = shopthing{id,shopItem,price,id};
 }
 
 static void Shop_Starting(){
+	// Populate weapon, character, and material shop catalogs.
 	wea(GuardsLongswordId,150,0);
 	wea(MistCrystalWandId,150,1);
 	wea(PrecisionRifleId,165,2);
@@ -904,6 +1039,12 @@ static void Shop_Starting(){
 	cha(Defender6AltId,600,22);
 	cha(Wizard6ThirdId,600,23);
 	cha(Defender5ThirdId,250,24);
+	cha(Knight6ThirdId,590,25);
+	cha(Sniper6ThirdId,610,26);
+	cha(Defender6ThirdId,600,27);
+	cha(Wizard5ThirdId,240,28);
+	cha(Sniper5ThirdId,250,29);
+	cha(Knight5ThirdId,245,30);
 
 	initMaterialShopItem(carrotSeedId,8);
 	initMaterialShopItem(pumSeedId,20);
@@ -964,6 +1105,8 @@ char_bat enemyCatalog[EnemyCount];
 static const skill noEnemySkill{"",0,-1,0,0};
 
 static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int res,int hp,const skill &sk = noEnemySkill,int combo = 1,int revive = 0){
+	// Populate an enemy template in enemyCatalog[id].
+	// mode: normal-attack type (1=physical, 2=arts); combo: normal-attack hits; revive: extra lives with full heal & cleanse.
 	char_bat &enemy = enemyCatalog[id];
 	enemy = char_bat{};
 	enemy.name = name;
@@ -981,6 +1124,7 @@ static void initEnemy(EnemyId id,const string &name,int mode,int atk,int def,int
 }
 
 static void Enemies_Starting(){
+	// Register all mine and Observatory enemy templates into enemyCatalog.
 	initEnemy(Enemy1_1,"Dust Crawler",1,105,22,6,230);
 	initEnemy(Enemy1_2,"Rust Sentry",1,135,32,10,370);
 	initEnemy(Enemy1Boss,"[BOSS]Rustjaw",1,135,32,10,370,enemy1BossSkill);
@@ -1021,6 +1165,7 @@ static void Enemies_Starting(){
 }
 
 void Loading(){
+	// Initialize RNG and load all game data tables (skills, gear, roster, shops, enemies, maps, tasks) in dependency order.
 	srand(time(NULL));
 	frameprintf("Loading Skills......");
 	drawframe();
@@ -1243,6 +1388,7 @@ struct MineEncounter{
 };
 
 static settle RepeatableMineAward(int gold,int exp){
+	// Create a mine reward that pays gold/exp on first clear and 1/5 on repeat clears.
 	return settle(gold / 5,exp / 5,gold,exp);
 }
 
@@ -1296,6 +1442,8 @@ static const vector<MineEncounter> observatoryEncounters = {
 
 static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
 	const vector<pair<int,mapcnt>> &neighbors,string bgmname){
+	// Initialize metadata for world[id].
+	// sizx/sizy: row and column counts; neighbors: {directionCode, mapId} HUD links; bgmname: audio file stem.
 	gamemap &map = world[static_cast<int>(id)];
 	assert(sizx >= 0 && static_cast<size_t>(sizx) <= sizeof(map.content) / sizeof(map.content[0]));
 	assert(sizy >= 0 && static_cast<size_t>(sizy) <= sizeof(map.content[0]) / sizeof(map.content[0][0]));
@@ -1309,29 +1457,34 @@ struct MapTileCounts{
 };
 
 static portal *InitPortal(MapTileCounts &used){
+	// Allocate and zero-initialize the next portal slot from the global portals pool.
+	// used: running pool allocation counters shared across all maps.
 	assert(used.portals < sizeof(portals) / sizeof(portals[0]));
 	portal &gate = portals[used.portals++];
 	gate = portal{truefunc,nullptr};
 	return &gate;
 }
 
-static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool final,MapTileCounts &used){
+static void InitMineEncounter(land &tile,const MineEncounter &encounter,bool final,MapTileCounts &used,const string &fallbackTitle){
+	// Bind a battle encounter from mineChallenges to a map tile and wire its clear hook.
+	// final: true for a floor's '!' boss tile (attaches an exit portal); used: pool counters; fallbackTitle: label used when encounter.title is empty.
 	assert(used.challenges < mineChallengeCount);
 	challenge *stage = &mineChallenges[used.challenges++];
 	tile.type = monsterId;
 	tile.challx = stage;
 	*stage = challenge{};
 	stage->enemies = encounter.enemies;
-	stage->title = encounter.title;
+	stage->title = !encounter.title.empty() ? encounter.title : fallbackTitle;
 	if(final)stage->port = InitPortal(used);
 	stage->award = encounter.award;
 	stage->award.extraif = [stage]{return !stage->cleared;};
 	stage->award.extrado = [stage]{stage->cleared = true;};
-	if(!final)stage->award.onwin = [stage]{stage->days_to_revive = 3;};
 }
 
 static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCounts &used,
 	const vector<MineEncounter> *encounters = nullptr){
+	// Parse an ASCII layout grid into world[id].content tiles and allocate linked tile objects.
+	// used: global pool counters; encounters: encounter list consumed by '@' and '!' tiles (nullptr for non-combat maps).
 	gamemap &map = world[static_cast<int>(id)];
 	size_t ordinary = 0;
 	bool hasFinal = false;
@@ -1376,11 +1529,12 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 					break;
 				case '@':
 					assert(encounters && ordinary + 1 < encounters->size());
-					InitMineEncounter(tile,(*encounters)[ordinary++],false,used);
+					InitMineEncounter(tile,(*encounters)[ordinary],false,used,"Stage " + to_string(ordinary + 1));
+					ordinary++;
 					break;
 				case '!':
 					assert(encounters && !encounters->empty() && !hasFinal);
-					InitMineEncounter(tile,encounters->back(),true,used);
+					InitMineEncounter(tile,encounters->back(),true,used,"Final Challenge");
 					hasFinal = true;
 					break;
 				default:assert(false && "Unknown map tile");break;
@@ -1392,6 +1546,8 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 }
 
 static void SinglewayPortals(land &first,land &second,const funcbool &unlockif = truefunc){
+	// Connect a one-way portal from first to second; boss monster tiles also require their encounter to be cleared.
+	// unlockif: predicate that must return true to allow travel.
 	if(first.type == portalId){
 		*first.portx = portal{unlockif,&second};
 		return;
@@ -1402,17 +1558,20 @@ static void SinglewayPortals(land &first,land &second,const funcbool &unlockif =
 }
 
 static void LinkPortals(land &first,land &second){
+	// Connect two portal tiles bidirectionally with no extra unlock condition.
 	SinglewayPortals(first,second);SinglewayPortals(second,first);
 }
 
 static const char* minemusic[5]={"renegade","lettergaldr","panopticon","icecold","wakingshadows"};
 
 static bool mineFinalCleared(mapcnt id){
+	// Return true if the boss encounter at the right exit of mine floor id has been cleared.
 	const land &tile = world[static_cast<int>(id)].content[mineMiddleRow][mineColumns - 1];
 	return tile.type == monsterId && tile.challx && tile.challx->cleared;
 }
 
 static void map_starting(){
+	// Build all world maps, wire inter-map portals/unlock rules, and place the player at the Home spawn.
 	InitMap(mapcnt::homeId,"Home",sizeof(HOME) / sizeof(HOME[0]),strlen(HOME[0]),{{4,mapcnt::farmId}},"altale");
 	InitMap(mapcnt::farmId,"Farm",sizeof(FARM) / sizeof(FARM[0]),strlen(FARM[0]),{{2,mapcnt::homeId},{3,mapcnt::ForestId}},"excalibur");
 	InitMap(mapcnt::ForestId,"Forest",sizeof(FOREST) / sizeof(FOREST[0]),strlen(FOREST[0]),{{1,mapcnt::farmId},{3,mapcnt::Mine1Id}},"flamefrost");
@@ -1463,10 +1622,13 @@ static void map_starting(){
 }
 
 static void InitItem(const string &name,gameItemId id,bool equippable = false,int edible = 0){
+	// Register an inventory item in categoryThings[id].
+	// equippable: true for tools; edible: stamina restored when eaten (0 if not edible).
 	categoryThings[id] = gameitem{0,id,name,equippable,edible};
 }
 
 static void items_starting(){
+	// Populate all inventory items and grant the player the starting Hoe.
 	InitItem("Carrot",carrotId,false,10);
 	InitItem("Carrot Seed",carrotSeedId);
 	InitItem("Pumpkin",pumpkinId,false,8);
@@ -1482,10 +1644,13 @@ static void items_starting(){
 
 static void InitTask(TaskIndex id,string name,string descrip,vector<funcbool> req,int gold,int exp,
 	weapon *weaponReward = nullptr,character *weaponRecipient = nullptr){
+	// Register a task in alltasks[id].
+	// req: predicates all required to turn in; weaponReward/weaponRecipient: optional bonus weapon and auto-equip target.
 	alltasks[id] = task{move(req),move(name),move(descrip),settle{gold,exp,0,0},false,weaponReward,weaponRecipient};
 }
 
 static void tasks_starting(){
+	// Define the progression tasks shown at the Task Station.
 	InitTask(GoldTask,"Save 150 Gold","Have at least 150 gold. Turn this in to open the forest.",
 		{[]{return player.gold >= 150;}},0,40);
 	InitTask(MaterialsTask,"Gather Mining Supplies",

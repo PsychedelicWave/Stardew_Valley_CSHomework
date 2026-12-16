@@ -1,5 +1,6 @@
 #include"Growthpart.h"
 #include"Animeach.h"
+#include"gamemap.h"
 #include"setups.h"
 #include"things.h"
 #include"fight.h"
@@ -15,6 +16,7 @@ static void characterinfo(character &x,bool allowWeaponChange = true);
 static void weaponinfo(const weapon &item);
 
 static bool validShopItem(const shopthing &item){
+	// Check whether a shopthing slot is initialized and points to a valid catalog entry.
 	if(item.id == -1 || item.itemId < 0 || item.sunning < 0)return false;
 	switch(item.tybuy){
 		case shopWeapon:return item.itemId < catalogCapacity && weaponpin[item.itemId].id == item.itemId;
@@ -29,6 +31,7 @@ static bool validShopItem(const shopthing &item){
 }
 
 static bool shopItemOwned(const shopthing &item){
+	// Return true if this unique shop listing is already owned (hired character or owned equippable tool).
 	switch(item.tybuy){
 		case shopWeapon:return false;
 		case shopCharacter:return charapin[item.itemId].have;
@@ -41,12 +44,14 @@ static bool shopItemOwned(const shopthing &item){
 }
 
 static const string &shopItemName(const shopthing &item){
+	// Resolve the display name of a shopthing from its corresponding catalog array.
 	if(item.tybuy == shopItem)return categoryThings[item.itemId].name;
 	if(item.tybuy == shopCharacter)return charapin[item.itemId].name;
 	return weaponpin[item.itemId].name;
 }
 
 bool buy_prog(const shopthing &item){
+	// Run the preview/confirmation purchase flow for one shop listing; returns true if bought.
 	if(!validShopItem(item))return false;
 	if(shopItemOwned(item) || player.gold < item.sunning){
 		clearScreen();
@@ -99,6 +104,7 @@ bool buy_prog(const shopthing &item){
 
 template<size_t N>
 static void openShop(const char *title,const shopthing (&items)[N]){
+	// Display an interactive shop menu backed by fixed-size catalog array items.
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("%s\nGold: %d\n",title,player.gold);
@@ -124,10 +130,10 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 	showmenu(pmenu);
 }
 
-void charactershop(){openShop("Character Shop",shopcharpin);}
+void charactershop(){openShop("Character Shop",shopcharpin);} // Open the character hiring shop.
 
-void weaponshop(){openShop("Weapons Shop",shopweapin);}
-void materialshop(){openShop("Materials",shopitempin);}
+void weaponshop(){openShop("Weapons Shop",shopweapin);} // Open the weapon shop.
+void materialshop(){openShop("Materials",shopitempin);} // Open the seeds/tools shop.
 
 struct MaterialPrice{
 	gameItemId id;
@@ -135,6 +141,7 @@ struct MaterialPrice{
 };
 
 void sellshop(){
+	// Open the selling menu for crops and gathered materials currently in stock.
 	const MaterialPrice prices[] = {{carrotId,20},{pumpkinId,55},{woodId,5},{rockId,2},{mineId,8}};
 	menu pmenu;
 	pmenu.pre = [&]{
@@ -159,6 +166,7 @@ void sellshop(){
 }
 
 static void chooseteamchar(int pos){
+	// Pick an owned character (or clear) for party slot pos (0-4).
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Choose a character for this position\n");};
 	bool chosen = false;
@@ -180,6 +188,7 @@ static void chooseteamchar(int pos){
 
 
 static void addTeamSlots(menu &pmenu){
+	// Populate pmenu with the five party slot entries bound to chooseteamchar.
 	for(int i = 0;i < 5;i++){
 		character *who = playerteam.ch[i];
 		pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
@@ -187,6 +196,7 @@ static void addTeamSlots(menu &pmenu){
 }
 
 void manageteam(){
+	// Open the standalone team-editing menu from the main menu.
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
@@ -197,6 +207,7 @@ void manageteam(){
 }
 
 bool manageteam_beforegame(){
+	// Open the pre-battle team-editing menu with a Start Battle option; returns true to begin combat.
 	menu pmenu;bool gamein = false;
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
@@ -215,6 +226,7 @@ bool manageteam_beforegame(){
 }
 
 static vector<character*> weaponOwners(const weapon &item){
+	// Collect all owned characters currently equipping item.
 	vector<character*> owners;
 	for(character &who : charapin){
 		if(who.id != -1 && who.have && who.wea == &item)owners.push_back(&who);
@@ -226,6 +238,8 @@ static vector<character*> weaponOwners(const weapon &item){
 static const size_t weaponLabelMax = 72;
 
 static string weaponlabel(const weapon &item,const vector<character*> &owners,bool shorten = true){
+	// Format a weapon list entry with stock count and current wearers.
+	// owners: characters equipping item; shorten: compact long wearer lists to fit 80 columns.
 	const string stock = item.name + " (" + to_string(item.sumhave);
 	if(owners.empty())return stock + ")";
 
@@ -241,6 +255,7 @@ static string weaponlabel(const weapon &item,const vector<character*> &owners,bo
 }
 
 static bool exchangeWeapon(character &x,const weapon &item,const vector<character*> &owners){
+	// Prompt to swap x's weapon with one of owners when every owned copy of item is already equipped.
 	menu pmenu;
 	pmenu.pre = [&]{frameprintf("No more %s left,exchange weapon with someone?",item.name.c_str());};
 	pmenu.footer = "Press [c] to cancel";
@@ -256,6 +271,7 @@ static bool exchangeWeapon(character &x,const weapon &item,const vector<characte
 }
 
 static void weaponchange(character &x){
+	// Open the menu to equip or swap any owned weapon matching character x's class.
 	menu pmenu;
 	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.name.c_str());};
 	bool changed = false;
@@ -275,6 +291,7 @@ static void weaponchange(character &x){
 }
 
 static void printSkillDescription(const string &description){
+	// Word-wrap a multi-paragraph skill description to 70 columns into the frame buffer.
 	const size_t lineWidth = 70;
 	istringstream paragraphs(description);
 	string paragraph;
@@ -294,6 +311,7 @@ static void printSkillDescription(const string &description){
 }
 
 static const char *characterClassName(int kind){
+	// Map a character's WeaponKind enum value to its class title.
 	switch(kind){
 		case RifleKind:return "Sniper";
 		case WandKind:return "Wizard";
@@ -304,6 +322,8 @@ static const char *characterClassName(int kind){
 }
 
 static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
+	// Display character x's stats, skill, and weapon.
+	// allowWeaponChange: false for read-only shop/unowned previews without the Change Weapon menu.
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("%s   [%s]   ",x.name.c_str(),characterClassName(x.kind));
@@ -328,18 +348,32 @@ static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 	showmenu(pmenu);
 }
 
-void charactermenu(){
+static void openCharacterClassMenu(int kind){
+	// List all characters belonging to WeaponKind class kind (marking unowned ones) and open their info screens.
+	// kind: WeaponKind enum selecting the class category.
 	menu pmenu;
-	pmenu.pre = []{frameprintf("Characters\n");};
+	pmenu.pre = [kind]{frameprintf("Characters - %s\n",characterClassName(kind));};
 	for(character &who : charapin){
-		if(who.id == -1)continue;
+		if(who.id == -1 || who.kind != kind)continue;
 		string name = who.have ? who.name : who.name + "   (Not Owned)";
 		pmenu.add(name,[&who]{characterinfo(who,who.have);});
 	}
 	showmenu(pmenu);
 }
 
+void charactermenu(){
+	// Open the top-level character codex grouped by character class.
+	menu pmenu;
+	pmenu.pre = []{frameprintf("Characters\n");};
+	const int classes[] = {SwordKind,WandKind,RifleKind,ArmorKind};
+	for(int kind : classes){
+		pmenu.add(characterClassName(kind),[kind]{openCharacterClassMenu(kind);});
+	}
+	showmenu(pmenu);
+}
+
 static void weaponinfo(const weapon &item){
+	// Display a weapon's stat bonuses, type, and full wearer list (when truncated in menus).
 	clearScreen();
 	frameprintf("%s   ",item.name.c_str());
 	for(int i = 0;i < item.star;i++)frameprintf("\u2605");
@@ -354,6 +388,7 @@ static void weaponinfo(const weapon &item){
 }
 
 void weaponmenu(){
+	// List all owned weapons and open their detail screens.
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Weapons\n");};
 	for(const weapon &item : weaponpin){
@@ -364,6 +399,7 @@ void weaponmenu(){
 }
 
 void enemyinfo(EnemyId id){
+	// Display stats, combo/revive traits, and skill description for enemyCatalog[id].
 	const char_bat &x = enemyCatalog[id];
 	clearScreen();
 	frameprintf("%s\n",x.name.c_str());
@@ -379,17 +415,51 @@ void enemyinfo(EnemyId id){
 	waitforreturn();
 }
 
-void enemymenu(){
+static void openEnemyMapMenu(const string &mapName,const vector<EnemyId> &enemies){
+	// List enemies that first appear in mapName and open their detail screens.
+	// mapName: map heading; enemies: ordered first-appearance EnemyId list for that map.
 	menu pmenu;
-	pmenu.pre = []{frameprintf("Enemies\n");};
-	for(int i = 0;i < EnemyCount;i++){
-		const EnemyId id = static_cast<EnemyId>(i);
+	pmenu.pre = [&mapName]{frameprintf("Enemies - %s\n",mapName.c_str());};
+	for(EnemyId id : enemies){
 		pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
 	}
 	showmenu(pmenu);
 }
 
+void enemymenu(){
+	// Open the top-level enemy codex grouped by first-appearance map (all combat maps always visible).
+	struct MapEnemyGroup{
+		string mapName;
+		vector<EnemyId> enemies;
+	};
+	vector<MapEnemyGroup> groups;
+	bool seen[EnemyCount]{};
+	for(int m = 0;m < mapcntCount;m++){
+		const gamemap &area = world[m];
+		vector<EnemyId> firstSeen;
+		for(int r = 0;r < area.sizx;r++){
+			for(int c = 0;c < area.sizy;c++){
+				const land &tile = area.content[r][c];
+				if(tile.type != monsterId || !tile.challx)continue;
+				for(EnemyId id : tile.challx->enemies){
+					if(id < 0 || id >= EnemyCount || seen[id])continue;
+					seen[id] = true;
+					firstSeen.push_back(id);
+				}
+			}
+		}
+		if(!firstSeen.empty())groups.push_back({area.name,move(firstSeen)});
+	}
+	menu pmenu;
+	pmenu.pre = []{frameprintf("Enemies\n");};
+	for(size_t i = 0;i < groups.size();i++){
+		pmenu.add(groups[i].mapName,[&groups,i]{openEnemyMapMenu(groups[i].mapName,groups[i].enemies);});
+	}
+	showmenu(pmenu);
+}
+
 static void equipitmenu(gameitem &item){
+	// Confirm equipping or unequipping a tool item as player.equipment.
 	if(!item.equippable || item.stock <= 0)return;
 	const bool equipped = player.equipment == &item;
 	clearScreen();
@@ -399,6 +469,7 @@ static void equipitmenu(gameitem &item){
 }
 
 static void eatitmenu(gameitem &item){
+	// Confirm eating one edible item to restore player stamina up to maxstamina.
 	if(!item.edible || item.stock <= 0)return;
 	clearScreen();
 	if(confirmmenu([&]{frameprintf("Eat one %s?\n",item.name.c_str());})){
@@ -407,6 +478,7 @@ static void eatitmenu(gameitem &item){
 }
 
 void categorymenu(){
+	// Open the inventory menu showing owned items and letting the player eat food or equip tools.
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("Stock\nEquipped tool: %s\n",player.equipment ? player.equipment->name.c_str() : "None");
@@ -424,11 +496,13 @@ void categorymenu(){
 }
 
 static const char *taskStatus(const task &item){
+	// Return the display status label ("Accepted", "Ready", or "In Progress") for a task.
 	if(item.accepted)return "Accepted";
 	return item.judgeAccompolished() ? "Ready" : "In Progress";
 }
 
 static void printTaskInfo(const task &item){
+	// Render a task's title, status, description, and reward breakdown into the frame buffer.
 	frameprintf("%s [%s]\n%s\n",item.name.c_str(),taskStatus(item),item.descrip.c_str());
 	frameprintf("\nRewards\n");
 	if(item.award.goldex)frameprintf("%d gold\n",item.award.goldex);
@@ -437,6 +511,7 @@ static void printTaskInfo(const task &item){
 }
 
 static void taskinfo(task &item){
+	// Show a task's details and, if ready, prompt to turn it in and grant its rewards.
 	clearScreen();
 	if(item.accepted || !item.judgeAccompolished()){
 		printTaskInfo(item);
@@ -462,6 +537,7 @@ static void taskinfo(task &item){
 }
 
 void taskmenu(){
+	// Open the Task Station menu listing all tasks and disabling already-accepted ones.
 	menu pmenu;
 	pmenu.pre = [&]{
 		frameprintf("Task Station\n");

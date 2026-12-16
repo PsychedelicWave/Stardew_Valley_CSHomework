@@ -59,7 +59,7 @@ void gamemap::print() const{
 				case wallId:symbol = '#';break;
 				case monsterId:
 					if(tile.challx && tile.challx->port)symbol = tile.challx->cleared ? portalSymbol(tile.challx->port) : '!';
-					else if(tile.challx && tile.challx->days_to_revive == 0)symbol = '@';
+					else if(tile.challx && !tile.challx->cleared)symbol = '@';
 					break;
 				case bedId:symbol = 'B';break;
 				case shopId:symbol = '$';break;
@@ -101,7 +101,7 @@ static bool blocked(const gamemap &maploc,const int x,const int y){
 		case resId:return tile.resx && tile.resx->days_to_revive <= 0;
 		case monsterId:
 			if(!tile.challx)return false;
-			if(!tile.challx->port)return tile.challx->days_to_revive == 0;
+			if(!tile.challx->port)return !tile.challx->cleared;
 			return !tile.challx->cleared || !portalOpen(*tile.challx->port);
 		case portalId:return !tile.portx || !portalOpen(*tile.portx);
 	}
@@ -169,8 +169,9 @@ static void miningProcess(resource &here){
 	else if(here.type == 2)gatherProcess(here,mineId,pickaxeId,3,"Mine Ore");
 }
 
-static void challengeProcess(challenge &here,const string &mapName){
-	if(here.days_to_revive > 0 || (here.port && here.cleared))return;
+void challengeProcess(challenge &here,const string &mapName,bool resonance/*=false*/){
+	if(!resonance && here.cleared)return;
+	if(resonance && !here.cleared)return;
 	char_bat enemies[5];
 	const size_t count = here.enemies.size();
 	if(count == 0 || count > sizeof(enemies) / sizeof(enemies[0]))return;
@@ -183,7 +184,7 @@ static void challengeProcess(challenge &here,const string &mapName){
 	const string name = !here.title.empty()
 		? mapName + " - " + here.title
 		: mapName + (here.port ? " - Final Challenge" : " - Challenge");
-	const int stamina = 3;
+	const int stamina = resonance ? 0 : 3;
 	menu pmenu;
 	bool accepted = false;
 	pmenu.pre = [&]{
@@ -194,8 +195,11 @@ static void challengeProcess(challenge &here,const string &mapName){
 		pmenu.add(enemies[i].name,[id]{enemyinfo(id);});
 	}
 	pmenu.add("",nullfunc,nullreq,truefunc);
-	pmenu.add("Challenge ("+to_string(stamina)+" stamina)",[&]{accepted = true;},
-		{{[stamina]{return player.stamina >= stamina;},"Not enough stamina!"}});
+	if(stamina > 0){
+		pmenu.add("Challenge ("+to_string(stamina)+" stamina)",[&]{accepted = true;},
+			{{[stamina]{return player.stamina >= stamina;},"Not enough stamina!"}});
+	}
+	else pmenu.add("Challenge (0 stamina)",[&]{accepted = true;});
 	showmenu(pmenu,[&]{return accepted;});
 	if(!accepted || !manageteam_beforegame())return;
 	for(const character *who : playerteam.ch){
@@ -205,7 +209,7 @@ static void challengeProcess(challenge &here,const string &mapName){
 			return;
 		}
 	}
-	player.stamina -= stamina;
+	if(stamina > 0)player.stamina -= stamina;
 	Fight{}.fight(static_cast<int>(count),enemies,name,here.award);
 }
 
@@ -328,9 +332,6 @@ void daypass(){
 	}
 	for(resource &x: resland){
 		if(x.days_to_revive)x.days_to_revive--;
-	}
-	for(challenge &x : mineChallenges){
-		if(!x.port && x.days_to_revive > 0)x.days_to_revive--;
 	}
 	clearScreen();
 	linepreep("Good night.....Have a nice dream......",2000);

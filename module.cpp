@@ -1,4 +1,5 @@
 #include"module.h"
+#include"gamemap.h"
 #include"Growthpart.h"
 #include"savefile.h"
 #include"setups.h"
@@ -130,5 +131,45 @@ void upgrade(){
 	pmenu.add("Weapons",weaponmenu);
 	pmenu.add("Enemies",enemymenu);
 	pmenu.add("Stocks",categorymenu);
+	showmenu(pmenu);
+}
+
+static void openMapResonance(int mapIdx){
+	menu pmenu;
+	const gamemap &area = world[mapIdx];
+	pmenu.pre = [&]{frameprintf("Battle Resonance - %s\n",area.name.c_str());};
+	for(int r = 0;r < area.sizx;r++){
+		for(int c = 0;c < area.sizy;c++){
+			const land &tile = area.content[r][c];
+			if(tile.type != monsterId || !tile.challx || !tile.challx->cleared)continue;
+			challenge *stage = tile.challx;
+			const string label = !stage->title.empty() ? stage->title : (stage->port ? "Final Challenge" : "Challenge");
+			pmenu.add(label,[stage,&area]{challengeProcess(*stage,area.name,true);});
+		}
+	}
+	showmenu(pmenu);
+}
+
+void battleresonate(){
+	menu pmenu;
+	pmenu.pre = [&]{
+		frameprintf("Battle Resonance\n");
+		pmenu.opts.clear();
+		for(int m = 0;m < mapcntCount;m++){
+			const gamemap &area = world[m];
+			bool anyCleared = false;
+			for(int r = 0;r < area.sizx && !anyCleared;r++){
+				for(int c = 0;c < area.sizy;c++){
+					const land &tile = area.content[r][c];
+					if(tile.type == monsterId && tile.challx && tile.challx->cleared){
+						anyCleared = true;
+						break;
+					}
+				}
+			}
+			if(anyCleared)pmenu.add(area.name,[m]{openMapResonance(m);});
+		}
+		if(pmenu.opts.empty())frameprintf("\nNo cleared stages yet.\n");
+	};
 	showmenu(pmenu);
 }

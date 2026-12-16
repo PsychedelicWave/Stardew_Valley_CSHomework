@@ -104,6 +104,7 @@ void mainmenu(){
 	menu pmenu;
 	pmenu.pre = pre;
 	pmenu.add("World",worldmove);
+	pmenu.add("Battle Resonance",battleresonate);
 	pmenu.add("Categories",upgrade);
 	pmenu.add("Others",others);
 	pmenu.footer = "Press [c] to exit the game";

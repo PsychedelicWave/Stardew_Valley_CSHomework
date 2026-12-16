@@ -11,15 +11,18 @@ using namespace std;
 ostringstream framecontent;
 
 void clearScreen(){
+	// Clear the off-screen frame buffer before composing the next screen.
 	framecontent.str("");
 	framecontent.clear();
 }
 
 void drawframe(){
+	// Flush the composed frame buffer to the terminal via drawScreen.
 	drawScreen(framecontent.str().c_str());
 }
 
 int GetDirection(){
+    // Drain queued keys and wait for one navigation key (0=c, 1=Left, 2=Up, 3=Right, 4=Down, 5=b, 6=Enter).
     while(_kbhit()){
         int ch = _getch();
         if(ch == 0 || ch == 224)_getch();
@@ -43,6 +46,7 @@ int GetDirection(){
 }
 
 string direct_to_name(int x){
+	// Convert a GetDirection() arrow code (1-4) into its display direction name.
 	switch(x){
 		case 2: return "Up";
 		case 1: return "Left";
@@ -53,44 +57,53 @@ string direct_to_name(int x){
 }
 
 void waitforreturn(string footer){
+	// Append footer, draw the current frame, and block until the user presses [c].
 	frameprintf("%s",footer.c_str());
 	drawframe();
 	while(GetDirection() != 0){}
 }
 
 int W_cos(int x){
+	// Return the decimal digit count of non-negative integer x (0 for 0), used for column padding.
 	if(!x)return 0;
 	return 1 + W_cos(x / 10);
 }
 
 int between(int le,int targ,int ri){
+	// Clamp targ to the inclusive range [le, ri].
 	return max(min(targ,ri),le);
 }
 
 void linepreep(const char st[],int minisec){
+	// Append st with a trailing newline, draw the frame, and pause for minisec milliseconds.
 	frameprintf("%s\n",st);
 	drawframe();
 	Sleep(minisec);
 }
 void exprinp(const char st[],int minisec){
+	// Append st without a trailing newline, draw the frame, and pause for minisec milliseconds.
 	frameprintf("%s",st);
 	drawframe();
 	Sleep(minisec);
 }
-void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);}
-void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);}
+void linepreep(string st,int minisec){linepreep(st.c_str(),minisec);} // std::string overload of linepreep.
+void exprinp(string st,int minisec){exprinp(st.c_str(),minisec);} // std::string overload of exprinp.
 
 int skill::actualAmmo(){
+	// Compute total ammo required to cast this skill (combo * ammoCost).
 	return combo*ammoCost;
 }
 
 void initSkill(skill &item,const string &name,int mode,int needsp,int last,int firsp/* = 0*/,bool consumeact/*=false*/){
+	// Reset and populate core metadata for a skill template.
+	// mode: 0=none/1=phys/2=arts/3=mixed/4=heal; needsp: -1=passive; last: duration (0=instant, -1=permanent); firsp: initial SP; consumeact: uses action on cast.
 	item = skill{name,mode,needsp,last,firsp};
 	item.consumeact = consumeact;
 	item.hindertick = last > 0;
 }
 
 const char *weaponkindname(int kind){
+	// Map a WeaponKind enum value to its display weapon-type name.
 	switch(kind){
 		case RifleKind:return "Rifle";
 		case WandKind:return "Wand";
@@ -102,9 +115,12 @@ const char *weaponkindname(int kind){
 
 weapon weaponpin[catalogCapacity];
 void initWeapon(int id,const string &name,int kind,int star,int atk,int def,int res){
+	// Register a weapon template into weaponpin[id] (RifleKind sets usebullets and star-based extraFirstAmmo: 4*->0, 5*->1, 6*->2).
+	// kind: WeaponKind enum; star: rarity tier.
 	assert(id >= 0 && id < catalogCapacity);
 	assert(weaponpin[id].id == -1 || weaponpin[id].name == name);
-	weaponpin[id] = weapon{atk,def,res,star,0,kind,id,kind == RifleKind,name};
+	const int extraFirstAmmo = kind == RifleKind ? (star == 6 ? 2 : (star == 5 ? 1 : 0)) : 0;
+	weaponpin[id] = weapon{atk,def,res,star,0,kind,id,kind == RifleKind,extraFirstAmmo,name};
 }
 
 character Nullchar;
@@ -112,21 +128,26 @@ character Nullchar;
 character charapin[catalogCapacity];
 void initCharacter(int id,const string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon *wea,
-                   bool have,int firbullets/*=0*/,int combo/*=1*/){
+                   bool have,int combo/*=1*/){
+	// Register a playable character template into charapin[id] (RifleKind auto-sets firbullets: 5*->4, 6*->5).
+	// kind: WeaponKind; mode: normal-attack type (1=phys/2=arts); have: owned at start; combo: normal-attack hits.
 	assert(id >= 0 && id < catalogCapacity);
 	assert(charapin[id].id == -1 || charapin[id].name == name);
+	const int firbullets = kind == RifleKind ? (star == 6 ? 5 : (star == 5 ? 4 : 0)) : 0;
 	charapin[id] = character{name,mode,hp,res,def,atk,star,kind,firbullets,combo,id,have,&sk,wea};
 }
 
 void initCharacter(int id,const string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
-                   bool have,int firbullets/*=0*/,int combo/*=1*/){
-	initCharacter(id,name,kind,star,mode,atk,def,res,hp,sk,&wea,have,firbullets,combo);
+                   bool have,int combo/*=1*/){
+	// Reference overload of initCharacter forwarding &wea as the equipped weapon pointer.
+	initCharacter(id,name,kind,star,mode,atk,def,res,hp,sk,&wea,have,combo);
 }
 
 shopthing shopweapin[catalogCapacity],shopcharpin[catalogCapacity];
 shopthing shopitempin[gameItemCount];
 void wea(int itemId,int price,int id){
+	// Register a weapon shop listing at shopweapin[id] referencing weaponpin[itemId] for price gold.
 	assert(id >= 0 && id < catalogCapacity);
 	assert(itemId >= 0 && itemId < catalogCapacity && weaponpin[itemId].id == itemId);
 	assert((shopweapin[id].id == -1 || shopweapin[id].itemId == itemId) && shopcharpin[id].id == -1);
@@ -134,6 +155,7 @@ void wea(int itemId,int price,int id){
 }
 
 void cha(int itemId,int price,int id){
+	// Register a character shop listing at shopcharpin[id] referencing charapin[itemId] for price gold.
 	assert(id >= 0 && id < catalogCapacity);
 	assert(itemId >= 0 && itemId < catalogCapacity && charapin[itemId].id == itemId);
 	assert((shopcharpin[id].id == -1 || shopcharpin[id].itemId == itemId) && shopweapin[id].id == -1);
@@ -146,10 +168,13 @@ funcbool falsefunc = []{return false;};
 vector<pair<funcbool,string> > nullreq;
 
 void menu::add(const string &name,const funcvoid &func,const vector<pair<funcbool,string> > &req/*=nullreq*/,const funcbool &disabled/*=falsefunc*/){
+	// Append an option to this menu.
+	// req: {predicate, errorMsg} checks run on Enter; disabled: predicate skipping this option during navigation.
 	opts.push_back(menuoption{name,func,req,disabled});
 }
 
 void drawmenu(const menu &pmenu,int now,const char *marker/*="     \u2190"*/){
+	// Render all menu options and footer into the frame buffer, marking index now with marker.
 	int siz = (int)pmenu.opts.size();
 	for(int i = 0;i < siz;i++){
 		frameprintf("\n%s",pmenu.opts[i].name.c_str());
@@ -159,6 +184,8 @@ void drawmenu(const menu &pmenu,int now,const char *marker/*="     \u2190"*/){
 }
 
 void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
+	// Run an interactive arrow-key menu loop until [c] is pressed or exitmenu() returns true.
+	// exitmenu: predicate evaluated before each redraw to close the menu automatically.
 	int now = 0;
     while(!exitmenu()){
         clearScreen();
@@ -205,6 +232,7 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 }
 
 bool confirmmenu(funcvoid pre){
+	// Draw a single-option Yes confirmation prompt using pre() and return true on Enter or false on [c].
 	menu pmenu;int lim;
 	if(pre)pre();
 	pmenu.add("Yes",nullfunc);
@@ -216,6 +244,8 @@ bool confirmmenu(funcvoid pre){
 }
 
 void showinventory(menu &pmenu,const char *empty,const funcbool &exitmenu/*=falsefunc*/){
+	// Show pmenu like showmenu, or display empty with waitforreturn if pmenu has no options.
+	// empty: fallback text when opts is empty; exitmenu: early-exit predicate forwarded to showmenu.
 	if(pmenu.opts.empty()){
 		clearScreen();
 		if(pmenu.pre)pmenu.pre();
@@ -238,6 +268,7 @@ int lvneed[maxPlayerLevel + 1] = {
 play player;
 
 bool task::judgeAccompolished() const{
+	// Return true if every completion requirement predicate in req currently holds.
 	return all_of(req.begin(),req.end(),[](const funcbool &condition){return condition();});
 }
 task alltasks[tasktot];

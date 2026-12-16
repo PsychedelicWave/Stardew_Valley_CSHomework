@@ -35,7 +35,6 @@ enum EnemyId : int;
 struct challenge{
 	std::vector<EnemyId> enemies;
 	settle award{0,0,0,0};
-	int days_to_revive = 0;
 	portal* port = nullptr;
 	bool cleared = false;
 	std::string title;
@@ -75,6 +74,8 @@ struct gamemap{
 	void print() const;
 };
 extern gamemap world[mapcntCount];
+
+void challengeProcess(challenge &here,const std::string &mapName,bool resonance = false);
 
 void worldmove();
 

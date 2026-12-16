@@ -15,6 +15,7 @@ extern std::ostringstream framecontent;
 
 template<class... Args>
 void frameprintf(const char *format,Args... args){
+    // Format text with printf syntax and append it to the off-screen frame buffer.
     int len = std::snprintf(nullptr,0,format,args...);
     if(len <= 0)return;
 
@@ -57,7 +58,7 @@ struct skill{
 	int updef_c = 0,updef_rate = 0; // Flat DEF and percentage DEF changes.
 	int uphp = 0; // Immediate HP change. A negative value costs HP.
 	int upres_c = 0; // Flat change in arts resistance.
-	int anothermode = 0; // Replacement damage mode for effects that change it.
+	int anothermode_rate = 0,anothermode_c = 0; // Secondary opposite-mode damage (% of ATK and flat bonus); active when mode is 1 or 2.
 	int anti_def_c = 0,anti_def_rate = 0; // Signed flat DEF and percentage DEF changes on the enemy.
 	int anti_atk_rate = 0,anti_atk_c = 0; // Signed percentage ATK and flat ATK changes on the enemy.
 	int anti_res = 0; // Signed change in the enemy's arts resistance.
@@ -69,6 +70,9 @@ struct skill{
 	int ammoCost = 0; // Bullets spent once when the skill is cast.
 	int up_tar = 0; // Extra normal attack targets during a buff.
 	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
+	int splutterange = 0; // Max formation index gap for splash damage on instant skills (0 disables splash).
+	int spluttercoefficient = 100; // Splash damage as a percentage of ATK.
+	bool allowrepeatatk = false; // Allow multi-target skills (tar > 1) to target the same unit repeatedly.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
 	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
 	SkillTarget target = SkillEnemy; // Which side or set of characters the skill can target.
@@ -84,6 +88,7 @@ struct weapon{
 	int atk,def,res,star,sumhave,kind;
 	int id = -1;
 	bool usebullets;
+	int extraFirstAmmo = 0;
 	std::string name,descrip;
 };
 
@@ -105,6 +110,10 @@ struct char_bat{
 	int stunresist = 0; // > 0 means immune to stun.
 	int hprecovery = 0; // HP restored automatically at the end of this side's turn.
 	int revive = 0;
+	int normalAtkRate = 100; // Normal-attack primary target damage percentage of ATK.
+	int splutterange = 0; // Max formation index gap for normal-attack splash damage (0 disables splash).
+	int spluttercoefficient = 100; // Normal-attack splash damage as a percentage of ATK.
+	bool allowrepeatatk = false; // Allow multi-target normal attacks (targ > 1) to hit the same enemy repeatedly.
 	skill sk;
 	weapon wea;
 };
@@ -128,10 +137,10 @@ void initSkill(skill &item,const std::string &name,int mode,int needsp,int last,
 void initWeapon(int id,const std::string &name,int kind,int star,int atk,int def,int res);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon *wea,
-                   bool have,int firbullets = 0,int combo = 1);
+                   bool have,int combo = 1);
 void initCharacter(int id,const std::string &name,int kind,int star,int mode,
                    int atk,int def,int res,int hp,skill &sk,weapon &wea,
-                   bool have,int firbullets = 0,int combo = 1);
+                   bool have,int combo = 1);
 void wea(int itemId,int price,int id);
 void cha(int itemId,int price,int id);
 
@@ -196,7 +205,7 @@ struct settle{
 	funcvoid extrado,onwin;
 	settle(int x,int y,int z,int w,funcbool eif = []{return false;},funcvoid edo = []{})
 		:expextra(w),goldextra(z),exp(y),goldex(x),extraif(std::move(eif)),
-		 extrado(std::move(edo)){}
+		 extrado(std::move(edo)){} // Configure rewards: x/y=normal gold/EXP, z/w=extra (first-clear) gold/EXP, eif/edo=extra condition/hook.
 };
 
 struct task{
