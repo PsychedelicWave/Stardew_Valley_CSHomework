@@ -24,11 +24,33 @@ void frameprintf(const char *format,Args... args){
     framecontent.write(text.data(),len);
 }
 
+std::string colorizeIntFormat(const char *format);
+
+template<class... Args>
+void frameprintfColor(const char *format,Args... args){
+    // Like frameprintf, wrapping every %...d specifier (and trailing %%) in CLR_BLUE.
+    const std::string colored = colorizeIntFormat(format);
+    frameprintf(colored.c_str(),args...);
+}
+
 void clearScreen();
 void drawframe();
 int GetDirection();
 std::string direct_to_name(int x);
-void waitforreturn(std::string footer = "\n\nPress [c] to return");
+void waitforreturn(std::string footer = "\n\nPress [c] or [Enter] to return");
+std::size_t visibleWidth(const std::string &text);
+
+constexpr const char *CLR_RESET  = "\033[0m";
+constexpr const char *CLR_RED    = "\033[91m";
+constexpr const char *CLR_CYAN   = "\033[96m";
+constexpr const char *CLR_BLUE   = "\033[94m";
+constexpr const char *CLR_GOLD5  = "\033[38;5;222m";
+constexpr const char *CLR_GOLD6  = "\033[38;5;220m";
+constexpr const char *CLR_ORANGE = "\033[38;5;208m";
+constexpr const char *CLR_GREEN  = "\033[32m";
+constexpr const char *CLR_BGREEN = "\033[92m";
+constexpr const char *CLR_GRAY   = "\033[38;5;247m";
+constexpr const char *CLR_PURPLE = "\033[38;5;135m";
 int W_cos(int x);
 int between(int le,int targ,int ri);
 void linepreep(const char st[],int minisec);
@@ -99,23 +121,26 @@ struct character{
 	bool have;
 	skill *sk = nullptr;
 	weapon *wea = nullptr;
+	std::string displayName() const;
 };
 
 struct char_bat{
 	std::string name;
 	int bullets,mode,hp,maxhp,sp,res,upres_c,def,updef_c,updef_rate;
-	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // combo is the number of hits. insupply indicates reload mode.
+	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // stun/silent are ref-counted (> 0 active). combo is hit count.
 	bool insupply,alive,acted;
-	bool hitAll = false; // Normal attacks hit all living opponents.
+	int hitAll = 0; // > 0 means normal attacks hit all living opponents.
 	int stunresist = 0; // > 0 means immune to stun.
 	int hprecovery = 0; // HP restored automatically at the end of this side's turn.
 	int revive = 0;
 	int normalAtkRate = 100; // Normal-attack primary target damage percentage of ATK.
 	int splutterange = 0; // Max formation index gap for normal-attack splash damage (0 disables splash).
 	int spluttercoefficient = 100; // Normal-attack splash damage as a percentage of ATK.
-	bool allowrepeatatk = false; // Allow multi-target normal attacks (targ > 1) to hit the same enemy repeatedly.
+	int allowrepeatatk = 0; // > 0 allows multi-target normal attacks (targ > 1) to hit the same enemy repeatedly.
+	int star = 0; // 5/6 for playable characters, 0 for enemies (controls displayName color).
 	skill sk;
 	weapon wea;
+	std::string displayName() const;
 };
 
 constexpr short shopWeapon = 0,shopCharacter = 1,shopItem = 2;
@@ -160,6 +185,7 @@ struct menu{
 	std::vector<menuoption>opts;
 	std::string footer = "Press [c] to return";
 	funcvoid onB = nullptr;
+	std::function<void(int)> onBIndex = nullptr;
 	void add(const std::string &name,const funcvoid &func,const std::vector<std::pair<funcbool,std::string> > &req = nullreq,const funcbool &disabled = falsefunc);
 };
 

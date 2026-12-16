@@ -75,7 +75,8 @@ struct gamemap{
 };
 extern gamemap world[mapcntCount];
 
-void challengeProcess(challenge &here,const std::string &mapName,bool resonance = false);
+void playHereBGM();
+void challengeProcess(challenge &here,const std::string &mapName,bool resonance = false,const std::string &battleBgm = "");
 
 void worldmove();
 

@@ -9,7 +9,7 @@ void char_ac(character who){
 	int intge;
 	clearScreen();
 	linepreep("Character Achieved!",1500);
-	frameprintf("%s",who.name.c_str());
+	frameprintf("%s",who.displayName().c_str());
 	frameprintf("   ");
 	for(int i = 1;i <= who.star;i++){
 		frameprintf("\u2605");

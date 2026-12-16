@@ -26,6 +26,11 @@ static string prepareFrame(const char* frameText, bool& tooSmall) {
     int lines = 1, width = 0, maxWidth = 0;
     for (size_t i = 0; i < frame.size(); i++) {
         unsigned char ch = (unsigned char)frame[i];
+        if (ch == '\033' && i + 1 < frame.size() && frame[i + 1] == '[') {
+            i += 2;
+            while (i < frame.size() && !((frame[i] >= 'A' && frame[i] <= 'Z') || (frame[i] >= 'a' && frame[i] <= 'z'))) i++;
+            continue;
+        }
         if (ch == '\n') { lines++; width = 0; continue; }
         if ((ch & 0xC0) == 0x80) continue;  // UTF-8 后续字节不占列
         width += ch >= 0x80 ? 2 : 1;        // 汉字占两列
@@ -71,7 +76,7 @@ void platformShutdown() {
     if (!g_started) return;
     g_started = false;
     mciSendStringA("close bgm", nullptr, 0, nullptr);
-    if (g_useVT) { fputs("\033[?1049l", stdout); fflush(stdout); }
+    if (g_useVT) { fputs("\033[0m\033[?1049l", stdout); fflush(stdout); }
     hideCursor(false);
 }
 
@@ -159,7 +164,7 @@ void platformShutdown() {
     if (!g_started) return;
     g_started = false;
     tcsetattr(STDIN_FILENO, TCSANOW, &g_oldTerm);
-    fputs("\033[?1049l", stdout);  // 离开备用屏幕
+    fputs("\033[0m\033[?1049l", stdout);  // 离开备用屏幕
     hideCursor(false);
 }
 

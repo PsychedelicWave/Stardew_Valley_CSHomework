@@ -15,6 +15,14 @@ struct Fight{
 	private:
 	int alsum,ensum;int alleft,enleft;int round = 0;int castIndex = 0;int castTotal = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
+	struct IndependentStat{
+		char_bat *target;
+		int char_bat::*field;
+		int amount;
+		int roundLimit;
+		bool vanishPriority; // true: tick in tickSide, false: tick in endTurnSide.
+		bool delayTick; // true: skip one roundLimit decrement and flip to false.
+	};
 	struct SkillStat{
 		char_bat *caster,*target;
 		int char_bat::*field;
@@ -34,7 +42,8 @@ struct Fight{
 		std::vector<std::pair<std::string,std::vector<std::string>>> effects;
 		std::string format() const;
 	};
-	std::vector<SkillStat> skillStats;
+	std::vector<IndependentStat> independentStatList;
+	std::vector<SkillStat> skillStatList;
 	std::vector<SkillCastTarget> skillCastTargets;
 	std::vector<std::string> pendingRevives;
 	BatchLog batchLog;
@@ -47,6 +56,10 @@ struct Fight{
 	void flushSkillDone();
 	void beginBatch(const std::string &title);
 	void endBatch();
+	void clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide);
+	void clearSkillStat_Skillonly(char_bat &self);
+	void clearTargetStat(char_bat &targ);
+	int statusRemainingTurns(const char_bat &who,int char_bat::*field) const;
 	std::vector<char_bat*> clearSkillState(char_bat &self);
 	void skill_done(char_bat &self);
 	void endTurnSide(char_bat side[],int size);
@@ -58,6 +71,7 @@ struct Fight{
 	void changesupply(int i);
 	void opt_menu(int i);
 	bool fightmain();
+	void printCombatant(const char_bat &who,bool ally) const;
 	void printfightUI();
 	void normalAttack(const char_bat &self,char_bat &targ);
 	void syncalive();
@@ -79,9 +93,11 @@ struct Fight{
 	void noteSelfHeal(int amount);
 	void noteDamage(const char_bat &targ,int dmg,const std::string &kind,const std::string &extra = "");
 	void noteEffect(const std::string &label,const char_bat &targ);
-	// Undo timed stat changes on expiration. Set once for a change shared by all targets of a cast.
-	void addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
-	// Apply independent countdown statuses (stun/silent) using max duration without expiration rollback.
-	void addSkillStatus(char_bat &targ,int char_bat::*field,int turns);
+	// Apply a time-bound independent buff/status (vanishPriority: true=tickSide, false=endTurnSide; delayTick skips one decrement).
+	void addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
+	// Apply a skill-bound buff/status rolled back on skill_done. Set once for a change shared by all targets of a cast.
+	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
+	// Cleanse all active buffs targeting targ on field from both lists; returns true if any entry was removed.
+	bool RemoveStat(char_bat &targ,int char_bat::*field);
 	void fight(int y,char_bat en[],std::string fightn,settle z);
 };

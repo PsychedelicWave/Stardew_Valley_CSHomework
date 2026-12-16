@@ -144,7 +144,7 @@ static void openMapResonance(int mapIdx){
 			if(tile.type != monsterId || !tile.challx || !tile.challx->cleared)continue;
 			challenge *stage = tile.challx;
 			const string label = !stage->title.empty() ? stage->title : (stage->port ? "Final Challenge" : "Challenge");
-			pmenu.add(label,[stage,&area]{challengeProcess(*stage,area.name,true);});
+			pmenu.add(label,[stage,&area]{challengeProcess(*stage,area.name,true,area.bgmname);});
 		}
 	}
 	showmenu(pmenu);

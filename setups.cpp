@@ -46,21 +46,100 @@ int GetDirection(){
 }
 
 string direct_to_name(int x){
-	// Convert a GetDirection() arrow code (1-4) into its display direction name.
+	// Convert a GetDirection() arrow code (1-4) into its display direction arrow.
 	switch(x){
-		case 2: return "Up";
-		case 1: return "Left";
-		case 3: return "Right";
-		case 4: return "Down";
+		case 2: return "\u2191";
+		case 1: return "\u2190";
+		case 3: return "\u2192";
+		case 4: return "\u2193";
 		default: return "";
 	}
 }
 
+string colorizeIntFormat(const char *format){
+	// Rewrite printf %...d specifiers (and an immediately following %%) to wrap output numbers in CLR_BLUE.
+	string out;
+	for(size_t i = 0;format[i];){
+		if(format[i] != '%'){
+			out += format[i++];
+			continue;
+		}
+		if(format[i + 1] == '%'){
+			out += "%%";
+			i += 2;
+			continue;
+		}
+		size_t j = i + 1;
+		while(format[j] == '-' || format[j] == '+' || format[j] == ' ' || format[j] == '#' || format[j] == '0')j++;
+		while(format[j] >= '0' && format[j] <= '9')j++;
+		if(format[j] == '.'){
+			j++;
+			while(format[j] >= '0' && format[j] <= '9')j++;
+		}
+		if(format[j] == 'h' || format[j] == 'l'){
+			char m = format[j++];
+			if(format[j] == m)j++;
+		}
+		else if(format[j] == 'z' || format[j] == 'j' || format[j] == 't')j++;
+		if(format[j] == 'd'){
+			j++;
+			if(format[j] == '%' && format[j + 1] == '%')j += 2;
+			out += CLR_BLUE;
+			out.append(format + i,j - i);
+			out += CLR_RESET;
+			i = j;
+			continue;
+		}
+		if(format[j])j++;
+		out.append(format + i,j - i);
+		i = j;
+	}
+	return out;
+}
+
 void waitforreturn(string footer){
-	// Append footer, draw the current frame, and block until the user presses [c].
+	// Append footer, draw the current frame, and block until the user presses [c] or [Enter].
 	frameprintf("%s",footer.c_str());
 	drawframe();
-	while(GetDirection() != 0){}
+	int key;
+	do{
+		key = GetDirection();
+	}while(key != 0 && key != 6);
+}
+
+size_t visibleWidth(const string &text){
+	// Return the visible terminal column width of text, ignoring ANSI CSI escape sequences.
+	size_t width = 0;
+	for(size_t i = 0;i < text.size();i++){
+		unsigned char ch = static_cast<unsigned char>(text[i]);
+		if(ch == '\033' && i + 1 < text.size() && text[i + 1] == '['){
+			i += 2;
+			while(i < text.size() && !((text[i] >= 'A' && text[i] <= 'Z') || (text[i] >= 'a' && text[i] <= 'z')))i++;
+			continue;
+		}
+		if((ch & 0xC0) == 0x80)continue;
+		width += ch >= 0x80 ? 2 : 1;
+	}
+	return width;
+}
+
+string character::displayName() const{
+	// Return name colored by character rarity (5-star light gold, 6-star deep gold).
+	if(name.empty())return "";
+	if(star == 5)return string(CLR_GOLD5) + name + CLR_RESET;
+	if(star == 6)return string(CLR_GOLD6) + name + CLR_RESET;
+	return name;
+}
+
+string char_bat::displayName() const{
+	// Return name colored by character rarity (5/6-star gold) or enemy role (red [BOSS] + orange).
+	if(name.empty())return "";
+	if(star == 5)return string(CLR_GOLD5) + name + CLR_RESET;
+	if(star == 6)return string(CLR_GOLD6) + name + CLR_RESET;
+	if(name.compare(0,6,"[BOSS]") == 0){
+		return string(CLR_RED) + "[BOSS]" + CLR_ORANGE + name.substr(6) + CLR_RESET;
+	}
+	return string(CLR_ORANGE) + name + CLR_RESET;
 }
 
 int W_cos(int x){
@@ -203,8 +282,9 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
         }
         int intge = GetDirection();
 		while(intge != 0 && intge != 6){
-			if(intge == 5 && pmenu.onB){
-				pmenu.onB();
+			if(intge == 5 && (pmenu.onB || pmenu.onBIndex)){
+				if(pmenu.onBIndex)pmenu.onBIndex(now);
+				else pmenu.onB();
 				break;
 			}
 			if(intge == 2 || intge == 4){

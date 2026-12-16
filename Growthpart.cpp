@@ -5,7 +5,6 @@
 #include"things.h"
 #include"fight.h"
 
-#include<iomanip>
 #include<sstream>
 #include<string>
 #include<utility>
@@ -14,6 +13,7 @@ using namespace std;
 
 static void characterinfo(character &x,bool allowWeaponChange = true);
 static void weaponinfo(const weapon &item);
+static const char *characterClassName(int kind);
 
 static bool validShopItem(const shopthing &item){
 	// Check whether a shopthing slot is initialized and points to a valid catalog entry.
@@ -44,10 +44,16 @@ static bool shopItemOwned(const shopthing &item){
 }
 
 static const string &shopItemName(const shopthing &item){
-	// Resolve the display name of a shopthing from its corresponding catalog array.
+	// Resolve the plain catalog name of a shopthing from its corresponding catalog array.
 	if(item.tybuy == shopItem)return categoryThings[item.itemId].name;
 	if(item.tybuy == shopCharacter)return charapin[item.itemId].name;
 	return weaponpin[item.itemId].name;
+}
+
+static string shopItemDisplayName(const shopthing &item){
+	// Resolve the display name of a shopthing, applying rarity color for character listings.
+	if(item.tybuy == shopCharacter)return charapin[item.itemId].displayName();
+	return shopItemName(item);
 }
 
 bool buy_prog(const shopthing &item){
@@ -59,7 +65,7 @@ bool buy_prog(const shopthing &item){
 		else linepreep("Your gold isn't enough!",3000);
 		return false;
 	}
-	const string &name = shopItemName(item);
+	const string name = shopItemDisplayName(item);
 	if(item.tybuy == shopItem){
 		clearScreen();
 		if(!confirmmenu([&]{frameprintf("Buy 1 %s for %d gold?\n",name.c_str(),item.sunning);}))return false;
@@ -121,10 +127,12 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 			}
 			const bool hiring = item.tybuy == shopCharacter;
 			const int star = hiring ? charapin[item.itemId].star : weaponpin[item.itemId].star;
-			label << left << setw(24) << shopItemName(item) << star << "*  " << item.sunning << " gold";
+			const string &plainName = shopItemName(item);
+			const size_t pad = plainName.size() < 24 ? 24 - plainName.size() : 1;
+			label << shopItemDisplayName(item) << string(pad,' ') << star << "*  " << item.sunning << " gold";
 			if(hiring && owned)label << "  (Hired)";
 			else if(!hiring && weaponpin[item.itemId].sumhave > 0)label << "  (" << weaponpin[item.itemId].sumhave << " owned)";
-			pmenu.add(label.str(),[&item]{buy_prog(item);});
+			pmenu.add(label.str(),[&item]{buy_prog(item);},nullreq,(hiring && owned) ? truefunc : falsefunc);
 		}
 	};
 	showmenu(pmenu);
@@ -165,39 +173,73 @@ void sellshop(){
 	showmenu(pmenu);
 }
 
+static int findTeamSlot(const character &who){
+	// Return who's current party slot index (0-4), or -1 if not in playerteam.
+	for(int i = 0;i < 5;i++){
+		if(playerteam.ch[i] == &who)return i;
+	}
+	return -1;
+}
+
+static void chooseTeamCharByClass(int pos,int kind,bool &chosen){
+	// Pick an owned character of class kind for slot pos (swapping if already in team); [b] opens character info.
+	menu pmenu;
+	vector<character*> entries;
+	pmenu.pre = [kind]{frameprintf("Choose a character - %s\n",characterClassName(kind));};
+	pmenu.footer = "Press [b] to view info | Press [c] to return";
+	for(character &who : charapin){
+		if(who.id == -1 || !who.have || who.kind != kind)continue;
+		entries.push_back(&who);
+		string name = who.displayName();
+		if(findTeamSlot(who) != -1)name += "   In Team";
+		pmenu.add(name,[&who,&chosen,pos]{
+			const int existing = findTeamSlot(who);
+			if(existing != -1)swap(playerteam.ch[pos],playerteam.ch[existing]);
+			else playerteam.ch[pos] = &who;
+			chosen = true;
+		});
+	}
+	pmenu.onBIndex = [&entries](int idx){
+		if(idx >= 0 && idx < static_cast<int>(entries.size()))characterinfo(*entries[idx]);
+	};
+	showinventory(pmenu,"No owned characters in this class.",[&]{return chosen;});
+}
+
 static void chooseteamchar(int pos){
-	// Pick an owned character (or clear) for party slot pos (0-4).
+	// Choose a class (or clear) to assign an owned character to party slot pos (0-4).
 	menu pmenu;
 	pmenu.pre = []{frameprintf("Choose a character for this position\n");};
 	bool chosen = false;
-	for(character &who : charapin){
-		if(who.id == -1 || !who.have)continue;
-		bool selected = false;
-		for(character *member : playerteam.ch){
-			if(member == &who){
-				selected = true;break;
-			}
-		}
-		string name = who.name;
-		if(selected)name += "   Selected";
-		pmenu.add(name,[&who,&chosen,pos]{playerteam.ch[pos] = &who;chosen = true;},nullreq,selected ? truefunc : falsefunc);
+	const int classes[] = {SwordKind,WandKind,RifleKind,ArmorKind};
+	for(int kind : classes){
+		pmenu.add(characterClassName(kind),[pos,kind,&chosen]{chooseTeamCharByClass(pos,kind,chosen);});
 	}
 	pmenu.add("Clear This Position",[&]{playerteam.ch[pos] = &Nullchar;chosen = true;});
 	showmenu(pmenu,[&]{return chosen;});
 }
 
+static void attachTeamInfoHotkey(menu &pmenu){
+	// Bind [b] on a team-slot menu to inspect the highlighted non-empty party member.
+	pmenu.footer = "Press [b] to view info | Press [c] to return";
+	pmenu.onBIndex = [](int idx){
+		if(idx >= 0 && idx < 5 && playerteam.ch[idx] && playerteam.ch[idx] != &Nullchar){
+			characterinfo(*playerteam.ch[idx]);
+		}
+	};
+}
 
 static void addTeamSlots(menu &pmenu){
 	// Populate pmenu with the five party slot entries bound to chooseteamchar.
 	for(int i = 0;i < 5;i++){
 		character *who = playerteam.ch[i];
-		pmenu.add(who == &Nullchar ? "EMPTY" : who->name,[i]{chooseteamchar(i);});
+		pmenu.add(who == &Nullchar ? "EMPTY" : who->displayName(),[i]{chooseteamchar(i);});
 	}
 }
 
 void manageteam(){
 	// Open the standalone team-editing menu from the main menu.
 	menu pmenu;
+	attachTeamInfoHotkey(pmenu);
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
@@ -209,6 +251,7 @@ void manageteam(){
 bool manageteam_beforegame(){
 	// Open the pre-battle team-editing menu with a Start Battle option; returns true to begin combat.
 	menu pmenu;bool gamein = false;
+	attachTeamInfoHotkey(pmenu);
 	pmenu.pre = [&]{
 		frameprintf("Manage your Team\n");
 		pmenu.opts.clear();
@@ -243,14 +286,14 @@ static string weaponlabel(const weapon &item,const vector<character*> &owners,bo
 	const string stock = item.name + " (" + to_string(item.sumhave);
 	if(owners.empty())return stock + ")";
 
-	const string first = stock + ", Equipped by:" + owners.front()->name;
+	const string first = stock + ", Equipped by:" + owners.front()->displayName();
 	string label = first;
-	for(size_t i = 1;i < owners.size();i++)label += ", " + owners[i]->name;
+	for(size_t i = 1;i < owners.size();i++)label += ", " + owners[i]->displayName();
 	label += ")";
-	if(!shorten || label.size() <= weaponLabelMax)return label;
+	if(!shorten || visibleWidth(label) <= weaponLabelMax)return label;
 
 	const string compact = first + " +" + to_string(owners.size() - 1) + ")";
-	if(owners.size() > 1 && compact.size() <= weaponLabelMax)return compact;
+	if(owners.size() > 1 && visibleWidth(compact) <= weaponLabelMax)return compact;
 	return stock + ", " + to_string(owners.size()) + " equipped)";
 }
 
@@ -261,7 +304,7 @@ static bool exchangeWeapon(character &x,const weapon &item,const vector<characte
 	pmenu.footer = "Press [c] to cancel";
 	bool exchanged = false;
 	for(character *owner : owners){
-		pmenu.add(owner->name,[&x,owner,&exchanged]{
+		pmenu.add(owner->displayName(),[&x,owner,&exchanged]{
 			swap(x.wea,owner->wea);
 			exchanged = true;
 		});
@@ -273,7 +316,7 @@ static bool exchangeWeapon(character &x,const weapon &item,const vector<characte
 static void weaponchange(character &x){
 	// Open the menu to equip or swap any owned weapon matching character x's class.
 	menu pmenu;
-	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.name.c_str());};
+	pmenu.pre = [&]{frameprintf("Change %s's Weapon\n",x.displayName().c_str());};
 	bool changed = false;
 	for(weapon &item : weaponpin){
 		if(item.id == -1 || item.sumhave <= 0 || item.kind != x.kind)continue;
@@ -310,6 +353,22 @@ static void printSkillDescription(const string &description){
 	}
 }
 
+static void printSkillHeader(const skill &sk){
+	// Render a 2-line aligned skill header (name/SP/duration, then detached/action flags) and wrapped body.
+	const string title = "Skill: " + sk.name;
+	const string sp = "SP: " + to_string(sk.firsp) + "/" + to_string(sk.needsp);
+	if(title.size() >= 37)frameprintf("%s  %-14s",title.c_str(),sp.c_str());
+	else frameprintf("%-38s%-14s",title.c_str(),sp.c_str());
+	if(sk.last > 0)frameprintf("Duration: %d",sk.last);
+	else if(sk.last < 0)frameprintf("Duration: Permanent");
+	frameprintf("\n");
+	const char *modeTag = sk.last == 0 ? "Type: Instant"
+		: (sk.last < 0 ? "Type: Passive" : (sk.hindertick ? "Type: Detached" : "Type: Non-Detached"));
+	const char *actTag = sk.consumeact ? "Action: Action-Consuming" : "Action: Action-Free";
+	frameprintf("%-38s%s\n",modeTag,actTag);
+	printSkillDescription(sk.descrip.empty() ? "No skill description." : sk.descrip);
+}
+
 static const char *characterClassName(int kind){
 	// Map a character's WeaponKind enum value to its class title.
 	switch(kind){
@@ -326,14 +385,14 @@ static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 	// allowWeaponChange: false for read-only shop/unowned previews without the Change Weapon menu.
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("%s   [%s]   ",x.name.c_str(),characterClassName(x.kind));
+		frameprintf("%s   [%s]   ",x.displayName().c_str(),characterClassName(x.kind));
 		for(int i = 0;i < x.star;i++)frameprintf("\u2605");
 		frameprintf("\n");
 		frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.hp)).c_str());
 		frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
 		if(x.sk){
-			frameprintf("\nSkill: %s   SP: %d/%d\n",x.sk->name.c_str(),x.sk->firsp,x.sk->needsp);
-			printSkillDescription(x.sk->descrip.empty() ? "No skill description." : x.sk->descrip);
+			frameprintf("\n");
+			printSkillHeader(*x.sk);
 		}
 		else frameprintf("\nNo skill equipped.\n");
 		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->name.c_str() : "None");
@@ -355,7 +414,7 @@ static void openCharacterClassMenu(int kind){
 	pmenu.pre = [kind]{frameprintf("Characters - %s\n",characterClassName(kind));};
 	for(character &who : charapin){
 		if(who.id == -1 || who.kind != kind)continue;
-		string name = who.have ? who.name : who.name + "   (Not Owned)";
+		string name = who.have ? who.displayName() : who.displayName() + "   (Not Owned)";
 		pmenu.add(name,[&who]{characterinfo(who,who.have);});
 	}
 	showmenu(pmenu);
@@ -380,9 +439,9 @@ static void weaponinfo(const weapon &item){
 	frameprintf("\n%-15s%-15s\n",("ATK Bonus: " + to_string(item.atk)).c_str(),("DEF Bonus: " + to_string(item.def)).c_str());
 	frameprintf("%-15s%-15s",("RES Bonus: " + to_string(item.res)).c_str(),(string("Type: ") + weaponkindname(item.kind)).c_str());
 	const auto owners = weaponOwners(item);
-	if(weaponlabel(item,owners,false).size() > weaponLabelMax){
+	if(visibleWidth(weaponlabel(item,owners,false)) > weaponLabelMax){
 		frameprintf("\nEquipped by:");
-		for(const character *who : owners)frameprintf("\n%s",who->name.c_str());
+		for(const character *who : owners)frameprintf("\n%s",who->displayName().c_str());
 	}
 	waitforreturn();
 }
@@ -402,14 +461,14 @@ void enemyinfo(EnemyId id){
 	// Display stats, combo/revive traits, and skill description for enemyCatalog[id].
 	const char_bat &x = enemyCatalog[id];
 	clearScreen();
-	frameprintf("%s\n",x.name.c_str());
+	frameprintf("%s\n",x.displayName().c_str());
 	frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.maxhp)).c_str());
 	frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
 	if(x.combo > 1)frameprintf("Combo: %dx   ",x.combo);
 	if(x.revive > 0)frameprintf("Revive: %dx",x.revive);
 	if(x.sk.effect){
-		frameprintf("\n\nSkill: %s   SP: %d/%d\n",x.sk.name.c_str(),x.sk.firsp,x.sk.needsp);
-		printSkillDescription(x.sk.descrip.empty() ? "No skill description." : x.sk.descrip);
+		frameprintf("\n\n");
+		printSkillHeader(x.sk);
 	}
 	else frameprintf("\n\nNo skill equipped.");
 	waitforreturn();
@@ -421,7 +480,7 @@ static void openEnemyMapMenu(const string &mapName,const vector<EnemyId> &enemie
 	menu pmenu;
 	pmenu.pre = [&mapName]{frameprintf("Enemies - %s\n",mapName.c_str());};
 	for(EnemyId id : enemies){
-		pmenu.add(enemyCatalog[id].name,[id]{enemyinfo(id);});
+		pmenu.add(enemyCatalog[id].displayName(),[id]{enemyinfo(id);});
 	}
 	showmenu(pmenu);
 }
@@ -533,7 +592,7 @@ static void taskinfo(task &item){
 		frameprintf("Task completed!\n");
 		reward_ac(item.award);
 	}
-	if(item.weaponReward)wea_ac(*item.weaponReward,item.weaponRecipient ? item.weaponRecipient->name : "");
+	if(item.weaponReward)wea_ac(*item.weaponReward,item.weaponRecipient ? item.weaponRecipient->displayName() : "");
 }
 
 void taskmenu(){

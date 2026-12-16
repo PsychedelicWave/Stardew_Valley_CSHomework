@@ -4,6 +4,7 @@
 
 #include<algorithm>
 #include<cctype>
+#include<cstring>
 #include<sstream>
 using namespace std;
 
@@ -19,8 +20,88 @@ static string joinStrings(const vector<string> &items,const char *sep){
 	return out;
 }
 
+static bool matchWordAt(const string &text,size_t pos,const char *word){
+	// Return true if word appears at pos bounded by non-alphanumeric characters.
+	const size_t len = strlen(word);
+	if(pos + len > text.size() || text.compare(pos,len,word) != 0)return false;
+	if(pos > 0 && isalnum(static_cast<unsigned char>(text[pos - 1])))return false;
+	if(pos + len < text.size() && isalnum(static_cast<unsigned char>(text[pos + len])))return false;
+	return true;
+}
+
+static string colorizeBattleLog(const string &msg){
+	// Color battle numeric values (blue) and buff/debuff terms (cyan/red), preserving pre-colored spans and digits inside names (e.g. 2000VOLT).
+	string out;
+	out.reserve(msg.size() + 64);
+	bool inColor = false;
+	for(size_t i = 0;i < msg.size();i++){
+		if(msg[i] == '\033' && i + 1 < msg.size() && msg[i + 1] == '['){
+			size_t j = i + 2;
+			while(j < msg.size() && !((msg[j] >= 'A' && msg[j] <= 'Z') || (msg[j] >= 'a' && msg[j] <= 'z')))j++;
+			if(j < msg.size())j++;
+			const string seq = msg.substr(i,j - i);
+			inColor = (seq != CLR_RESET);
+			out += seq;
+			i = j - 1;
+			continue;
+		}
+		if(inColor){
+			out += msg[i];
+			continue;
+		}
+		const bool prevBoundary = (i == 0 || !isalnum(static_cast<unsigned char>(msg[i - 1])));
+		if(prevBoundary){
+			const bool hasSign = (msg[i] == '+' || msg[i] == '-') && i + 1 < msg.size()
+				&& isdigit(static_cast<unsigned char>(msg[i + 1]));
+			if(hasSign || isdigit(static_cast<unsigned char>(msg[i]))){
+				size_t j = hasSign ? i + 1 : i;
+				while(j < msg.size() && isdigit(static_cast<unsigned char>(msg[j])))j++;
+				if(j < msg.size() && msg[j] == '%')j++;
+				if(j == msg.size() || !isalnum(static_cast<unsigned char>(msg[j]))){
+					out += CLR_BLUE;
+					out.append(msg,i,j - i);
+					out += CLR_RESET;
+					i = j - 1;
+					continue;
+				}
+			}
+			const pair<const char*,const char*> terms[] = {
+				{"HP/round recovery",CLR_CYAN},
+				{"Stun Resist",CLR_CYAN},
+				{"Protection",CLR_CYAN},
+				{"Weak",CLR_RED},
+			};
+			bool matched = false;
+			for(const auto &term : terms){
+				if(matchWordAt(msg,i,term.first)){
+					const size_t len = strlen(term.first);
+					out += term.second;
+					out.append(term.first,len);
+					out += CLR_RESET;
+					i += len - 1;
+					matched = true;
+					break;
+				}
+			}
+			if(matched)continue;
+			if(matchWordAt(msg,i,"of stun")){
+				out += string("of ") + CLR_RED + "stun" + CLR_RESET;
+				i += 6;
+				continue;
+			}
+			if(matchWordAt(msg,i,"of silence")){
+				out += string("of ") + CLR_RED + "silence" + CLR_RESET;
+				i += 9;
+				continue;
+			}
+		}
+		out += msg[i];
+	}
+	return out;
+}
+
 static string wrapLogText(const string &msg,size_t maxWidth = 75){
-	// Wrap each newline-delimited line to maxWidth columns so 80-column terminals do not trip the size guard.
+	// Wrap each newline-delimited line to maxWidth visible columns so 80-column terminals do not trip the size guard.
 	istringstream lines(msg);
 	string wrapped,raw;
 	bool firstLine = true;
@@ -29,13 +110,20 @@ static string wrapLogText(const string &msg,size_t maxWidth = 75){
 		firstLine = false;
 		istringstream words(raw);
 		string line,word;
+		size_t lineWidth = 0;
 		while(words >> word){
-			if(!line.empty() && line.size() + 1 + word.size() > maxWidth){
+			const size_t wordWidth = visibleWidth(word);
+			if(!line.empty() && lineWidth + 1 + wordWidth > maxWidth){
 				wrapped += line + '\n';
 				line.clear();
+				lineWidth = 0;
 			}
-			if(!line.empty())line += ' ';
+			if(!line.empty()){
+				line += ' ';
+				lineWidth++;
+			}
 			line += word;
+			lineWidth += wordWidth;
 		}
 		wrapped += line;
 	}
@@ -68,36 +156,113 @@ static int cal_res(const char_bat &subj){return between(0,subj.res + subj.wea.re
 
 bool Fight::endgame(){return !alleft || !enleft;} // Return true once either side has no living combatants.
 
-void Fight::addSkillStat(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once/*=false*/){
-	// Apply a timed stat delta and record it for rollback when self's skill ends.
-	// field: char_bat stat member to modify; once: skip duplicates across targets of the same cast.
-	if(!amount)return;
+void Fight::addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority/*=false*/,bool delayTick/*=false*/){
+	// Apply a time-bound independent stat/status change tracked in independentStatList.
+	// field: char_bat member pointer; roundLimit: active turns; vanishPriority: true=tickSide (positive buffs), false=endTurnSide (debuffs/controls).
+	// delayTick: true skips one decrement when applied right before a matching tick (by convention only action-consuming skills may self-stun immediately).
+	if(!targ.alive || !amount || roundLimit <= 0)return;
+	if(targ.stunresist && field == &char_bat::stun && amount > 0)return;
+	independentStatList.push_back({&targ,field,amount,roundLimit,vanishPriority,delayTick});
+	targ.*field += amount;
+}
+
+void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once/*=false*/){
+	// Apply a skill-bound stat/status change tracked in skillStatList and rolled back on skill_done.
+	// field: char_bat member pointer; once: skip duplicates across targets of the same cast.
+	if(!targ.alive || !amount)return;
+	if(targ.stunresist && field == &char_bat::stun && amount > 0)return;
 	if(self.inskill > 0){
-		if(once && any_of(skillStats.begin(),skillStats.end(),[&](const SkillStat &change){
+		if(once && any_of(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &change){
 			return change.caster == &self && change.target == &targ && change.field == field;
 		}))return;
-		skillStats.push_back({&self,&targ,field,amount});
+		skillStatList.push_back({&self,&targ,field,amount});
 	}
 	targ.*field += amount;
 }
 
-void Fight::addSkillStatus(char_bat &targ,int char_bat::*field,int turns){
-	// Apply an independent countdown status without expiration rollback, respecting StunResist for stun.
-	// field: status counter member (&char_bat::stun or &char_bat::silent); turns: minimum remaining duration to set.
-	if(!targ.alive || turns <= 0)return;
-	if(targ.stunresist && field == &char_bat::stun)return;
-	targ.*field = max(targ.*field,turns);
+void Fight::clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide){
+	// Advance and expire independent buffs on side[0..size-1] whose vanishPriority matches isTickSide.
+	// side/size: combatant array being ticked; isTickSide: true in tickSide, false in endTurnSide.
+	size_t write = 0;
+	for(size_t i = 0;i < independentStatList.size();i++){
+		IndependentStat &entry = independentStatList[i];
+		if(entry.vanishPriority == isTickSide && entry.target >= side && entry.target < side + size){
+			if(entry.delayTick)entry.delayTick = false;
+			else if(--entry.roundLimit <= 0){
+				entry.target->*(entry.field) -= entry.amount;
+				continue;
+			}
+		}
+		if(write != i)independentStatList[write] = entry;
+		write++;
+	}
+	independentStatList.resize(write);
+}
+
+void Fight::clearSkillStat_Skillonly(char_bat &self){
+	// Roll back and remove all skill-bound stat/status entries cast by self.
+	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &change){
+		if(change.caster != &self)return false;
+		change.target->*(change.field) -= change.amount;
+		return true;
+	}),skillStatList.end());
+}
+
+bool Fight::RemoveStat(char_bat &targ,int char_bat::*field){
+	// Remove and roll back all active buffs matching (targ, field) from both independentStatList and skillStatList.
+	// field: char_bat stat/status member pointer to cleanse (e.g. &char_bat::stun or &char_bat::silent).
+	bool removed = false;
+	independentStatList.erase(remove_if(independentStatList.begin(),independentStatList.end(),[&](const IndependentStat &entry){
+		if(entry.target != &targ || entry.field != field)return false;
+		targ.*field -= entry.amount;
+		removed = true;
+		return true;
+	}),independentStatList.end());
+	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &entry){
+		if(entry.target != &targ || entry.field != field)return false;
+		targ.*field -= entry.amount;
+		removed = true;
+		return true;
+	}),skillStatList.end());
+	return removed;
+}
+
+void Fight::clearTargetStat(char_bat &targ){
+	// Remove and roll back all active buffs applied to targ across both lists (called on permanent defeat).
+	independentStatList.erase(remove_if(independentStatList.begin(),independentStatList.end(),[&](const IndependentStat &entry){
+		if(entry.target != &targ)return false;
+		targ.*(entry.field) -= entry.amount;
+		return true;
+	}),independentStatList.end());
+	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &entry){
+		if(entry.target != &targ)return false;
+		targ.*(entry.field) -= entry.amount;
+		return true;
+	}),skillStatList.end());
+}
+
+int Fight::statusRemainingTurns(const char_bat &who,int char_bat::*field) const{
+	// Compute the maximum remaining duration of an active status on who across both buff lists.
+	// field: reference-counted status member (&char_bat::stun or &char_bat::silent).
+	int best = 0;
+	for(const IndependentStat &entry : independentStatList){
+		if(entry.target == &who && entry.field == field && entry.amount > 0){
+			best = max(best,entry.roundLimit);
+		}
+	}
+	for(const SkillStat &entry : skillStatList){
+		if(entry.target == &who && entry.field == field && entry.amount > 0 && entry.caster && entry.caster->inskill > 0){
+			best = max(best,entry.caster->inskill);
+		}
+	}
+	return best;
 }
 
 vector<char_bat*> Fight::clearSkillState(char_bat &self){
-	// Roll back all SkillStat changes cast by self and return the targets needing effectvanish callbacks.
+	// Roll back all SkillStat entries cast by self and return the targets needing effectvanish callbacks.
 	if(self.inskill <= 0)return {};
 	self.inskill = 0;
-	skillStats.erase(remove_if(skillStats.begin(),skillStats.end(),[&](const SkillStat &change){
-		if(change.caster != &self)return false;
-		change.target->*change.field -= change.amount;
-		return true;
-	}),skillStats.end());
+	clearSkillStat_Skillonly(self);
 	vector<char_bat*> targets;
 	for(const SkillCastTarget &cast : skillCastTargets){
 		if(cast.caster == &self)targets.push_back(cast.target);
@@ -133,22 +298,22 @@ void Fight::flushSkillDone(){
 }
 
 void Fight::endTurnSide(char_bat side[],int size){
-	// Process end-of-turn SP gain, HP regen, control decay, and supply reload for one side.
+	// Process end-of-turn SP gain, HP regen, supply reload, and endTurnSide independent buff expiration (vanishPriority=false).
 	// side/size: combatant array and active entry count for the side finishing its turn.
 	for(int i = 0;i < size;i++){
 		char_bat &self = side[i];
 		if(!self.alive)continue;
 		if(self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick))self.sp++;
 		if(self.hprecovery > 0)self.hp = min(self.maxhp,self.hp + self.hprecovery);
-		if(self.stun > 0)self.stun--;
-		if(self.silent > 0)self.silent--;
 		if(self.insupply)self.bullets += 3;
 	}
+	clearSkillStat_Timeonly(side,size,false);
 }
 
 void Fight::tickSide(char_bat side[],int size){
-	// Tick down active skill durations at the start of a side's turn; rolls back all expiring buffs before callbacks.
+	// Tick down independent tickSide buffs and active skill durations; rolls back all expiring buffs before callbacks.
 	// side/size: combatant array and active entry count for the side starting its turn.
+	clearSkillStat_Timeonly(side,size,true);
 	vector<pair<char_bat*,vector<char_bat*>>> vanishing;
 	for(int i = 0;i < size;i++){
 		if(!side[i].alive)continue;
@@ -166,7 +331,7 @@ void Fight::tickSide(char_bat side[],int size){
 }
 
 void Fight::updatealive(char_bat side[],int size){
-	// Check a side for combatants at <= 0 HP, triggering revive or marking them defeated.
+	// Check a side for combatants at <= 0 HP, triggering revive (cleansing controls) or permanent defeat.
 	// side/size: combatant array and active entry count to inspect.
 	for(int i = 0;i < size;i++){
 		char_bat &who = side[i];
@@ -175,9 +340,9 @@ void Fight::updatealive(char_bat side[],int size){
 			if(who.revive > 0){
 				who.revive--;
 				who.hp = who.maxhp;
-				who.stun = 0;
-				who.silent = 0;
-				string msg = who.name + " revived! Full HP restored and control effects cleared";
+				RemoveStat(who,&char_bat::stun);
+				RemoveStat(who,&char_bat::silent);
+				string msg = who.displayName() + " revived! Full HP restored and control effects cleared";
 				if(who.revive > 0)msg += " (" + to_string(who.revive) + " revive left)";
 				msg += "!";
 				pendingRevives.push_back(move(msg));
@@ -185,6 +350,7 @@ void Fight::updatealive(char_bat side[],int size){
 			}
 			who.hp = 0;
 			who.alive = false;
+			clearTargetStat(who);
 			if(deferSkillDone)pendingSkillDone.push_back(&who);
 			else skill_done(who);
 		}
@@ -196,7 +362,7 @@ void Fight::flushRevives(){
 	if(pendingRevives.empty())return;
 	vector<string> msgs;
 	msgs.swap(pendingRevives);
-	for(const string &msg : msgs)logSkill(msg,1800);
+	logSkill(joinStrings(msgs,"\n"));
 }
 
 void Fight::beginBatch(const string &title){
@@ -217,8 +383,8 @@ void Fight::endBatch(){
 	if(!msg.empty()){
 		clearScreen();
 		printfightUI();
-		frameprintf("%s",wrapLogText(msg).c_str());
-		waitforreturn("\n\nPress [c] to continue");
+		frameprintf("%s",wrapLogText(colorizeBattleLog(msg)).c_str());
+		waitforreturn("\n\nPress [c] or [Enter] to continue");
 	}
 	flushRevives();
 }
@@ -243,8 +409,8 @@ void Fight::noteDamage(const char_bat &targ,int dmg,const string &kind,const str
 	// kind: damage type/hit label (e.g. "physical (2 hits)"); extra: optional per-target tag (e.g. "SP -1") when target survives.
 	if(!batchLog.active)return;
 	if(batchLog.dmgKind.empty())batchLog.dmgKind = kind;
-	string entry = to_string(dmg) + " to " + targ.name;
-	if(!targ.alive)entry += " (Defeated)";
+	string entry = to_string(dmg) + " to " + targ.displayName();
+	if(!targ.alive)entry += string(" (") + CLR_RED + "Defeated" + CLR_RESET + ")";
 	else if(!extra.empty())entry += " (" + extra + ")";
 	batchLog.damages.push_back(move(entry));
 }
@@ -253,13 +419,14 @@ void Fight::noteEffect(const string &label,const char_bat &targ){
 	// Group targets sharing the same buff/debuff/status label into one merged line.
 	// label: effect description merged across all targets receiving it.
 	if(!batchLog.active || label.empty())return;
+	const string shown = targ.displayName();
 	for(auto &entry : batchLog.effects){
 		if(entry.first == label){
-			entry.second.push_back(targ.name);
+			entry.second.push_back(shown);
 			return;
 		}
 	}
-	batchLog.effects.push_back({label,{targ.name}});
+	batchLog.effects.push_back({label,{shown}});
 }
 
 vector<char_bat*> Fight::splashTargets(const char_bat &targ,int range){
@@ -349,7 +516,7 @@ void Fight::skillmenu(int i){
 		for(int j = 0;j < size;j++)if(targets[j].alive)living++;
 		startSkill(exct,living);
 		if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
-		beginBatch(exct.name + " used " + exct.sk.name);
+		beginBatch(exct.displayName() + " used " + exct.sk.name);
 		for(int j = 0;j < size && exct.alive && !endgame();j++){
 			if(targets[j].alive)applySkill(exct,targets[j]);
 		}
@@ -368,17 +535,17 @@ void Fight::skillmenu(int i){
 		pmenu.opts.clear();
 		for(int j = 0;j < size;j++){
 			char_bat &targ = targets[j];
-			string name = targ.name;
-			if(!targ.alive)name += "   Defeated";
+			string name = targ.displayName();
+			if(!targ.alive)name += string("   ") + CLR_RED + "Defeated" + CLR_RESET;
 			else if(!exct.sk.allowrepeatatk && att[j])name += "   Selected";
-			else if(ally && targ.stun)name += "   Stunned " + to_string(targ.stun);
+			else if(ally && targ.stun)name += string("   ") + CLR_RED + "Stunned" + CLR_RESET + " " + CLR_BLUE + to_string(statusRemainingTurns(targ,&char_bat::stun)) + CLR_RESET;
 			pmenu.add(name,[&,j]{
 				if(atked == 0)startSkill(exct,limit);
 				if(exct.sk.ammoCost)exct.bullets -= exct.sk.actualAmmo();
 				att[j] = true;
 				atked++;
 				const bool splashBatch = exct.sk.splutterange > 0;
-				if(splashBatch)beginBatch(exct.name + " used " + exct.sk.name);
+				if(splashBatch)beginBatch(exct.displayName() + " used " + exct.sk.name);
 				applySkill(exct,targets[j]);
 				if(splashBatch)endBatch();
 			},nullreq,[&,j]{return !targets[j].alive || (!exct.sk.allowrepeatatk && att[j]);});
@@ -404,7 +571,7 @@ bool Fight::playerAttack(char_bat &self,char_bat &targ){
 void Fight::attackAll(int i){
 	// Perform an AoE normal attack for ally chara[i] against all living enemies with merged logging.
 	// i: index in chara of the acting ally.
-	beginBatch(chara[i].name + " attacked all enemies");
+	beginBatch(chara[i].displayName() + " attacked all enemies");
 	for(int j = 0;j < ensum && !endgame();j++){
 		if(frisk[j].alive && !playerAttack(chara[i],frisk[j]))break;
 	}
@@ -425,8 +592,8 @@ void Fight::atkmenu(int i){
 		else frameprintf("Choose an enemy to attack:");
 		pmenu.opts.clear();
 		for(int j = 0;j < ensum;j++){
-			string name = frisk[j].name;
-			if(!frisk[j].alive)name += "   Defeated";
+			string name = frisk[j].displayName();
+			if(!frisk[j].alive)name += string("   ") + CLR_RED + "Defeated" + CLR_RESET;
 			else if(!exct.allowrepeatatk && att[j])name += "   Selected";
 			pmenu.add(name,[&,j]{
 				if(!playerAttack(exct,frisk[j]))return;
@@ -461,15 +628,15 @@ void Fight::opt_menu(int i){
 	menu pmenu;
 	pmenu.pre = [&]{
 		printfightUI();
-		frameprintf("%s",chara[i].name.c_str());
-		if(chara[i].silent)frameprintf("   Silenced   %d",chara[i].silent);
-		if(chara[i].inskill)frameprintf("   Skill Continuing   %d",chara[i].inskill);
+		frameprintf("%s",chara[i].displayName().c_str());
+		if(chara[i].inskill)frameprintfColor("   %sSkill Continuing%s   %d",CLR_BGREEN,CLR_RESET,chara[i].inskill);
+		if(chara[i].silent)frameprintfColor("   %sSilenced%s   %d",CLR_RED,CLR_RESET,statusRemainingTurns(chara[i],&char_bat::silent));
 		bool ready = skillready(chara[i]);
 		if(ready && !chara[i].silent)frameprintf("'s skill \"%s\" is ready:",chara[i].sk.name.c_str());
 		pmenu.opts.clear();
 		string skilname = "Use the skill";
 		funcbool disabled = [&]{return chara[i].silent != 0;};
-		if(ready && chara[i].silent)skilname += "   Silenced";
+		if(ready && chara[i].silent)skilname += string("   ") + CLR_RED + "Silenced" + CLR_RESET;
 		pmenu.add("Normal Attack",[&]{
 			if(chara[i].hitAll)attackAll(i);
 			else atkmenu(i);
@@ -500,12 +667,12 @@ bool Fight::fightmain(){
 			frameprintf("Choose a character to act:");
 			pmenu.opts.clear();
 			for(int i = 0;i < alsum;i++){
-				string name = chara[i].name;
+				string name = chara[i].displayName();
 				funcbool disabled = [&,i]{return !chara[i].alive || chara[i].stun || chara[i].acted;};
-				if(!chara[i].alive)name += "   Defeated";
+				if(!chara[i].alive)name += string("   ") + CLR_RED + "Defeated" + CLR_RESET;
 				else{
-					if(skillready(chara[i]) && !chara[i].silent)name += " !";
-					if(chara[i].stun)name += "   Stunned " + to_string(chara[i].stun);
+					if(skillready(chara[i]) && !chara[i].silent)name += string(" ") + CLR_BGREEN + "!" + CLR_RESET;
+					if(chara[i].stun)name += string("   ") + CLR_RED + "Stunned" + CLR_RESET + " " + CLR_BLUE + to_string(statusRemainingTurns(chara[i],&char_bat::stun)) + CLR_RESET;
 					if(chara[i].acted)name += "   Acted";
 				}
 				pmenu.add(name,[&,i]{opt_menu(i);},nullreq,disabled);
@@ -530,7 +697,7 @@ bool Fight::fightmain(){
 		if(autoskip){
 			clearScreen();
 			printfightUI();
-			linepreep("All available operations done,\nautomatically switching to your enemy to take action.",3000);
+			linepreep("All available operations done,\nautomatically switching to your enemy to take action.",800);
 		}
 		for(int i = 0;i < ensum && !endgame();i++){
 			char_bat &exct = frisk[i];
@@ -558,7 +725,7 @@ bool Fight::fightmain(){
 					const int size = (int)order.size();
 					const int limit = allTargets ? size : (exct.sk.allowrepeatatk ? max(1,exct.sk.tar) : min(max(1,exct.sk.tar),size));
 					castTotal = max(1,limit);
-					if(batchCast)beginBatch(exct.name + " used " + exct.sk.name);
+					if(batchCast)beginBatch(exct.displayName() + " used " + exct.sk.name);
 					for(int j = 0;j < limit && exct.alive && !endgame();j++){
 						int pick = -1;
 						if(!allTargets && exct.sk.allowrepeatatk){
@@ -581,7 +748,7 @@ bool Fight::fightmain(){
 				if(exct.acted || exct.stun || !exct.alive || endgame())continue;
 			}
 			const bool batchAttack = exct.hitAll || exct.targ > 1;
-			if(batchAttack)beginBatch(exct.name + (exct.hitAll ? " attacked all allies" : " attacked"));
+			if(batchAttack)beginBatch(exct.displayName() + (exct.hitAll ? " attacked all allies" : " attacked"));
 			int atked = 0;
 			if(!exct.hitAll && exct.allowrepeatatk && exct.targ > 1){
 				for(int j = 0;j < exct.targ && exct.alive && !endgame();j++){
@@ -605,7 +772,7 @@ bool Fight::fightmain(){
 		endTurnSide(frisk,ensum);
 		clearScreen();
 		printfightUI();
-		exprinp("Going to the next round...",1500);
+		exprinp("Going to the next round...",600);
 		tickSide(chara,alsum);
 	}
 	clearScreen();
@@ -614,38 +781,40 @@ bool Fight::fightmain(){
 	else return false;
 }
 
-static void printCombatant(const char_bat &who,bool ally){
-	// Render one combatant's stats and active status tags into the frame buffer.
+void Fight::printCombatant(const char_bat &who,bool ally) const{
+	// Render one combatant's stats and active status tags (green -> cyan -> red) into the frame buffer.
 	// ally: true for player side (shows bullets/supplying and omits stun, which the action menu displays).
-	frameprintf(who.name.size() >= 15 ? "\n%s " : "\n%-15s",who.name.c_str());
+	const string shown = who.displayName();
+	if(who.name.size() >= 15)frameprintf("\n%s ",shown.c_str());
+	else frameprintf("\n%s%s",shown.c_str(),string(15 - who.name.size(),' ').c_str());
 	if(!who.alive){
-		frameprintf("Defeated\n");
+		frameprintf("%sDefeated%s\n",CLR_RED,CLR_RESET);
 		return;
 	}
 	int hpcnt = who.hp ? W_cos(who.hp) : 1;
-	frameprintf("HP:%d/%-6d",who.hp,who.maxhp);
+	frameprintfColor("HP:%d/%-6d",who.hp,who.maxhp);
 	for(int i = 1;i <= 4 - hpcnt;i++)frameprintf(" ");
-	frameprintf("ATK:%-6dDEF:%-6dRES:%-6d",(int)cal_atk(who),(int)cal_def(who),cal_res(who));
+	frameprintfColor("ATK:%-6dDEF:%-6dRES:%-6d",(int)cal_atk(who),(int)cal_def(who),cal_res(who));
 	if(who.sk.needsp != -1){
 		if(ally){
 			int spcnt = who.sp ? W_cos(who.sp) : 1;
-			frameprintf("SP:%d/%-4d",who.sp,who.sk.needsp);
+			frameprintfColor("SP:%d/%-4d",who.sp,who.sk.needsp);
 			for(int i = 1;i <= 4 - spcnt;i++)frameprintf(" ");
 		}
-		else frameprintf("SP:%d/%d",who.sp,who.sk.needsp);
+		else frameprintfColor("SP:%d/%d",who.sp,who.sk.needsp);
 	}
-	if(ally && who.wea.usebullets)frameprintf("Bullets:%d",who.bullets);
+	if(ally && who.wea.usebullets)frameprintfColor("Bullets:%d",who.bullets);
 	frameprintf("\n");
-	if(who.combo > 1)frameprintf("combo %-4d",who.combo);
-	if(who.revive > 0)frameprintf("Revive %d   ",who.revive);
-	if(who.hprecovery > 0)frameprintf("Regen %d   ",who.hprecovery);
-	if(who.stunresist)frameprintf("StunResist   ");
-	if(!ally && who.stun)frameprintf("Stunned %d   ",who.stun);
-	if(who.silent)frameprintf("Silenced %d  ",who.silent);
-	if(who.inskill)frameprintf("Skill Continuing %d   ",who.inskill);
-	if(who.weaken > 0)frameprintf("Weak %d%%   ",who.weaken);
-	if(who.weaken < 0)frameprintf("Protection %d%%   ",-who.weaken);
-	if(ally && who.insupply)frameprintf("Supplying   ");
+	if(who.inskill)frameprintfColor("%sSkill Continuing%s %d   ",CLR_BGREEN,CLR_RESET,who.inskill);
+	if(ally && who.insupply)frameprintf("%sSupplying%s   ",CLR_BGREEN,CLR_RESET);
+	if(who.combo > 1)frameprintfColor("%scombo%s %-4d",CLR_CYAN,CLR_RESET,who.combo);
+	if(who.revive > 0)frameprintfColor("%sRevive%s %d   ",CLR_CYAN,CLR_RESET,who.revive);
+	if(who.hprecovery > 0)frameprintfColor("%sHPRec%s %d   ",CLR_CYAN,CLR_RESET,who.hprecovery);
+	if(who.weaken < 0)frameprintfColor("%sProtection%s %d%%   ",CLR_CYAN,CLR_RESET,-who.weaken);
+	if(who.stunresist)frameprintf("%sStunResist%s   ",CLR_CYAN,CLR_RESET);
+	if(!ally && who.stun)frameprintfColor("%sStunned%s %d   ",CLR_RED,CLR_RESET,statusRemainingTurns(who,&char_bat::stun));
+	if(who.silent)frameprintfColor("%sSilenced%s %d  ",CLR_RED,CLR_RESET,statusRemainingTurns(who,&char_bat::silent));
+	if(who.weaken > 0)frameprintfColor("%sWeak%s %d%%   ",CLR_RED,CLR_RESET,who.weaken);
 }
 
 void Fight::printfightUI(){
@@ -677,7 +846,7 @@ void Fight::normalAttack(const char_bat &self,char_bat &targ){
 		return;
 	}
 	const bool ownBatch = !batchLog.active;
-	if(ownBatch)beginBatch(self.name + " attacked " + targ.name);
+	if(ownBatch)beginBatch(self.displayName() + " attacked " + targ.displayName());
 	string kind = self.mode == 2 ? "arts" : "physical";
 	if(hits > 1)kind += " (" + to_string(hits) + " hits)";
 	applyDamage(self,targ,mainDmg,self.mode,false);
@@ -725,21 +894,22 @@ int Fight::applyDamage(const char_bat &self,char_bat &targ,int damage,int mode,b
 	if(!refresh)return damage;
 	clearScreen();
 	printfightUI();
-	if(mode == 1)frameprintf("%s has done %d physical damage to %s",self.name.c_str(),damage,targ.name.c_str());
-	if(mode == 2)frameprintf("%s has done %d arts damage to %s",self.name.c_str(),damage,targ.name.c_str());
-	linepreep("!",1500);
-	if(!targ.alive)linepreep(targ.name+" has been defeated!",2000);
+	if(mode == 1)frameprintfColor("%s has done %d physical damage to %s!\n",self.displayName().c_str(),damage,targ.displayName().c_str());
+	if(mode == 2)frameprintfColor("%s has done %d arts damage to %s!\n",self.displayName().c_str(),damage,targ.displayName().c_str());
+	if(!targ.alive)frameprintf("%s has been %sdefeated%s!\n",targ.displayName().c_str(),CLR_RED,CLR_RESET);
+	waitforreturn("\nPress [c] or [Enter] to continue");
 	flushRevives();
 	return damage;
 }
 
-void Fight::logSkill(const string &msg,int ms/*=1500*/,const char_bat *targ/*=nullptr*/){
-	// Refresh the battle UI, display a wrapped skill log for ms milliseconds, and flush any queued revives.
-	// ms: pause duration in milliseconds; targ: optional target checked to append a defeat notice.
+void Fight::logSkill(const string &msg,int /*ms*/,const char_bat *targ/*=nullptr*/){
+	// Refresh the battle UI, display a wrapped skill log until confirmed, and flush any queued revives.
+	// targ: optional target checked to append a defeat notice on the same frame.
 	clearScreen();
 	printfightUI();
-	linepreep(wrapLogText(msg),ms);
-	if(targ && !targ->alive)linepreep(targ->name+" has been defeated!",ms);
+	frameprintf("%s\n",wrapLogText(colorizeBattleLog(msg)).c_str());
+	if(targ && !targ->alive)frameprintf("%s has been %sdefeated%s!\n",targ->displayName().c_str(),CLR_RED,CLR_RESET);
+	waitforreturn("\nPress [c] or [Enter] to continue");
 	flushRevives();
 }
 
@@ -752,7 +922,8 @@ void Fight::settlement(){
 void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	// Initialize battle state from playerteam and enemy array, run the fight, and handle win/loss outcome.
 	// y: enemy count in en; fightn: battle title; z: victory reward settlement.
-	skillStats.clear();
+	independentStatList.clear();
+	skillStatList.clear();
 	skillCastTargets.clear();
 	pendingRevives.clear();
 	pendingSkillDone.clear();
@@ -802,6 +973,7 @@ char_bat charcpy(const character &char2){
 	char1.maxhp = char2.hp;
 	char1.mode = char2.mode;
 	char1.name = char2.name;
+	char1.star = char2.star;
 	char1.res = char2.res;
 	char1.upres_c = 0;
 	char1.silent = 0;

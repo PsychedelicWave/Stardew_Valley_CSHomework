@@ -38,6 +38,7 @@ void gamemap::print() const{
 
 			const land &tile = content[x][y];
 			char symbol = '.';
+			const char *color = nullptr;
 			switch(tile.type){
 				case farmId:
 					if(tile.farmx){
@@ -50,24 +51,43 @@ void gamemap::print() const{
 					break;
 				case resId:
 					if(tile.resx && tile.resx->days_to_revive <= 0){
-						if(tile.resx->type == 0)symbol = 'T';
-						else if(tile.resx->type == 1)symbol = 'R';
-						else if(tile.resx->type == 2)symbol = 'M';
+						if(tile.resx->type == 0){ symbol = 'T'; color = CLR_GREEN; }
+						else if(tile.resx->type == 1){ symbol = 'R'; color = CLR_GRAY; }
+						else if(tile.resx->type == 2){ symbol = 'M'; color = CLR_CYAN; }
 					}
 					break;
-				case portalId:symbol = portalSymbol(tile.portx);break;
+				case portalId:
+					symbol = portalSymbol(tile.portx);
+					color = CLR_BLUE;
+					break;
 				case wallId:symbol = '#';break;
 				case monsterId:
-					if(tile.challx && tile.challx->port)symbol = tile.challx->cleared ? portalSymbol(tile.challx->port) : '!';
-					else if(tile.challx && !tile.challx->cleared)symbol = '@';
+					if(tile.challx && tile.challx->port){
+						if(tile.challx->cleared){
+							symbol = portalSymbol(tile.challx->port);
+							color = CLR_BLUE;
+						}
+						else{
+							symbol = '!';
+							color = CLR_RED;
+						}
+					}
+					else if(tile.challx && !tile.challx->cleared){
+						symbol = '@';
+						color = CLR_ORANGE;
+					}
 					break;
 				case bedId:symbol = 'B';break;
 				case shopId:symbol = '$';break;
 				case taskId:symbol = 'U';break;
-				case teleportId:symbol = '&';break;
+				case teleportId:
+					symbol = '&';
+					color = CLR_PURPLE;
+					break;
 				case wayid:break;
 			}
-			rows += symbol;
+			if(color){ rows += color; rows += symbol; rows += CLR_RESET; }
+			else rows += symbol;
 		}
 		rows += '\n';
 	}
@@ -169,7 +189,7 @@ static void miningProcess(resource &here){
 	else if(here.type == 2)gatherProcess(here,mineId,pickaxeId,3,"Mine Ore");
 }
 
-void challengeProcess(challenge &here,const string &mapName,bool resonance/*=false*/){
+void challengeProcess(challenge &here,const string &mapName,bool resonance/*=false*/,const string &battleBgm/*=""*/){
 	if(!resonance && here.cleared)return;
 	if(resonance && !here.cleared)return;
 	char_bat enemies[5];
@@ -192,7 +212,7 @@ void challengeProcess(challenge &here,const string &mapName,bool resonance/*=fal
 	};
 	for(size_t i = 0;i < count;i++){
 		const EnemyId id = here.enemies[i];
-		pmenu.add(enemies[i].name,[id]{enemyinfo(id);});
+		pmenu.add(enemies[i].displayName(),[id]{enemyinfo(id);});
 	}
 	pmenu.add("",nullfunc,nullreq,truefunc);
 	if(stamina > 0){
@@ -210,7 +230,9 @@ void challengeProcess(challenge &here,const string &mapName,bool resonance/*=fal
 		}
 	}
 	if(stamina > 0)player.stamina -= stamina;
+	if(!battleBgm.empty())playBgm(battleBgm.c_str());
 	Fight{}.fight(static_cast<int>(count),enemies,name,here.award);
+	if(!battleBgm.empty())playHereBGM();
 }
 
 static void bedProcess(){
@@ -221,8 +243,9 @@ static void taskProcess(){
 	taskmenu();
 }
 
-static void playHereBGM(){
-	playBgm(world[static_cast<int>(player.maploc)].bgmname.c_str());
+void playHereBGM(){
+	const int map = static_cast<int>(player.maploc);
+	if(map >= 0 && map < mapcntCount)playBgm(world[map].bgmname.c_str());
 }
 
 static void teleportProcess(teleportCircle &here){
@@ -335,5 +358,5 @@ void daypass(){
 	}
 	clearScreen();
 	linepreep("Good night.....Have a nice dream......",2000);
-	waitforreturn("\n\nPress [c] to enter the next shiny day!\n");
+	waitforreturn("\n\nPress [c] or [Enter] to enter the next shiny day!\n");
 }
