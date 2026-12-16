@@ -453,7 +453,7 @@ static void Skills_Starting(){
 	};
 	wizard5AltSkill.descrip = "Restores 676 HP to one ally and grants them +70% ATK and 211 HP recovery per round for the next three enemy phases.";
 
-	initSkill(wizard6AltSkill,"Key to the order",0,12,3,7);
+	initSkill(wizard6AltSkill,"Key to the order",0,12,4,7);
 	wizard6AltSkill.upres_c = 70;
 	wizard6AltSkill.upatk_rate = 210;
 	wizard6AltSkill.anti_weak = 45;
@@ -465,11 +465,11 @@ static void Skills_Starting(){
 		self.hitAll = true;
 		battle.addSkillStat(self,targ,&char_bat::weaken,self.sk.anti_weak);
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
-		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (3 rounds)");
-		battle.noteEffect("45% Weak (3 rounds) & 1 round of silence",targ);
+		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (4 rounds)");
+		battle.noteEffect("45% Weak (4 rounds) & 1 round of silence",targ);
 	};
 	wizard6AltSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){self.hitAll = false;};
-	wizard6AltSkill.descrip = "For the next three enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage and are silenced for one enemy phase.";
+	wizard6AltSkill.descrip = "For the next four enemy phases, the caster gains 70 RES and 210% ATK and can hit every enemy with normal attacks. All enemies take 45% more damage and are silenced for one enemy phase.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
@@ -543,7 +543,7 @@ static void Skills_Starting(){
 	wizard6ThirdSkill.atk_rate = 350;
 	wizard6ThirdSkill.anti_atk_rate = -35;
 	wizard6ThirdSkill.anti_res = -15;
-	wizard6ThirdSkill.selfweak = 35;
+	wizard6ThirdSkill.selfweak = 27;
 	wizard6ThirdSkill.target = SkillAllEnemies;
 	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak,true);
@@ -552,11 +552,11 @@ static void Skills_Starting(){
 		const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
 		if(spLost)targ.sp -= spLost;
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.noteSelf("35% Weak (3 rounds)");
+		battle.noteSelf("27% Weak (3 rounds)");
 		battle.noteDamage(targ,dmg,"arts",spLost ? "SP -" + to_string(spLost) : "");
 		if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
 	};
-	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, reduces their SP by 1 (not below 0), and deals 350% ATK as arts damage to all of them. The caster also takes 35% more damage for the next three enemy phases.";
+	wizard6ThirdSkill.descrip = "Lowers every living enemy's ATK by 35% and RES by 15 for the next three enemy phases, reduces their SP by 1 (not below 0), and deals 350% ATK as arts damage to all of them. The caster also takes 27% more damage for the next three enemy phases.";
 
 	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
 	defender5ThirdSkill.updef_c = 30;
@@ -579,12 +579,14 @@ static void Skills_Starting(){
 	};
 	defender5ThirdSkill.descrip = "Restores 377 HP to up to two allies, clears their stun, and grants them 30 DEF, 12 RES, and 20% ATK for the next two enemy phases. Permanently grants the caster Stun Resist for the rest of the battle.";
 
-	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,7,4,5,true);
+	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,3,4,0,true);
+	knight6ThirdSkill.hindertick = false;
 	knight6ThirdSkill.atk_rate = 250;
 	knight6ThirdSkill.anothermode_rate = 230;
 	knight6ThirdSkill.anothermode_c = 0;
 	knight6ThirdSkill.silentime = 1;
-	knight6ThirdSkill.anti_atk_c = -35;
+	knight6ThirdSkill.anti_atk_c = -20;
+	knight6ThirdSkill.anti_def_c = -30;
 	knight6ThirdSkill.upatk_rate = 110;
 	knight6ThirdSkill.target = SkillAllEnemies;
 	knight6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -594,7 +596,8 @@ static void Skills_Starting(){
 			to_string(dmg.first) + "P+" + to_string(dmg.second) + "A");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
 		battle.addSkillStat(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
-		if(targ.alive)battle.noteEffect("-35 ATK (4 rounds)",targ);
+		battle.addSkillStat(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
+		if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
 		battle.noteSelf("Arts attacks, +110% ATK, splash 1 (70%) (4 rounds)");
 		if(battle.isLastTarget()){
 			battle.addSkillStat(self,self,&char_bat::mode,2 - self.mode,true);
@@ -603,51 +606,63 @@ static void Skills_Starting(){
 			battle.addSkillStat(self,self,&char_bat::spluttercoefficient,-30,true);
 		}
 	};
-	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to every living enemy and silences them for one turn. For the next four turns, lowers all enemies' ATK by 35 while the caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
+	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to every living enemy and silences them for one turn. For the next four turns (blocks SP gain while continuing), lowers all enemies' ATK by 20 and DEF by 30 while the caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
 
-	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,3);
+	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,2);
 	sniper6ThirdSkill.hindertick = false;
 	sniper6ThirdSkill.up_tar = 1;
 	sniper6ThirdSkill.begin_upbullets = 3;
 	sniper6ThirdSkill.done_upbullets = 1;
+	sniper6ThirdSkill.selfweak = 30;
+	sniper6ThirdSkill.updef_c = -100;
+	sniper6ThirdSkill.stunself = 2;
 	sniper6ThirdSkill.target = SkillSelf;
 	sniper6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
 		self.bullets += self.sk.begin_upbullets;
 		battle.addSkillStat(self,self,&char_bat::targ,self.sk.up_tar);
 		self.allowrepeatatk = true;
 		battle.addSkillStat(self,self,&char_bat::splutterange,1);
-		battle.addSkillStat(self,self,&char_bat::normalAtkRate,180);
-		battle.addSkillStat(self,self,&char_bat::spluttercoefficient,120);
-		battle.logSkill(self.name+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (280% ATK, range-1 220% splash)!",1500);
+		battle.addSkillStat(self,self,&char_bat::normalAtkRate,105);
+		battle.addSkillStat(self,self,&char_bat::spluttercoefficient,35);
+		battle.addSkillStat(self,self,&char_bat::weaken,self.sk.selfweak);
+		battle.addSkillStat(self,self,&char_bat::updef_c,self.sk.updef_c);
+		battle.logSkill(self.name+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Weak, -100 DEF!",1500);
 	};
-	sniper6ThirdSkill.effectvanish = [](Fight &,char_bat &self,char_bat &){
+	sniper6ThirdSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
 		self.allowrepeatatk = false;
 		if(self.alive)self.bullets += self.sk.done_upbullets;
+		battle.addSkillStatus(self,&char_bat::stun,self.sk.stunself);
 	};
-	sniper6ThirdSkill.descrip = "Loads 3 rounds immediately (and 1 more on expiration). For three turns (blocks SP gain while continuing), normal attacks hit two targets (may repeat the same target) for 280% ATK with range-1 220% splash.";
+	sniper6ThirdSkill.descrip = "Loads 3 rounds immediately (and 1 more on expiration). For three turns (blocks SP gain while continuing), normal attacks hit two targets (may repeat the same target) for 205% ATK with range-1 135% splash, while the caster takes 30% more damage and loses 100 DEF. Stuns the caster for two turns on expiration.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
 	defender6ThirdSkill.uphp = 335;
-	defender6ThirdSkill.upatk_c = 50;
-	defender6ThirdSkill.updef_rate = 65;
+	defender6ThirdSkill.upatk_c = 30;
+	defender6ThirdSkill.updef_rate = 45;
 	defender6ThirdSkill.upres_c = 15;
-	defender6ThirdSkill.target = SkillAllAllies;
+	defender6ThirdSkill.tar = 3;
+	defender6ThirdSkill.target = SkillAlly;
 	defender6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		healSkillTarget(battle,self,targ);
+		const int healed = healSkillTarget(battle,self,targ);
 		battle.addSkillStat(self,targ,&char_bat::upatk_c,self.sk.upatk_c);
 		battle.addSkillStat(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat(self,targ,&char_bat::upres_c,self.sk.upres_c);
-		battle.noteEffect("335 HP heal, +50 ATK, +65% DEF, +15 RES (4 rounds)",targ);
+		battle.logSkill(self.name+" used Rui: restored "+to_string(healed)
+			+" HP and granted "+targ.name+" +30 ATK, +45% DEF, and +15 RES (4 rounds)!",1000);
 	};
-	defender6ThirdSkill.descrip = "Restores 335 HP to all living allies, then grants them +50 ATK, +65% DEF, and +15 RES for the next four enemy phases.";
+	defender6ThirdSkill.descrip = "Restores 335 HP to up to three allies, then grants them +30 ATK, +45% DEF, and +15 RES for the next four enemy phases.";
 
-	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,3,0,2,true);
-	wizard5ThirdSkill.atk_rate = 150;
+	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,4,0,1,true);
+	wizard5ThirdSkill.atk_rate = 130;
 	wizard5ThirdSkill.splutterange = 1;
-	wizard5ThirdSkill.spluttercoefficient = 300;
+	wizard5ThirdSkill.spluttercoefficient = 200;
+	wizard5ThirdSkill.uphp = -250;
 	wizard5ThirdSkill.anti_stun = 1;
 	wizard5ThirdSkill.silentime = 1;
 	wizard5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		const int before = self.hp;
+		self.hp = max(1,self.hp + self.sk.uphp);
+		if(before > self.hp)battle.noteSelf("lost " + to_string(before - self.hp) + " HP");
 		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
 		battle.addSkillStatus(targ,&char_bat::silent,self.sk.silentime);
@@ -665,29 +680,30 @@ static void Skills_Starting(){
 			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
 		}
 	};
-	wizard5ThirdSkill.descrip = "Deals 150% ATK arts damage to one enemy and splashes 300% ATK arts damage to adjacent enemies (range 1), stunning and silencing every target hit for one turn.";
+	wizard5ThirdSkill.descrip = "Costs 250 HP (cannot drop below 1 HP) to deal 130% ATK arts damage to one enemy and splash 200% ATK arts damage to adjacent enemies (range 1), stunning and silencing every target hit for one turn.";
 
-	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,5,true);
-	sniper5ThirdSkill.atk_rate = 240;
+	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,2,true);
+	sniper5ThirdSkill.atk_rate = 145;
+	sniper5ThirdSkill.combo = 2;
 	sniper5ThirdSkill.splutterange = 1;
-	sniper5ThirdSkill.spluttercoefficient = 240;
+	sniper5ThirdSkill.spluttercoefficient = 145;
 	sniper5ThirdSkill.anti_stun = 2;
 	sniper5ThirdSkill.ammoCost = 1;
 	sniper5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
 		battle.addSkillStatus(targ,&char_bat::stun,self.sk.anti_stun);
-		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.noteDamage(targ,dmg,"physical");
+		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+		battle.noteDamage(targ,dmg,"physical (2 hits)");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
-			battle.addSkillStatus(*nb,&char_bat::stun,self.sk.anti_stun);
-			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.spluttercoefficient,1,false);
-			battle.noteDamage(*nb,sdmg,"physical","Splash");
-			if(nb->alive && nb->stun > 0)battle.noteEffect("2 rounds of stun",*nb);
+			battle.addSkillStatus(*nb,&char_bat::stun,1);
+			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.spluttercoefficient,self.sk.combo,false);
+			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
+			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
 	};
-	sniper5ThirdSkill.descrip = "Spends 1 round of ammo to deal 240% ATK physical damage to one enemy and adjacent enemies (range 1), stunning every target hit for two turns.";
+	sniper5ThirdSkill.descrip = "Spends 2 rounds of ammo to deal two hits of 145% ATK physical damage to one enemy and adjacent enemies (range 1), stunning the primary target for two turns and splashed targets for one turn.";
 
 	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
 	knight5ThirdSkill.hindertick = false;
@@ -1404,40 +1420,40 @@ static const vector<MineEncounter> mineEncounters[] = {
 		{{Enemy2_1,Enemy2_2},RepeatableMineAward(365,90)},
 		{{Enemy2_2,Enemy2_3},RepeatableMineAward(405,110)},
 		{{Enemy2_1,Enemy2_3},RepeatableMineAward(435,120)},
-		{{Enemy2_1,Enemy2_2,Enemy2_2},RepeatableMineAward(465,130)},
-		{{Enemy2_1,Enemy2_2,Enemy2Boss},{0,0,580,1100}},
+		{{Enemy2_2,Enemy2_1,Enemy2_2},RepeatableMineAward(465,130)},
+		{{Enemy2_2,Enemy2_1,Enemy2Boss},{0,0,580,1100}},
 	},
 	{
-		{{Enemy3_1,Enemy3_1,Enemy3_3},RepeatableMineAward(390,140)},
+		{{Enemy3_1,Enemy3_3,Enemy3_1},RepeatableMineAward(390,140)},
 		{{Enemy3_2,Enemy3_4},RepeatableMineAward(430,160)},
-		{{Enemy3_1,Enemy3_3,Enemy3_3},RepeatableMineAward(465,180)},
-		{{Enemy3_2,Enemy3_3,Enemy3_4},RepeatableMineAward(500,200)},
-		{{Enemy3_1,Enemy3_2,Enemy3_3,Enemy3Boss},{0,0,620,2000}},
+		{{Enemy3_3,Enemy3_1,Enemy3_3},RepeatableMineAward(465,180)},
+		{{Enemy3_2,Enemy3_4,Enemy3_3},RepeatableMineAward(500,200)},
+		{{Enemy3_2,Enemy3_1,Enemy3_3,Enemy3Boss},{0,0,620,2000}},
 	},
 	{
-		{{Enemy4_1,Enemy4_1,Enemy4_2},RepeatableMineAward(440,210)},
-		{{Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(495,230)},
-		{{Enemy4_1,Enemy4_1,Enemy4_2,Enemy4_3},RepeatableMineAward(530,260)},
-		{{Enemy4_1,Enemy4_2,Enemy4_2,Enemy4_3},RepeatableMineAward(565,290)},
+		{{Enemy4_1,Enemy4_2,Enemy4_1},RepeatableMineAward(440,210)},
+		{{Enemy4_2,Enemy4_3,Enemy4_2},RepeatableMineAward(495,230)},
+		{{Enemy4_1,Enemy4_3,Enemy4_1,Enemy4_2},RepeatableMineAward(530,260)},
+		{{Enemy4_2,Enemy4_3,Enemy4_2,Enemy4_1},RepeatableMineAward(565,290)},
 		{{Enemy4_1,Enemy4_2,Enemy4_3,Enemy4_4},{0,0,715,3250}},
 	},
 	{
-		{{Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(515,310)},
-		{{Enemy5_2,Enemy5_2,Enemy5_3},RepeatableMineAward(570,350)},
-		{{Enemy5_1,Enemy5_1,Enemy5_2,Enemy5_3},RepeatableMineAward(620,400)},
-		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_4},RepeatableMineAward(660,450)},
+		{{Enemy5_1,Enemy5_3,Enemy5_2},RepeatableMineAward(515,310)},
+		{{Enemy5_2,Enemy5_3,Enemy5_2},RepeatableMineAward(570,350)},
+		{{Enemy5_1,Enemy5_3,Enemy5_1,Enemy5_2},RepeatableMineAward(620,400)},
+		{{Enemy5_1,Enemy5_3,Enemy5_2,Enemy5_4},RepeatableMineAward(660,450)},
 		{{Enemy5_1,Enemy5_2,Enemy5_3,Enemy5_5},{0,0,820,6250}},
 	},
 };
 
 // Row-major order of '@' in OBSERVATORY; row 5 is walked right-to-left, so [5][2] is stage 3 and [5][22] is stage 2.
 static const vector<MineEncounter> observatoryEncounters = {
-	{{Enemy5_3,Enemy5_4,EnemyObs1,EnemyObs1,EnemyObsBoss1},RepeatableMineAward(900,500),"In Chaos"},
-	{{Enemy5_4,EnemyObs5,EnemyObs3,EnemyObs3,EnemyObsBoss3},RepeatableMineAward(1000,600),"Lament Rain"},
-	{{Enemy5_1,Enemy5_2,EnemyObs2,EnemyObs2,EnemyObsBoss2},RepeatableMineAward(950,550),"Tojita Sekai"},
-	{{Enemy5_3,EnemyObs4,EnemyObs2,Enemy4_4,EnemyObsBoss4},RepeatableMineAward(1050,650),"Glitched Universe"},
-	{{Enemy5_1,Enemy5_2,EnemyObs1,EnemyObs4,EnemyObsBoss5},RepeatableMineAward(1100,700),"Melodiniq Codex"},
-	{{EnemyObs3,EnemyObs4,EnemyObs5,Enemy5_5,EnemyObsBoss6},{0,0,1500,10000},"Abyssgazer"},
+	{{EnemyObs1,Enemy5_3,EnemyObs1,Enemy5_4,EnemyObsBoss1},RepeatableMineAward(900,500),"In Chaos"},
+	{{EnemyObs5,EnemyObs3,Enemy5_4,EnemyObs3,EnemyObsBoss3},RepeatableMineAward(1000,600),"Lament Rain"},
+	{{Enemy5_2,EnemyObs2,Enemy5_1,EnemyObs2,EnemyObsBoss2},RepeatableMineAward(950,550),"Tojita Sekai"},
+	{{Enemy4_4,EnemyObs4,EnemyObs2,Enemy5_3,EnemyObsBoss4},RepeatableMineAward(1050,650),"Glitched Universe"},
+	{{EnemyObs4,Enemy5_1,Enemy5_2,EnemyObs1,EnemyObsBoss5},RepeatableMineAward(1100,700),"Melodiniq Codex"},
+	{{Enemy5_5,EnemyObs4,EnemyObs5,EnemyObs3,EnemyObsBoss6},{0,0,1500,10000},"Abyssgazer"},
 };
 
 static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
