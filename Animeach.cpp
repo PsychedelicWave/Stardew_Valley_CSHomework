@@ -53,7 +53,7 @@ static void upgradeExp(){
 	}
 	player.maxstamina = 28 + player.lv * 2;
 	if(player.lv == maxPlayerLevel)player.exp = 0;
-	if(player.lv != previousLevel)frameprintf("Your Lv increases!    %d  \u2192  %d\n",previousLevel,player.lv);
+	if(player.lv != previousLevel)frameprintfColor("Your Lv increases!    %d  \u2192  %d\n",previousLevel,player.lv);
 }
 
 void reward_ac(const settle &reward){
@@ -64,10 +64,10 @@ void reward_ac(const settle &reward){
 	player.gold += gold;
 
 	string payout;
-	if(exp != 0)payout = to_string(exp)+" Exp";
+	if(exp != 0)payout = colorNum(exp)+" Exp";
 	if(gold != 0){
 		if(!payout.empty())payout += ", ";
-		payout += to_string(gold)+" gold";
+		payout += colorNum(gold)+" gold";
 	}
 	if(!payout.empty())linepreep("You earn "+payout+".",2500);
 

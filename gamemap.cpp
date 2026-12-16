@@ -28,7 +28,7 @@ void gamemap::print() const{
 	const char avatar = player.facing >= 1 && player.facing <= 4 ? facing[player.facing] : 'v';
 	std::string rows;
 
-	frameprintf("%-10s  Equipped Tool:%-8s Stamina:%d/%d\n",name.c_str(),player.equipment ? player.equipment->name.c_str() : "None",player.stamina,player.maxstamina);
+	frameprintfColor("%-10s  Equipped Tool:%-8s Stamina:%d/%d\n",name.c_str(),player.equipment ? player.equipment->name.c_str() : "None",player.stamina,player.maxstamina);
 	for(int x = 0;x < sizx && x < 30;x++){
 		for(int y = 0;y < sizy && y < 30;y++){
 			if(here && x == player.locX && y == player.locY){
@@ -134,10 +134,10 @@ static bool hasEquipment(gameItemId id){
 
 static void plantProcess(farm* here){
 	menu pmenu;bool selected = false;
-	pmenu.pre = []{frameprintf("Choose one kind of crop to plant(You can harvest 2 days later):\n");};
+	pmenu.pre = []{frameprintfColor("Choose one kind of crop to plant(You can harvest %d days later):\n",2);};
 	function<void(gameItemId,string,bool)>addcate=[&](gameItemId id,string name,bool type){
 		if(categoryThings[id].stock <= 0)return;
-		pmenu.add("Plant "+name+" ("+to_string(categoryThings[id].stock)+" seeds left)",[here,id,type,&selected]{
+		pmenu.add("Plant "+name+" ("+colorNum(categoryThings[id].stock)+" seeds left)",[here,id,type,&selected]{
 			here->planted = true;
 			here->crop = type;
 			here->days_to_harvest = 2;
@@ -174,7 +174,7 @@ static void gatherProcess(resource &here,gameItemId item,gameItemId tool,int sta
 		linepreep("Not enough stamina!",1500);
 		return;
 	}
-	if(!confirmmenu([&]{frameprintf("\n%s (%d stamina)?\n",action.c_str(),stamina);}))return;
+	if(!confirmmenu([&]{frameprintfColor("\n%s (%d stamina)?\n",action.c_str(),stamina);}))return;
 	player.stamina -= stamina;
 	categoryThings[item].stock++;
 	here.days_to_revive = 3;
@@ -216,10 +216,10 @@ void challengeProcess(challenge &here,const string &mapName,bool resonance/*=fal
 	}
 	pmenu.add("",nullfunc,nullreq,truefunc);
 	if(stamina > 0){
-		pmenu.add("Challenge ("+to_string(stamina)+" stamina)",[&]{accepted = true;},
+		pmenu.add("Challenge ("+colorNum(stamina)+" stamina)",[&]{accepted = true;},
 			{{[stamina]{return player.stamina >= stamina;},"Not enough stamina!"}});
 	}
-	else pmenu.add("Challenge (0 stamina)",[&]{accepted = true;});
+	else pmenu.add("Challenge ("+colorNum(0)+" stamina)",[&]{accepted = true;});
 	showmenu(pmenu,[&]{return accepted;});
 	if(!accepted || !manageteam_beforegame())return;
 	for(const character *who : playerteam.ch){

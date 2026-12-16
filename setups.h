@@ -51,6 +51,9 @@ constexpr const char *CLR_GREEN  = "\033[32m";
 constexpr const char *CLR_BGREEN = "\033[92m";
 constexpr const char *CLR_GRAY   = "\033[38;5;247m";
 constexpr const char *CLR_PURPLE = "\033[38;5;135m";
+
+inline std::string colorNum(int value){ return std::string(CLR_BLUE) + std::to_string(value) + CLR_RESET; }
+std::string colorizeValues(const std::string &text);
 int W_cos(int x);
 int between(int le,int targ,int ri);
 void linepreep(const char st[],int minisec);

@@ -34,10 +34,10 @@ void pl_cent(){
 		frameprintf("%s",player.name.c_str());
 		frameprintf("\nPersonal Signature:");
 		frameprintf("%s",player.per_sig.c_str());
-		frameprintf("\n\nLevel:%-14d",player.lv);
-		if(player.lv < maxPlayerLevel)frameprintf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
+		frameprintfColor("\n\nLevel:%-14d",player.lv);
+		if(player.lv < maxPlayerLevel)frameprintfColor("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
 		else frameprintf("Max Level");
-		frameprintf("\nGold:%-15d",player.gold);
+		frameprintfColor("\nGold:%-15d",player.gold);
 	};
 	pmenu.add("Change your name",[]{
 		string shorttime,cinstr;
@@ -113,7 +113,7 @@ void others(){
 
 void shop(){
 	menu pmenu;
-	pmenu.pre = []{frameprintf("Gold:%d\n",player.gold);};
+	pmenu.pre = []{frameprintfColor("Gold:%d\n",player.gold);};
 	const vector<pair<funcbool,string> > shopReq = {
 		{miningSuppliesAccepted,"Turn in Gather Mining Supplies first."}
 	};

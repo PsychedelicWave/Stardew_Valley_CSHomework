@@ -69,7 +69,7 @@ bool buy_prog(const shopthing &item){
 	const string name = shopItemDisplayName(item);
 	if(item.tybuy == shopItem){
 		clearScreen();
-		if(!confirmmenu([&]{frameprintf("Buy 1 %s for %d gold?\n",name.c_str(),item.sunning);}))return false;
+		if(!confirmmenu([&]{frameprintfColor("Buy %d %s for %d gold?\n",1,name.c_str(),item.sunning);}))return false;
 		player.gold -= item.sunning;
 		categoryThings[item.itemId].stock++;
 		return true;
@@ -78,7 +78,7 @@ bool buy_prog(const shopthing &item){
 	const bool hiring = item.tybuy == shopCharacter;
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("%s\nPrice: %d gold\nGold: %d\n",name.c_str(),item.sunning,player.gold);
+		frameprintfColor("%s\nPrice: %d gold\nGold: %d\n",name.c_str(),item.sunning,player.gold);
 	};
 	pmenu.footer = "Press [c] to cancel";
 	bool confirmed = false;
@@ -89,7 +89,7 @@ bool buy_prog(const shopthing &item){
 	pmenu.add(hiring ? "Hire" : "Buy",[&]{
 		clearScreen();
 		confirmed = confirmmenu([&]{
-			frameprintf("%s \"%s\" for %d gold?\n",hiring ? "Hire" : "Buy",name.c_str(),item.sunning);
+			frameprintfColor("%s \"%s\" for %d gold?\n",hiring ? "Hire" : "Buy",name.c_str(),item.sunning);
 		});
 	});
 	showmenu(pmenu,[&]{return confirmed;});
@@ -104,8 +104,8 @@ bool buy_prog(const shopthing &item){
 	else weaponpin[item.itemId].sumhave++;
 
 	clearScreen();
-	frameprintf("%s \"%s\" for %d gold. ",hiring ? "Hired" : "Bought",name.c_str(),item.sunning);
-	linepreep("Gold remaining: " + to_string(player.gold),3000);
+	frameprintfColor("%s \"%s\" for %d gold. ",hiring ? "Hired" : "Bought",name.c_str(),item.sunning);
+	linepreep("Gold remaining: " + colorNum(player.gold),3000);
 	return true;
 }
 
@@ -114,7 +114,7 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 	// Display an interactive shop menu backed by fixed-size catalog array items.
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("%s\nGold: %d\n",title,player.gold);
+		frameprintfColor("%s\nGold: %d\n",title,player.gold);
 		pmenu.opts.clear();
 		for(const shopthing &item : items){
 			if(!validShopItem(item))continue;
@@ -122,7 +122,7 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 			ostringstream label;
 			if(item.tybuy == shopItem){
 				const gameitem &stock = categoryThings[item.itemId];
-				label << stock.name << " (" << stock.stock << " owned) - " << item.sunning << " gold";
+				label << stock.name << " (" << colorNum(stock.stock) << " owned) - " << colorNum(item.sunning) << " gold";
 				pmenu.add(label.str(),[&item]{buy_prog(item);},nullreq,owned ? truefunc : falsefunc);
 				continue;
 			}
@@ -130,9 +130,9 @@ static void openShop(const char *title,const shopthing (&items)[N]){
 			const int star = hiring ? charapin[item.itemId].star : weaponpin[item.itemId].star;
 			const string &plainName = shopItemName(item);
 			const size_t pad = plainName.size() < 24 ? 24 - plainName.size() : 1;
-			label << shopItemDisplayName(item) << string(pad,' ') << star << "*  " << item.sunning << " gold";
+			label << shopItemDisplayName(item) << string(pad,' ') << colorNum(star) << "*  " << colorNum(item.sunning) << " gold";
 			if(hiring && owned)label << "  (Hired)";
-			else if(!hiring && weaponpin[item.itemId].sumhave > 0)label << "  (" << weaponpin[item.itemId].sumhave << " owned)";
+			else if(!hiring && weaponpin[item.itemId].sumhave > 0)label << "  (" << colorNum(weaponpin[item.itemId].sumhave) << " owned)";
 			pmenu.add(label.str(),[&item]{buy_prog(item);},nullreq,(hiring && owned) ? truefunc : falsefunc);
 		}
 	};
@@ -154,16 +154,16 @@ void sellshop(){
 	const MaterialPrice prices[] = {{carrotId,20},{pumpkinId,55},{woodId,5},{rockId,2},{mineId,8}};
 	menu pmenu;
 	pmenu.pre = [&]{
-		frameprintf("Sell Products\nGold: %d\n",player.gold);
+		frameprintfColor("Sell Products\nGold: %d\n",player.gold);
 		pmenu.opts.clear();
 		for(const MaterialPrice &entry : prices){
 			gameitem &item = categoryThings[entry.id];
 			if(item.stock <= 0)continue;
 			const int price = entry.price;
-			string label = item.name+" ("+to_string(item.stock)+" owned) - "+to_string(price)+" gold";
+			string label = item.name+" ("+colorNum(item.stock)+" owned) - "+colorNum(price)+" gold";
 			pmenu.add(label,[&item,price]{
 				clearScreen();
-				if(confirmmenu([&]{frameprintf("Sell 1 %s for %d gold?\n",item.name.c_str(),price);})){
+				if(confirmmenu([&]{frameprintfColor("Sell %d %s for %d gold?\n",1,item.name.c_str(),price);})){
 					item.stock--;
 					player.gold += price;
 				}
@@ -284,7 +284,7 @@ static const size_t weaponLabelMax = 72;
 static string weaponlabel(const weapon &item,const vector<character*> &owners,bool shorten = true){
 	// Format a weapon list entry with stock count and current wearers.
 	// owners: characters equipping item; shorten: compact long wearer lists to fit 80 columns.
-	const string stock = item.name + " (" + to_string(item.sumhave);
+	const string stock = item.name + " (" + colorNum(item.sumhave);
 	if(owners.empty())return stock + ")";
 
 	const string first = stock + ", Equipped by:" + owners.front()->displayName();
@@ -293,9 +293,9 @@ static string weaponlabel(const weapon &item,const vector<character*> &owners,bo
 	label += ")";
 	if(!shorten || visibleWidth(label) <= weaponLabelMax)return label;
 
-	const string compact = first + " +" + to_string(owners.size() - 1) + ")";
+	const string compact = first + " " + CLR_BLUE + "+" + to_string(owners.size() - 1) + CLR_RESET + ")";
 	if(owners.size() > 1 && visibleWidth(compact) <= weaponLabelMax)return compact;
-	return stock + ", " + to_string(owners.size()) + " equipped)";
+	return stock + ", " + colorNum(static_cast<int>(owners.size())) + " equipped)";
 }
 
 static bool exchangeWeapon(character &x,const weapon &item,const vector<character*> &owners){
@@ -344,23 +344,25 @@ static void printSkillDescription(const string &description){
 		string line,word;
 		while(words >> word){
 			if(!line.empty() && line.size() + 1 + word.size() > lineWidth){
-				frameprintf("%s\n",line.c_str());
+				frameprintf("%s\n",colorizeValues(line).c_str());
 				line.clear();
 			}
 			if(!line.empty())line += ' ';
 			line += word;
 		}
-		frameprintf("%s\n",line.c_str());
+		frameprintf("%s\n",colorizeValues(line).c_str());
 	}
 }
 
 static void printSkillHeader(const skill &sk){
 	// Render a 2-line aligned skill header (name/SP/duration, then detached/action flags) and wrapped body.
 	const string title = "Skill: " + sk.name;
-	const string sp = "SP: " + to_string(sk.firsp) + "/" + to_string(sk.needsp);
-	if(title.size() >= 37)frameprintf("%s  %-14s",title.c_str(),sp.c_str());
-	else frameprintf("%-38s%-14s",title.c_str(),sp.c_str());
-	if(sk.last > 0)frameprintf("Duration: %d",sk.last);
+	const string plainSp = "SP: " + to_string(sk.firsp) + "/" + to_string(sk.needsp);
+	const string coloredSp = "SP: " + colorNum(sk.firsp) + "/" + colorNum(sk.needsp);
+	const size_t spPad = plainSp.size() < 14 ? 14 - plainSp.size() : 1;
+	if(title.size() >= 37)frameprintf("%s  %s%s",title.c_str(),coloredSp.c_str(),string(spPad,' ').c_str());
+	else frameprintf("%-38s%s%s",title.c_str(),coloredSp.c_str(),string(spPad,' ').c_str());
+	if(sk.last > 0)frameprintfColor("Duration: %d",sk.last);
 	else if(sk.last < 0)frameprintf("Duration: Permanent");
 	frameprintf("\n");
 	const char *modeTag = sk.last == 0 ? "Type: Instant"
@@ -389,8 +391,8 @@ static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 		frameprintf("%s   [%s]   ",x.displayName().c_str(),characterClassName(x.kind));
 		for(int i = 0;i < x.star;i++)frameprintf("\u2605");
 		frameprintf("\n");
-		frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.hp)).c_str());
-		frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
+		frameprintfColor("ATK: %-10dHP: %d\n",x.atk,x.hp);
+		frameprintfColor("DEF: %-10dRES: %d\n",x.def,x.res);
 		if(x.sk){
 			frameprintf("\n");
 			printSkillHeader(*x.sk);
@@ -437,8 +439,8 @@ static void weaponinfo(const weapon &item){
 	clearScreen();
 	frameprintf("%s   ",item.name.c_str());
 	for(int i = 0;i < item.star;i++)frameprintf("\u2605");
-	frameprintf("\n%-15s%-15s\n",("ATK Bonus: " + to_string(item.atk)).c_str(),("DEF Bonus: " + to_string(item.def)).c_str());
-	frameprintf("%-15s%-15s",("RES Bonus: " + to_string(item.res)).c_str(),(string("Type: ") + weaponkindname(item.kind)).c_str());
+	frameprintfColor("\nATK Bonus: %-4dDEF Bonus: %d\n",item.atk,item.def);
+	frameprintfColor("RES Bonus: %-4dType: %s",item.res,weaponkindname(item.kind));
 	const auto owners = weaponOwners(item);
 	if(visibleWidth(weaponlabel(item,owners,false)) > weaponLabelMax){
 		frameprintf("\nEquipped by:");
@@ -463,10 +465,10 @@ void enemyinfo(EnemyId id){
 	const char_bat &x = enemyCatalog[id];
 	clearScreen();
 	frameprintf("%s\n",x.displayName().c_str());
-	frameprintf("%-15s%-15s\n",("ATK: " + to_string(x.atk)).c_str(),("HP: " + to_string(x.maxhp)).c_str());
-	frameprintf("%-15s%-15s\n",("DEF: " + to_string(x.def)).c_str(),("RES: " + to_string(x.res)).c_str());
-	if(x.combo > 1)frameprintf("Combo: %dx   ",x.combo);
-	if(x.revive > 0)frameprintf("Revive: %dx",x.revive);
+	frameprintfColor("ATK: %-10dHP: %d\n",x.atk,x.maxhp);
+	frameprintfColor("DEF: %-10dRES: %d\n",x.def,x.res);
+	if(x.combo > 1)frameprintfColor("Combo: %dx   ",x.combo);
+	if(x.revive > 0)frameprintfColor("Revive: %dx",x.revive);
 	if(x.sk.effect){
 		frameprintf("\n\n");
 		printSkillHeader(x.sk);
@@ -549,7 +551,7 @@ void categorymenu(){
 		pmenu.opts.clear();
 		for(gameitem &item : categoryThings){
 			if(item.stock <= 0)continue;
-			pmenu.add(item.name+" ("+to_string(item.stock)+")",[&item]{
+			pmenu.add(item.name+" ("+colorNum(item.stock)+")",[&item]{
 				if(item.edible > 0)eatitmenu(item);
 				else equipitmenu(item);
 			});
@@ -569,9 +571,9 @@ static void printTaskInfo(const task &item){
 	// Render a task's title, status, description, and reward breakdown into the frame buffer.
 	frameprintf("%s [%s]\n%s\n",item.name.c_str(),taskStatus(item),item.descrip.c_str());
 	frameprintf("\nRewards\n");
-	if(item.award.goldex)frameprintf("%d gold\n",item.award.goldex);
-	if(item.award.exp)frameprintf("%d EXP\n",item.award.exp);
-	if(item.weaponReward)frameprintf("%d-star %s\n",item.weaponReward->star,item.weaponReward->name.c_str());
+	if(item.award.goldex)frameprintfColor("%d gold\n",item.award.goldex);
+	if(item.award.exp)frameprintfColor("%d EXP\n",item.award.exp);
+	if(item.weaponReward)frameprintfColor("%d-star %s\n",item.weaponReward->star,item.weaponReward->name.c_str());
 }
 
 static void taskinfo(task &item){

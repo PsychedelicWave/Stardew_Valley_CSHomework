@@ -97,10 +97,10 @@ int main(){
 void mainmenu(){
 	playHereBGM();
 	funcvoid pre = [&]{
-		frameprintf("Welcome,%s!       Lv.%d     ",player.name.c_str(),player.lv);
-		if(player.lv < maxPlayerLevel)frameprintf("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
+		frameprintfColor("Welcome,%s!       Lv.%d     ",player.name.c_str(),player.lv);
+		if(player.lv < maxPlayerLevel)frameprintfColor("Exp:%d/%d",player.exp,lvneed[player.lv + 1]);
 		else frameprintf("Max Level");
-		frameprintf("\nDay:%-5dStamina:%d/%-4dgold:%-5d",player.day,player.stamina,player.maxstamina,player.gold);
+		frameprintfColor("\nDay:%-5dStamina:%d/%-4dgold:%-5d",player.day,player.stamina,player.maxstamina,player.gold);
 	};
 	menu pmenu;
 	pmenu.pre = pre;

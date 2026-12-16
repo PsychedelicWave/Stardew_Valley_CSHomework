@@ -3,6 +3,7 @@
 
 #include<algorithm>
 #include<cassert>
+#include<cctype>
 #include<windows.h>
 #include<conio.h>
 
@@ -93,6 +94,48 @@ string colorizeIntFormat(const char *format){
 		if(format[j])j++;
 		out.append(format + i,j - i);
 		i = j;
+	}
+	return out;
+}
+
+string colorizeValues(const string &text){
+	// Highlight standalone numeric values ([+-]?\d+%?) in CLR_BLUE, preserving ANSI spans and embedded digits (e.g. 2000VOLT).
+	string out;
+	out.reserve(text.size() + 32);
+	bool inColor = false;
+	for(size_t i = 0;i < text.size();i++){
+		if(text[i] == '\033' && i + 1 < text.size() && text[i + 1] == '['){
+			size_t j = i + 2;
+			while(j < text.size() && !((text[j] >= 'A' && text[j] <= 'Z') || (text[j] >= 'a' && text[j] <= 'z')))j++;
+			if(j < text.size())j++;
+			const string seq = text.substr(i,j - i);
+			inColor = (seq != CLR_RESET);
+			out += seq;
+			i = j - 1;
+			continue;
+		}
+		if(inColor){
+			out += text[i];
+			continue;
+		}
+		const bool prevBoundary = (i == 0 || !isalnum(static_cast<unsigned char>(text[i - 1])));
+		if(prevBoundary){
+			const bool hasSign = (text[i] == '+' || text[i] == '-') && i + 1 < text.size()
+				&& isdigit(static_cast<unsigned char>(text[i + 1]));
+			if(hasSign || isdigit(static_cast<unsigned char>(text[i]))){
+				size_t j = hasSign ? i + 1 : i;
+				while(j < text.size() && isdigit(static_cast<unsigned char>(text[j])))j++;
+				if(j < text.size() && text[j] == '%')j++;
+				if(j == text.size() || !isalnum(static_cast<unsigned char>(text[j]))){
+					out += CLR_BLUE;
+					out.append(text,i,j - i);
+					out += CLR_RESET;
+					i = j - 1;
+					continue;
+				}
+			}
+		}
+		out += text[i];
 	}
 	return out;
 }

@@ -30,7 +30,7 @@ static bool matchWordAt(const string &text,size_t pos,const char *word){
 }
 
 static string colorizeBattleLog(const string &msg){
-	// Color battle numeric values (blue) and buff/debuff terms (cyan/red), preserving pre-colored spans and digits inside names (e.g. 2000VOLT).
+	// Color buff/debuff keywords (cyan/red) and numeric values (blue), preserving pre-colored spans and embedded digits.
 	string out;
 	out.reserve(msg.size() + 64);
 	bool inColor = false;
@@ -51,20 +51,6 @@ static string colorizeBattleLog(const string &msg){
 		}
 		const bool prevBoundary = (i == 0 || !isalnum(static_cast<unsigned char>(msg[i - 1])));
 		if(prevBoundary){
-			const bool hasSign = (msg[i] == '+' || msg[i] == '-') && i + 1 < msg.size()
-				&& isdigit(static_cast<unsigned char>(msg[i + 1]));
-			if(hasSign || isdigit(static_cast<unsigned char>(msg[i]))){
-				size_t j = hasSign ? i + 1 : i;
-				while(j < msg.size() && isdigit(static_cast<unsigned char>(msg[j])))j++;
-				if(j < msg.size() && msg[j] == '%')j++;
-				if(j == msg.size() || !isalnum(static_cast<unsigned char>(msg[j]))){
-					out += CLR_BLUE;
-					out.append(msg,i,j - i);
-					out += CLR_RESET;
-					i = j - 1;
-					continue;
-				}
-			}
 			const pair<const char*,const char*> terms[] = {
 				{"HP/round recovery",CLR_CYAN},
 				{"Stun Resist",CLR_CYAN},
@@ -99,7 +85,7 @@ static string colorizeBattleLog(const string &msg){
 		}
 		out += msg[i];
 	}
-	return out;
+	return colorizeValues(out);
 }
 
 static string wrapLogText(const string &msg,size_t maxWidth = 75){
