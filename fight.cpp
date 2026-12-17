@@ -981,7 +981,7 @@ void Fight::opt_menu(int i){
 		},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
 		if(ready)pmenu.add(skilname,[&]{skillmenu(i);},{
 			make_pair([&]{return !chara[i].insupply;},"Supplying..."),
-			make_pair([&]{return chara[i].bullets >= chara[i].sk.actualAmmo();},"Not enough bullets!")
+			make_pair([&]{return chara[i].bullets + chara[i].sk.begin_upbullets >= chara[i].sk.actualAmmo();},"Not enough bullets!")
 		},disabled);
 		if(chara[i].inskill > 0 && !chara[i].sk.hindertick){
 			pmenu.add("Stop the skill",[&]{skill_done(chara[i],true);});
@@ -1039,7 +1039,7 @@ void Fight::enemyRound(){
 	for(int i = 0;i < ensum && !endgame();i++){
 		char_bat &exct = frisk[i];
 		if(exct.stun || !exct.alive)continue;
-		if(skillready(exct) && !exct.silent && exct.bullets >= exct.sk.actualAmmo()){
+		if(skillready(exct) && !exct.silent && exct.bullets + exct.sk.begin_upbullets >= exct.sk.actualAmmo()){
 			runSkillComponents(exct,exct.sk.effects,true);
 			if(exct.acted || exct.stun || !exct.alive || endgame())continue;
 		}

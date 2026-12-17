@@ -382,23 +382,34 @@ static void Skills_Starting(){
 	initSkill(sniper5Skill,"Seiza Ni Naretara",1,4,2,2,true);
 	sniper5Skill.hindertick = false;
 	sniper5Skill.atk_rate = 300;
+	sniper5Skill.splashrange = 1;
+	sniper5Skill.splashrate = 50;
+	sniper5Skill.defpierce = 45;
 	sniper5Skill.upatk_rate = 50;
 	sniper5Skill.up_combo = 1;
 	sniper5Skill.ammoCost = 1;
 	sniper5Skill.anti_stun = 3;
 	sniper5Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
+		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.noteDamage(targ,dmg,"physical");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("3 rounds of stun",targ);
+		for(char_bat *nb : splashed){
+			if(!nb->alive)continue;
+			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,1,false,self.sk.defpierce);
+			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,2);
+			battle.noteDamage(*nb,sdmg,"physical","Splash");
+			if(nb->alive && nb->stun > 0)battle.noteEffect("2 rounds of stun",*nb);
+		}
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
-		battle.logSkill(self.displayName()+" has done "+to_string(dmg)+" physical damage"
-			+(targ.alive && targ.stun > 0 ? " and applied 3 rounds of stun" : "")
-			+" to "+targ.displayName()+" (+50% ATK and 2-hit next turn)!",1500,&targ);
+		battle.noteSelf("+50% ATK & 2-hit attacks (2 rounds)");
 	},true}};
 	sniper5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,self,&char_bat::stun,1,2);
 	}}};
-	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy and apply 3 turns of stun, and while active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
+	sniper5Skill.descrip = "Spends 1 ammo to immediately deal range-1 physical splash damage ignoring 45% DEF (300% primary, 50% splash) to one enemy, applies 3 turns of stun to the primary target and applies 2 turns of stun to splashed targets, and while active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
@@ -786,6 +797,8 @@ static void Skills_Starting(){
 
 	initSkill(sniper6FourthSkill,"Sacrosanct",1,6,3,3,true);
 	sniper6FourthSkill.begin_upbullets = 4;
+	sniper6FourthSkill.done_upbullets = 2;
+	sniper6FourthSkill.ammoCost = 1;
 	sniper6FourthSkill.upatk_rate = 120;
 	sniper6FourthSkill.atk_rate = 135;
 	sniper6FourthSkill.combo = 2;
@@ -809,14 +822,17 @@ static void Skills_Starting(){
 		},true},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,30,true);
-			battle.logSkill(self.displayName()+" gained 2-hit normal attacks and 30% Pierce (3 rounds)!",1000);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,40,true);
+			battle.logSkill(self.displayName()+" gained 2-hit normal attacks and 40% Pierce (3 rounds)!",1000);
 		}}
 	};
-	sniper6FourthSkill.descrip = "Immediately loads 4 ammo, and while active, caster gains Hide, Visualize, and +120% ATK; immediately deals 2 hits of 135% ATK physical damage ignoring 65% DEF to one enemy and applies 2 turns of stun; while active, caster gains 2-hit normal attacks and 30% Pierce.";
+	sniper6FourthSkill.effectvanish = {{SkillSelf,[](Fight &,char_bat &self,char_bat &){
+		if(self.alive)self.bullets += self.sk.done_upbullets;
+	}}};
+	sniper6FourthSkill.descrip = "Immediately loads 4 ammo, and while active, caster gains Hide, Visualize, and +120% ATK; spends 2 ammo to immediately deal 2 hits of 135% ATK physical damage ignoring 65% DEF to one enemy and apply 2 turns of stun; while active, caster gains 2-hit normal attacks and 40% Pierce. On expiration, loads 2 ammo.";
 
-	initSkill(knight6FourthSkill,"Starry",0,7,4,5);
-	knight6FourthSkill.upmaxhp_rate = 30;
+	initSkill(knight6FourthSkill,"Starry",0,8,4,6);
+	knight6FourthSkill.upmaxhp_rate = 20;
 	knight6FourthSkill.upres_c = 10;
 	knight6FourthSkill.upatk_rate = 105;
 	knight6FourthSkill.up_combo = 1;
@@ -825,18 +841,18 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::atkrate,115);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upmaxhp_rate,self.sk.upmaxhp_rate);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
-			battle.noteEffect("ATK scaled to 115%, +30% Max HP & +10 RES (4 rounds)",targ);
+			battle.noteEffect("ATK scaled to 115%, +20% Max HP & +10 RES (4 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,40,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,30,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,40,true);
-			battle.noteSelf("+105% ATK, +1 combo, 40% Pierce, 140% primary & range-1 splash (4 rounds)");
+			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, 140% primary & range-1 splash (4 rounds)");
 		}}
 	};
-	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +30% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 40% Pierce, and 2-hit range-1 splash normal attacks (140% primary).";
+	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (140% primary).";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
