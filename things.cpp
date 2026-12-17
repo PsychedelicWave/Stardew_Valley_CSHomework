@@ -435,14 +435,16 @@ static void Skills_Starting(){
 
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
 	defender5Skill.uphp = 458;
-	defender5Skill.protection = 31;
+	defender5Skill.protection = 19;
+	defender5Skill.upmaxhp_rate = 35;
 	defender5Skill.effects = {{SkillAlly,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::upmaxhp_rate,self.sk.upmaxhp_rate);
 		battle.logSkill(self.displayName()+" used Wasurete Yaranai: restored "+to_string(healed)
-			+" HP and granted "+targ.displayName()+" 31% Protection for 2 rounds!",1000);
+			+" HP and granted "+targ.displayName()+" 19% Protection and +35% Max HP for 2 rounds!",1000);
 	}}};
-	defender5Skill.descrip = "Immediately restores 458 HP to up to 2 allies, and while active, those allies gain 31% Protection.";
+	defender5Skill.descrip = "Immediately restores 458 HP to up to 2 allies, and while active, those allies gain 19% Protection and +35% Max HP.";
 
 	initSkill(defender6Skill,"Ex-Otogibanashi",0,6,3,5);
 	defender6Skill.uphp = 168;
