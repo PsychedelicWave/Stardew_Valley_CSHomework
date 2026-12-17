@@ -293,6 +293,15 @@ static void castSkillHeal(Fight &battle,char_bat &self,char_bat &targ){
 		+(&self == &targ ? "itself" : targ.displayName())+"!",1500);
 }
 
+static char_bat *lowestMaxHpNeighbor(Fight &battle,char_bat &self){
+	// Return the living distance-1 adjacent teammate with the lowest effective max HP (leftmost on tie), or nullptr.
+	char_bat *best = nullptr;
+	for(char_bat *nb : battle.splashTargets(self,1)){
+		if(!best || cal_maxhp(*nb) < cal_maxhp(*best))best = nb;
+	}
+	return best;
+}
+
 static void Skills_Starting(){
 	// Configure all playable character and enemy skill definitions and skillComponent lists.
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
@@ -857,7 +866,7 @@ static void Skills_Starting(){
 	}}};
 	sniper6FourthSkill.descrip = "Immediately loads 4 ammo, and while active, caster gains Hide, Visualize, and +120% ATK; spends 2 ammo to immediately deal 2 hits of 135% ATK physical damage ignoring 65% DEF to one enemy and apply 2 turns of stun; while active, caster gains 2-hit normal attacks and 40% Pierce. On expiration, loads 2 ammo.";
 
-	initSkill(knight6FourthSkill,"Starry",0,8,4,6);
+	initSkill(knight6FourthSkill,"Starry",0,9,4,7);
 	knight6FourthSkill.upmaxhp_rate = 20;
 	knight6FourthSkill.upres_c = 10;
 	knight6FourthSkill.upatk_rate = 105;
@@ -878,25 +887,25 @@ static void Skills_Starting(){
 			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, 140% primary & range-1 splash (4 rounds)");
 		}}
 	};
-	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (140% primary).";
+	knight6FourthSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStat_Timeonly(self,self,&char_bat::wither,140,3,true);
+	}}};
+	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (140% primary). On expiration, applies 3 turns of 140 Wither to caster.";
 
-	initSkill(defender6FourthSkill,"Twin Bloom",0,3,3,3);
+	initSkill(defender6FourthSkill,"Twin Bloom",0,4,3,0);
 	defender6FourthSkill.hindertick = false;
 	defender6FourthSkill.upatk_rate = 20;
 	defender6FourthSkill.protection = 16;
 	defender6FourthSkill.uphp = 211;
 	defender6FourthSkill.effects = {
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			const auto neighbors = battle.splashTargets(self,1);
-			string names;
-			for(char_bat *nb : neighbors){
+			char_bat *nb = lowestMaxHpNeighbor(battle,self);
+			if(nb){
 				battle.addSkillStat_Skillonly(self,*nb,&char_bat::hidden,1);
 				battle.addSkillStat_Skillonly(self,*nb,&char_bat::upatk_rate,self.sk.upatk_rate);
-				if(!names.empty())names += ", ";
-				names += nb->displayName();
 			}
 			battle.logSkill(self.displayName()+" activated Twin Bloom"
-				+(names.empty() ? ": no adjacent teammates in range!" : ": granted Hide and +20% ATK (3 rounds) to " + names + "!"),1000);
+				+(!nb ? ": no adjacent teammates in range!" : ": granted Hide and +20% ATK (3 rounds) to " + nb->displayName() + "!"),1000);
 		}},
 		{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,25);
@@ -907,17 +916,16 @@ static void Skills_Starting(){
 		}}
 	};
 	defender6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		const auto neighbors = battle.splashTargets(self,1);
+		char_bat *nb = lowestMaxHpNeighbor(battle,self);
 		string healedInfo;
-		for(char_bat *nb : neighbors){
+		if(nb){
 			const int healed = healSkillTarget(battle,self,*nb);
-			if(!healedInfo.empty())healedInfo += ", ";
-			healedInfo += nb->displayName() + " (+" + to_string(healed) + " HP)";
+			healedInfo = nb->displayName() + " (+" + to_string(healed) + " HP)";
 		}
 		battle.logSkill(self.displayName()+" ended Twin Bloom manually"
 			+(healedInfo.empty() ? ": no adjacent teammates to heal!" : ": healed " + healedInfo + "!"),1000);
 	}}};
-	defender6FourthSkill.descrip = "While active, adjacent teammates (distance 1) gain Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to adjacent teammates (distance 1).";
+	defender6FourthSkill.descrip = "While active, the adjacent teammate (distance 1) with the lowest max HP gains Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to the adjacent teammate (distance 1) with the lowest max HP.";
 
 	initSkill(wizard6FourthSkill,"Morning Dew",0,5,3,4);
 	wizard6FourthSkill.hindertick = false;
