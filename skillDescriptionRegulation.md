@@ -6,14 +6,14 @@
 
 ## 一、通用正文结构与排序规则（中英文一致）
 
-### 1. 顶层分段与分号分隔
+### 1. 顶层段落与标点分隔
 
-所有技能正文严格按照以下 **4 类顶层分段** 依次排列（不存在的分段直接省略），**每个独立部分（如每一个 `skillComponent`、结束段落、手动关闭段落、其他段落）之间统一使用分号（中文 `；` / 英文 `; `）隔开**，同一部分内部使用逗号与连词连接：
+所有技能正文严格按照以下 **4 类顶层段落** 依次排列（不存在的段落直接省略）：**同一段落内各个独立部分（即每一个 `skillComponent`）之间统一使用分号（中文 `；` / 英文 `; `）隔开**，同一组件内部使用逗号与连词连接；**开启效果段落、结束段落、手动关闭段落、其他段落之间统一使用句号（中文 `。` / 英文 `. `）隔开**（英文新句首字母大写）：
 
-1. **开启效果各部分**（`effects`）：严格按组件列表与回调内部的**实际执行顺序**依次叙述（施法代价如耗弹/自损生命写在该部分最前；先上减益再结算伤害的效果直接按执行顺序先写减益再写伤害，不再加注「先于本次伤害生效」）。
-2. **结束效果各部分**（`effectvanish`）：以 `技能结束时...` / `on expiration, ...` 引导，按执行顺序叙述。
-3. **手动关闭效果各部分**（`effectManualVanish`）：以 `手动关闭时...` / `if stopped manually, ...` 引导，按执行顺序叙述。
-4. **其他**：不属于具体执行步骤的附加条件说明或特殊被动修饰（如 `Kaguya` 持有特定增益时的强化条件），以 `其他：...` / `other: ...` 引导放在最后。
+1. **开启效果段落**（`effects`）：严格按组件列表与回调内部的**实际执行顺序**依次叙述，各 `skillComponent` 之间用分号隔开（施法代价如耗弹/自损生命写在该部分最前；先上减益再结算伤害的效果直接按执行顺序先写减益再写伤害，不再加注「先于本次伤害生效」）。
+2. **结束段落**（`effectvanish`）：以 `技能结束时...` / `On expiration, ...` 引导，按执行顺序叙述（多个组件之间用分号隔开）。
+3. **手动关闭段落**（`effectManualVanish`）：以 `手动关闭时...` / `If stopped manually, ...` 引导，按执行顺序叙述（多个组件之间用分号隔开）。
+4. **其他段落**：不属于具体执行步骤的附加条件说明或特殊被动修饰（如 `Kaguya` 持有特定增益时的强化条件），放在最后直接陈述，**不加 `其他：` / `other: ` 开头**。
 
 ### 2. 独立 Buff 与绑定 Buff 的句式区分及前缀去重
 
@@ -68,9 +68,8 @@ Skill: Reply                          SP: 3/3       Duration: 1
 Type: Detached                        Action: Action-Consuming
 While active, caster gains Hide and 17% Protection; immediately deals
 155% primary ATK physical damage with range-1 splash to up to 2 enemies;
-immediately restores 168 HP to up to 3 allies; other: if caster has
-HPRec or StunResist, splash range increases by 1 and healing increases
-to 1.5x.
+immediately restores 168 HP to up to 3 allies. If caster has HPRec or
+StunResist, splash range increases by 1 and healing increases to 1.5x.
 ```
 
 先上减益再打伤害的多组件技能（`Lacrymira`）：
@@ -90,8 +89,8 @@ Type: Non-Detached                    Action: Action-Free
 Immediately removes Hide from all enemies, and while active, all enemies
 lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to
 caster, and while active, caster gains +(20 + 15 * defeated enemies)%
-ATK and 170% primary normal attacks with range-2 65% splash; on
-expiration, caster gains 1 SP; if stopped manually, caster loses 300 HP
+ATK and 170% primary normal attacks with range-2 65% splash. On
+expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP
 and applies 2 turns of 40% Fragile to caster.
 ```
 
@@ -111,21 +110,21 @@ and applies 2 turns of 40% Fragile to caster.
 ### 2. 中文示例
 
 - **Kaguya**（`3 / 3`，持续 `1`，耗动 `是`）：
-  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成主目标倍率 155%、范围 1 的物理溅射伤害；立即为至多 3 名友方恢复 168 生命；其他：若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
+  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成主目标倍率 155%、范围 1 的物理溅射伤害；立即为至多 3 名友方恢复 168 生命。若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
 - **Hikari**（`3 / 5`，持续 `3`，耗动 `是`）：
   > 持续时间内另 1 名友方获得 27% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身获得 27% 庇护、攻击力 +60%、普攻转为法术并获得范围 1 的溅射攻击。
 - **Lacrymira**（`4 / 7`，持续 `4`，耗动 `是`）：
   > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并获得范围 1、溅射倍率 70% 的溅射攻击。
 - **Gotoh Hitori**（`1 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即解除全敌的迷彩，且持续时间内全敌攻击力 -25%、法抗 -30；对自身施加 1 回合 +1 嘲讽与 35% 庇护，且持续时间内自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）；技能结束时自身回复 1 点技力；手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
+  > 非脱手技能，立即解除全敌的迷彩，且持续时间内全敌攻击力 -25%、法抗 -30；对自身施加 1 回合 +1 嘲讽与 35% 庇护，且持续时间内自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）。技能结束时自身回复 1 点技力。手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
 - **SynclariA**（`2 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）、主目标倍率 205%、范围 1 溅射倍率 135%、自身附加 30% 脆弱且防御力 -100；技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
+  > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）、主目标倍率 205%、范围 1 溅射倍率 135%、自身附加 30% 脆弱且防御力 -100。技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
 
 ---
 
 ## 五、新增或修改技能时的核对项
 
 1. `skill` 结构体字段（`firsp`、`needsp`、`last`、`hindertick`、`consumeact`）与 `effects` / `effectvanish` / `effectManualVanish` 组件列表顺序完全一致；
-2. 英文 `descrip` 不重复前两行元数据，严格按 **开启效果各部分 → 结束效果各部分 → 手动关闭效果各部分 → 其他** 以分号 `; ` 隔开，且每一部分内部严格遵循回调的实际执行顺序；
+2. 英文 `descrip` 不重复前两行元数据，按 **开启效果段落 → 结束段落 → 手动关闭段落 → 其他段落** 排列：段落内各 `skillComponent` 之间用分号 `; ` 隔开，各顶层段落之间用句号 `. ` 隔开，其他段落不加 `other: ` 前缀，且每一部分内部严格遵循回调的实际执行顺序；
 3. 独立 Buff 统一使用 `施加 X 回合...` / `applies X turn(s) of ...`（永久为 `施加永久...` / `applies permanent ...`），绑定 Buff 统一使用 `持续时间内...` / `while active, ...`，同部分内的多个同种 Buff（同持续时间独立 Buff 或多个绑定 Buff）前缀只写一次；
 4. 中文文档表格的 `初始 / 所需技力`、`持续时间`、`耗动`、`效果` 与 `things.cpp` 同步更新。

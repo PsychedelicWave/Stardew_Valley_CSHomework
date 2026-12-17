@@ -359,7 +359,7 @@ static void Skills_Starting(){
 		self.hp = max(1,self.hp - 300);
 		battle.addSkillStat_Timeonly(self,&char_bat::fragile,40,2,false,true);
 	}}};
-	wizard5Skill.descrip = "Immediately removes Hide from all enemies, and while active, all enemies lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to caster, and while active, caster gains +(20 + 15 * defeated enemies)% ATK and 170% primary normal attacks with range-2 65% splash; on expiration, caster gains 1 SP; if stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
+	wizard5Skill.descrip = "Immediately removes Hide from all enemies, and while active, all enemies lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to caster, and while active, caster gains +(20 + 15 * defeated enemies)% ATK and 170% primary normal attacks with range-2 65% splash. On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
@@ -393,7 +393,7 @@ static void Skills_Starting(){
 	sniper5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,2);
 	}}};
-	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy and apply 3 turns of stun, and while active, caster gains +50% ATK and 2-hit normal attacks; if stopped manually, applies 2 turns of stun to caster.";
+	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy and apply 3 turns of stun, and while active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
@@ -459,7 +459,7 @@ static void Skills_Starting(){
 				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
 		}}
 	};
-	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals 155% primary ATK physical damage with range-1 splash to up to 2 enemies; immediately restores 168 HP to up to 3 allies; other: if caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
+	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals 155% primary ATK physical damage with range-1 splash to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
@@ -552,7 +552,7 @@ static void Skills_Starting(){
 	sniper6AltSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,1);
 	}}};
-	sniper6AltSkill.descrip = "Immediately loads 12 ammo, and while active, caster's ATK scales to 130% and caster gains 5-hit normal attacks, -95% DEF, and -100 RES; on expiration, applies 1 turn of stun to caster.";
+	sniper6AltSkill.descrip = "Immediately loads 12 ammo, and while active, caster's ATK scales to 130% and caster gains 5-hit normal attacks, -95% DEF, and -100 RES. On expiration, applies 1 turn of stun to caster.";
 
 	initSkill(defender5AltSkill,"2000VOLT",0,5,2,4);
 	defender5AltSkill.updef_rate = 80;
@@ -681,7 +681,7 @@ static void Skills_Starting(){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,self.sk.stunself);
 	}}};
-	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets at 205% primary ATK with range-1 135% splash, and caster suffers 30% Fragile and -100 DEF; on expiration, loads 1 ammo and applies 2 turns of stun to caster.";
+	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets at 205% primary ATK with range-1 135% splash, and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
 	defender6ThirdSkill.uphp = 335;
