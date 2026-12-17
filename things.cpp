@@ -456,12 +456,12 @@ static void Skills_Starting(){
 			const auto benefactors = battle.activeBuffCastersTo(self,{&char_bat::hprecovery,&char_bat::stunresist});
 			string granted;
 			for(char_bat *ally : benefactors){
-				battle.addSkillStat_Timeonly(self,*ally,&char_bat::protection,self.sk.protection,3,true);
+				battle.addSkillStat_Timeonly(self,*ally,&char_bat::protection,self.sk.protection,2,true);
 				if(!granted.empty())granted += ", ";
 				granted += ally->displayName();
 			}
 			battle.logSkill(self.displayName()+" activated Reply: gained Hide (1 round)"
-				+(granted.empty() ? "" : " and granted 17% Protection (3 rounds) to " + granted)+"!",1000);
+				+(granted.empty() ? "" : " and granted 17% Protection (2 rounds) to " + granted)+"!",1000);
 		}},
 		{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int range = (self.hprecovery > 0 || self.stunresist > 0) ? 2 : 1;
@@ -482,7 +482,7 @@ static void Skills_Starting(){
 				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
 		}}
 	};
-	knight5AltSkill.descrip = "While active, caster gains Hide, and applies 3 turns of 17% Protection to teammates currently granting caster HPRec or StunResist; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
+	knight5AltSkill.descrip = "While active, caster gains Hide, and applies 2 turns of 17% Protection to teammates currently granting caster HPRec or StunResist; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
@@ -517,8 +517,7 @@ static void Skills_Starting(){
 	};
 	knight6AltSkill.descrip = "While active, one other ally and caster gain 22% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
 
-	initSkill(wizard5AltSkill,"Blood of Combat",0,6,3,4);
-	wizard5AltSkill.hindertick = false;
+	initSkill(wizard5AltSkill,"Blood of Combat",0,8,3,6,true);
 	wizard5AltSkill.upatk_rate = 110;
 	wizard5AltSkill.up_tar = 1;
 	wizard5AltSkill.effects = {
@@ -712,15 +711,16 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,105);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,35);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,35);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_c,self.sk.updef_c);
-		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Fragile, -100 DEF!",1500);
+		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), 35% Pierce, +30% Fragile, -100 DEF!",1500);
 	}}};
 	sniper6ThirdSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
 		battle.addSkillStat_Timeonly(self,self,&char_bat::stun,1,self.sk.stunself);
 	}}};
-	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets as range-1 splash attacks (205% primary, 135% splash), and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
+	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets as range-1 splash attacks (205% primary, 135% splash), and caster gains 35% Pierce and suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,4);
 	defender6ThirdSkill.uphp = 335;
@@ -783,22 +783,29 @@ static void Skills_Starting(){
 	sniper5ThirdSkill.splashrange = 1;
 	sniper5ThirdSkill.splashrate = 145;
 	sniper5ThirdSkill.anti_stun = 2;
+	sniper5ThirdSkill.anti_def_rate = -24;
 	sniper5ThirdSkill.ammoCost = 1;
 	sniper5ThirdSkill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate,2);
+		for(char_bat *nb : splashed){
+			if(nb->alive)battle.addSkillStat_Timeonly(self,*nb,&char_bat::updef_rate,self.sk.anti_def_rate,2);
+		}
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
+		if(targ.alive)battle.noteEffect("-24% DEF (2 rounds)",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
 			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,self.sk.combo,false,self.sk.defpierce);
 			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,1);
 			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
+			if(nb->alive)battle.noteEffect("-24% DEF (2 rounds)",*nb);
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
 	},true}};
-	sniper5ThirdSkill.descrip = "Spends 2 ammo to immediately deal 2 hits of range-1 physical splash damage (145% primary, 145% splash) to one enemy, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
+	sniper5ThirdSkill.descrip = "Spends 2 ammo to apply 2 turns of -24% DEF to one enemy and range-1 adjacent enemies, then immediately deals 2 hits of range-1 physical splash damage (145% primary, 145% splash) to that enemy, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
 
 	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
 	knight5ThirdSkill.hindertick = false;
@@ -916,29 +923,57 @@ static void Skills_Starting(){
 	wizard6FourthSkill.hindertick = false;
 	wizard6FourthSkill.up_tar = 2;
 	wizard6FourthSkill.protection = 25;
+	wizard6FourthSkill.self_fragile = 30;
+	wizard6FourthSkill.updef_rate = -70;
 	wizard6FourthSkill.effects = {
-		{SkillAlly,[](Fight &battle,char_bat &self,char_bat &targ){
+		{SkillOtherAlly,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int atkShare = static_cast<int>(cal_atk(self) * 70 / 100);
 			const int defShare = static_cast<int>(cal_def(self) * 70 / 100);
-			battle.addSkillStat_Timeonly(self,targ,&char_bat::upatk_c,atkShare,3,true);
-			battle.addSkillStat_Timeonly(self,targ,&char_bat::updef_c,defShare,3,true);
-			battle.addSkillStat_Skillonly(self,targ,accompanyDamage{&self,2,50,0});
-			battle.noteEffect("+" + to_string(atkShare) + " ATK & +" + to_string(defShare) + " DEF (3 rounds), 50% arts bonus dmg",targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,atkShare);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,defShare);
+			battle.addSkillStat_Skillonly(self,targ,accompanyDamage{&self,2,50,0,3});
+			battle.noteEffect("+" + to_string(atkShare) + " ATK, +" + to_string(defShare) + " DEF & 50% arts bonus dmg (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::atkrate,170,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::allowrepeatatk,1,true);
-			battle.noteSelf("ATK scaled to 170%, 3 repeatable targets (3 rounds)");
+			battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::updef_rate,self.sk.updef_rate,true);
+			battle.noteSelf("ATK scaled to 170%, 3 repeatable targets, 30% Fragile, -70% DEF (3 rounds)");
 		}},
 		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,52);
 			protectSkillTarget(battle,self,targ);
-			battle.addSkillStat_Skillonly(self,targ,&char_bat::respierce,25);
-			battle.noteEffect("52 HP/round recovery, 25% Protection & 25 Erode (3 rounds)",targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::respierce,20);
+			battle.noteEffect("52 HP/round recovery, 25% Protection & 20 Erode (3 rounds)",targ);
 		}}
 	};
-	wizard6FourthSkill.descrip = "Applies 3 turns of +70% of caster's ATK and +70% of caster's DEF to one ally, and while active, that ally's normal attacks deal bonus arts damage equal to 50% of caster's ATK; while active, caster's ATK scales to 170% and caster's normal attacks hit 3 repeatable targets; while active, all allies gain 52 HP/turn recovery, 25% Protection, and 25 Erode.";
+	wizard6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		const auto bondedList = battle.activeAccompanyTargetsOf(self);
+		if(bondedList.empty())return;
+		char_bat *bonded = bondedList[0];
+		if(!bonded || !bonded->alive)return;
+		battle.beginBatch(self.displayName() + " ended Morning Dew manually");
+		const auto enemies = battle.aoeOpponentsOf(*bonded);
+		if(enemies.empty())battle.noteSelf("no targetable enemies");
+		for(char_bat *enemy : enemies){
+			if(!enemy->alive)continue;
+			const int dmg = battle.dealDamage(*bonded,*enemy,2,220,1,false,0,false);
+			battle.noteDamage(*enemy,dmg,"arts");
+		}
+		const int healAmt = static_cast<int>(cal_atk(*bonded) * 60 / 100);
+		vector<char_bat*> healTargets = {bonded};
+		for(char_bat *nb : battle.splashTargets(*bonded,1))healTargets.push_back(nb);
+		for(char_bat *ally : healTargets){
+			if(!ally->alive)continue;
+			const int before = ally->hp;
+			ally->hp = min(cal_maxhp(*ally),ally->hp + healAmt);
+			battle.noteEffect("restored " + to_string(ally->hp - before) + " HP",*ally);
+		}
+		battle.endBatch();
+	}}};
+	wizard6FourthSkill.descrip = "While active, one other ally gains +70% of caster's ATK and +70% of caster's DEF, and that ally's normal attacks deal bonus arts damage equal to 50% of caster's ATK (up to 3 hits per attack); while active, caster's ATK scales to 170%, caster's normal attacks hit 3 repeatable targets, and caster suffers 30% Fragile and -70% DEF; while active, all allies gain 52 HP/turn recovery, 25% Protection, and 20 Erode. If stopped manually, the bonded ally immediately deals 220% of its ATK as arts damage to all targetable enemies and restores 60% of its ATK as HP to all allies within distance 1 of it.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;

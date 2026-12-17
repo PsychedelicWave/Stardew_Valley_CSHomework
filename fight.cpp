@@ -304,13 +304,13 @@ void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,const accompany
 	targ.accompanyDamages.push_back(acc);
 }
 
-void Fight::clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide){
-	// Advance and expire independent buffs on side[0..size-1] whose vanishPriority matches isTickSide.
-	// side/size: combatant array being ticked; isTickSide: true in tickSide, false in endTurnSide.
+void Fight::clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide,size_t limit){
+	// Advance and expire independent buffs on side[0..size-1] whose vanishPriority matches isTickSide (only indices < limit).
+	// side/size: combatant array being ticked; isTickSide: true in tickSide, false in endTurnSide; limit: pre-vanish snapshot boundary.
 	size_t write = 0;
 	for(size_t i = 0;i < independentStatList.size();i++){
 		IndependentStat &entry = independentStatList[i];
-		if(entry.vanishPriority == isTickSide && entry.target >= side && entry.target < side + size){
+		if(i < limit && entry.vanishPriority == isTickSide && entry.target >= side && entry.target < side + size){
 			if(entry.delayTick)entry.delayTick = false;
 			else if(--entry.roundLimit <= 0){
 				rollbackStat(*entry.target,entry.field,entry.amount);
@@ -332,16 +332,35 @@ void Fight::clearSkillStat_Skillonly(char_bat &self){
 	}),skillStatList.end());
 }
 
+vector<char_bat*> Fight::activeAccompanyTargetsOf(const char_bat &caster) const{
+	// Return still-living targets that currently hold an active skill-bound accompanyDamage entry from caster.
+	vector<char_bat*> out;
+	for(const SkillStat &change : skillStatList){
+		if(change.caster == &caster && change.field.kind == StatField::Accompany && change.target && change.target->alive){
+			if(find(out.begin(),out.end(),change.target) == out.end())out.push_back(change.target);
+		}
+	}
+	return out;
+}
+
 bool Fight::RemoveStat(char_bat &targ,int char_bat::*field){
 	// Remove and roll back all active buffs matching (targ, field) from both independentStatList and skillStatList.
 	// field: char_bat stat/status member pointer to cleanse (e.g. &char_bat::stun or &char_bat::silent).
 	bool removed = false;
-	independentStatList.erase(remove_if(independentStatList.begin(),independentStatList.end(),[&](const IndependentStat &entry){
-		if(entry.target != &targ || entry.field.kind != StatField::Scalar || entry.field.scalar != field)return false;
-		applyStatDelta(targ,field,-entry.amount);
-		removed = true;
-		return true;
-	}),independentStatList.end());
+	size_t write = 0;
+	const size_t origLimit = activeTickIndepCount ? *activeTickIndepCount : 0;
+	for(size_t i = 0;i < independentStatList.size();i++){
+		IndependentStat &entry = independentStatList[i];
+		if(entry.target == &targ && entry.field.kind == StatField::Scalar && entry.field.scalar == field){
+			applyStatDelta(targ,field,-entry.amount);
+			if(activeTickIndepCount && i < origLimit)(*activeTickIndepCount)--;
+			removed = true;
+			continue;
+		}
+		if(write != i)independentStatList[write] = entry;
+		write++;
+	}
+	independentStatList.resize(write);
 	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &entry){
 		if(entry.target != &targ || entry.field.kind != StatField::Scalar || entry.field.scalar != field)return false;
 		applyStatDelta(targ,field,-entry.amount);
@@ -353,11 +372,19 @@ bool Fight::RemoveStat(char_bat &targ,int char_bat::*field){
 
 void Fight::clearTargetStat(char_bat &targ){
 	// Remove and roll back all active buffs applied to targ across both lists (called on permanent defeat).
-	independentStatList.erase(remove_if(independentStatList.begin(),independentStatList.end(),[&](const IndependentStat &entry){
-		if(entry.target != &targ)return false;
-		rollbackStat(targ,entry.field,entry.amount);
-		return true;
-	}),independentStatList.end());
+	size_t write = 0;
+	const size_t origLimit = activeTickIndepCount ? *activeTickIndepCount : 0;
+	for(size_t i = 0;i < independentStatList.size();i++){
+		IndependentStat &entry = independentStatList[i];
+		if(entry.target == &targ){
+			rollbackStat(targ,entry.field,entry.amount);
+			if(activeTickIndepCount && i < origLimit)(*activeTickIndepCount)--;
+			continue;
+		}
+		if(write != i)independentStatList[write] = entry;
+		write++;
+	}
+	independentStatList.resize(write);
 	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &entry){
 		if(entry.target != &targ)return false;
 		rollbackStat(targ,entry.field,entry.amount);
@@ -397,25 +424,34 @@ void Fight::runSkillVanish(char_bat &self,bool manual){
 	syncalive();
 }
 
+void Fight::skill_done(const vector<char_bat*> &casters,bool manual/*=false*/){
+	// Two-phase skill expiration: run all vanish callbacks first, then roll back all expiring skill-bound buffs.
+	vector<char_bat*> expiring;
+	for(char_bat *who : casters){
+		if(!who || who->inskill <= 0)continue;
+		if(find(activeVanishCasters.begin(),activeVanishCasters.end(),who) != activeVanishCasters.end())continue;
+		if(find(expiring.begin(),expiring.end(),who) == expiring.end())expiring.push_back(who);
+	}
+	if(expiring.empty())return;
+	const size_t mark = activeVanishCasters.size();
+	activeVanishCasters.insert(activeVanishCasters.end(),expiring.begin(),expiring.end());
+	for(char_bat *who : expiring)runSkillVanish(*who,manual);
+	activeVanishCasters.resize(mark);
+	for(char_bat *who : expiring)clearSkillState(*who);
+}
+
 void Fight::skill_done(char_bat &self,bool manual/*=false*/){
-	// Immediately end self's active skill, run its expiration (or manual-stop) components, and resync alive counts.
+	// Immediately end self's active skill (run vanish callback before rolling back skill-bound buffs).
 	if(self.inskill <= 0)return;
-	clearSkillState(self);
-	runSkillVanish(self,manual);
+	skill_done(vector<char_bat*>{&self},manual);
 }
 
 void Fight::flushSkillDone(){
-	// Roll back skills of combatants defeated during a deferred AoE batch using two-phase expiration.
+	// End skills of combatants defeated during a deferred AoE batch using two-phase expiration.
 	if(pendingSkillDone.empty())return;
 	vector<char_bat*> dying;
 	dying.swap(pendingSkillDone);
-	vector<char_bat*> vanishing;
-	for(char_bat *who : dying){
-		if(who->inskill <= 0)continue;
-		clearSkillState(*who);
-		if(!who->sk.effectvanish.empty())vanishing.push_back(who);
-	}
-	for(char_bat *who : vanishing)runSkillVanish(*who,false);
+	skill_done(dying,false);
 }
 
 void Fight::endTurnSide(char_bat side[],int size){
@@ -432,7 +468,8 @@ void Fight::endTurnSide(char_bat side[],int size){
 }
 
 void Fight::tickSide(char_bat side[],int size){
-	// Settle start-of-turn Wither damage, tick down independent tickSide buffs/Wither and active skill durations, rolling back expiring buffs before callbacks.
+	// Settle start-of-turn Wither damage, then expire skills and buffs in order:
+	// effectvanish -> skill-bound buff rollback -> pre-existing tickSide independent buffs/Wither.
 	// side/size: combatant array and active entry count for the side starting its turn.
 	for(int i = 0;i < size;i++){
 		char_bat &self = side[i];
@@ -443,18 +480,18 @@ void Fight::tickSide(char_bat side[],int size){
 			self.hp = max(1,self.hp - dmg);
 		}
 	}
-	clearSkillStat_Timeonly(side,size,true);
-	vector<char_bat*> vanishing;
+	vector<char_bat*> expiring;
 	for(int i = 0;i < size;i++){
 		if(!side[i].alive)continue;
-		if(side[i].inskill == 1){
-			clearSkillState(side[i]);
-			if(!side[i].sk.effectvanish.empty())vanishing.push_back(&side[i]);
-		}
+		if(side[i].inskill == 1)expiring.push_back(&side[i]);
 		else if(side[i].inskill > 1)side[i].inskill--;
 	}
-	// Run expiration callbacks after all expiring buffs roll back so slot order never decides StunResist.
-	for(char_bat *who : vanishing)runSkillVanish(*who,false);
+	size_t origCount = independentStatList.size();
+	size_t *prevLimit = activeTickIndepCount;
+	activeTickIndepCount = &origCount;
+	skill_done(expiring,false);
+	activeTickIndepCount = prevLimit;
+	clearSkillStat_Timeonly(side,size,true,origCount);
 }
 
 void Fight::updatealive(char_bat side[],int size){
@@ -1167,6 +1204,15 @@ void Fight::printCombatant(const char_bat &who,bool ally) const{
 	if(who.respierce > 0)frameprintfColor("%sErode%s %d   ",CLR_CYAN,CLR_RESET,who.respierce);
 	if(who.anti_hide > 0)frameprintf("%sVisualize%s   ",CLR_CYAN,CLR_RESET);
 	if(who.stunresist)frameprintf("%sStunResist%s   ",CLR_CYAN,CLR_RESET);
+	for(const accompanyDamage &acc : who.accompanyDamages){
+		if(!acc.exct || !acc.exct->alive || (!acc.rate && !acc.C))continue;
+		int pos = 0;
+		if(acc.exct >= chara && acc.exct < chara + alsum)pos = static_cast<int>(acc.exct - chara) + 1;
+		else if(acc.exct >= frisk && acc.exct < frisk + ensum)pos = static_cast<int>(acc.exct - frisk) + 1;
+		if(pos <= 0)continue;
+		const int val = static_cast<int>(max(0.0,cal_atk(*acc.exct) * acc.rate / 100.0 + acc.C));
+		frameprintf("%sAddition%s (%s%d%s) %s   ",CLR_CYAN,CLR_RESET,CLR_BGREEN,pos,CLR_RESET,colorNum(val).c_str());
+	}
 	// Red debuffs
 	if(!ally && who.stun)frameprintf("%sStunned%s %s   ",CLR_RED,CLR_RESET,formatTurns(statusRemainingTurns(who,&char_bat::stun)).c_str());
 	if(who.silent)frameprintf("%sSilenced%s %s  ",CLR_RED,CLR_RESET,formatTurns(statusRemainingTurns(who,&char_bat::silent)).c_str());
@@ -1231,7 +1277,8 @@ void Fight::normalAttack(const char_bat &self,char_bat &targ){
 		for(const accompanyDamage &acc : self.accompanyDamages){
 			if(!acc.exct || !acc.exct->alive || (!acc.rate && !acc.C))continue;
 			const double accAtk = max(0.0,cal_atk(*acc.exct) * acc.rate / 100.0 + acc.C);
-			const int bonus = damageagainst(accAtk,*acc.exct,victim,acc.mode) * hits;
+			const int accHits = acc.maxCombo > 0 ? min(hits,acc.maxCombo) : hits;
+			const int bonus = damageagainst(accAtk,*acc.exct,victim,acc.mode) * accHits;
 			if(acc.mode == 2)extraArts += bonus;
 			else extraPhys += bonus;
 		}
@@ -1278,10 +1325,10 @@ void Fight::normalAttack(const char_bat &self,char_bat &targ){
 	if(ownBatch)endBatch();
 }
 
-int Fight::dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits/*=1*/,bool refresh/*=true*/,int pierce/*=0*/){
-	// Deal atkRate% actual_atk damage of the given mode for hits strikes (multiplied after per-hit mitigation).
-	// mode: 1=physical/2=arts; atkRate: percentage of ATK; hits: strike count; refresh: false when caller logs damage itself; pierce: instant skill pierce.
-	const double attack = actual_atk(self,atkRate);
+int Fight::dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits/*=1*/,bool refresh/*=true*/,int pierce/*=0*/,bool useAtkRate/*=true*/){
+	// Deal atkRate% attack damage of the given mode for hits strikes (multiplied after per-hit mitigation).
+	// mode: 1=physical/2=arts; atkRate: percentage of ATK; hits: strike count; refresh: false when caller logs damage itself; pierce: instant skill pierce; useAtkRate: false uses panel cal_atk only.
+	const double attack = useAtkRate ? actual_atk(self,atkRate) : cal_atk(self) * atkRate / 100.0;
 	return applyDamage(self,targ,damageagainst(attack,self,targ,mode,pierce) * hits,mode,refresh);
 }
 
@@ -1343,6 +1390,8 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	// y: enemy count in en; fightn: battle title; z: victory reward settlement.
 	independentStatList.clear();
 	skillStatList.clear();
+	activeVanishCasters.clear();
+	activeTickIndepCount = nullptr;
 	pendingRevives.clear();
 	pendingSkillDone.clear();
 	batchLog = BatchLog{};

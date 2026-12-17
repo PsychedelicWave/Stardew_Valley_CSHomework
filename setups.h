@@ -169,8 +169,9 @@ struct accompanyDamage{
 	int mode = 1;             // 1: physical, 2: arts.
 	int rate = 0;             // Percentage of exct's panel ATK.
 	int C = 0;                // Flat attack bonus added after rate%.
+	int maxCombo = 0;         // Max hits per attack (0 = unlimited).
 	bool operator==(const accompanyDamage &o) const{
-		return exct == o.exct && mode == o.mode && rate == o.rate && C == o.C;
+		return exct == o.exct && mode == o.mode && rate == o.rate && C == o.C && maxCombo == o.maxCombo;
 	}
 };
 

@@ -58,6 +58,8 @@ struct Fight{
 	};
 	std::vector<IndependentStat> independentStatList;
 	std::vector<SkillStat> skillStatList;
+	std::vector<char_bat*> activeVanishCasters;
+	size_t *activeTickIndepCount = nullptr;
 	std::vector<std::string> pendingRevives;
 	BatchLog batchLog;
 	bool deferSkillDone = false;
@@ -67,10 +69,8 @@ struct Fight{
 	void updatealive(char_bat side[],int size);
 	void flushRevives();
 	void flushSkillDone();
-	void beginBatch(const std::string &title);
-	void endBatch();
 	static void rollbackStat(char_bat &targ,const StatField &field,int amount);
-	void clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide);
+	void clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide,size_t limit = static_cast<size_t>(-1));
 	void clearSkillStat_Skillonly(char_bat &self);
 	void clearTargetStat(char_bat &targ);
 	int statusRemainingTurns(const char_bat &who,int char_bat::*field) const;
@@ -79,6 +79,7 @@ struct Fight{
 	std::vector<char_bat*> collectAutoTargets(char_bat &caster,SkillTarget targetMode);
 	void applyComponent(const skillComponent &comp,char_bat &self,char_bat &targ);
 	void runSkillComponents(char_bat &exct,const std::vector<skillComponent> &comps,bool isCast);
+	void skill_done(const std::vector<char_bat*> &casters,bool manual = false);
 	void skill_done(char_bat &self,bool manual = false);
 	void endTurnSide(char_bat side[],int size);
 	void tickSide(char_bat side[],int size);
@@ -104,14 +105,17 @@ struct Fight{
 	std::vector<char_bat*> allLivingOpponentsOf(const char_bat &caster); // All living opponents ignoring Hide (unconditional all-enemy effect).
 	std::vector<char_bat*> allLivingAlliesOf(const char_bat &caster); // All living allies on caster's side.
 	std::vector<char_bat*> activeBuffCastersTo(const char_bat &targ,std::initializer_list<int char_bat::*> fields) const; // Living teammates currently providing any positive buff in fields onto targ.
+	std::vector<char_bat*> activeAccompanyTargetsOf(const char_bat &caster) const; // Living allies currently holding an active skill-bound accompanyDamage from caster.
 	std::vector<char_bat*> splashTargets(const char_bat &targ,int range);
-	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0);
+	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0,bool useAtkRate = true);
 	std::pair<int,int> dealSkillDualDamage(const char_bat &self,char_bat &targ,int hits = 1);
 	// Refresh the battle UI and display a skill action log for ms milliseconds.
 	void logSkill(const std::string &msg,int ms = 1500,const char_bat *targ = nullptr);
 	// Append a revive-callback message to be shown together with revive notices without interrupting batch logs.
 	void noteRevive(const std::string &note);
-	// Record merged-log entries during an automatic AoE or multi-target cast.
+	// Begin/finish and populate a merged multi-target log (deferring mid-AoE skill_done until endBatch).
+	void beginBatch(const std::string &title);
+	void endBatch();
 	void noteSelf(const std::string &note);
 	void noteSelfHeal(int amount);
 	void noteDamage(const char_bat &targ,int dmg,const std::string &kind,const std::string &extra = "");
