@@ -63,7 +63,7 @@ static string colorizeBattleLog(const string &msg){
 				{"combo",CLR_CYAN},
 				{"Hide",CLR_BGREEN},
 				{"Mock",CLR_BGREEN},
-				{"Weak",CLR_RED},
+				{"Fragile",CLR_RED},
 			};
 			bool matched = false;
 			for(const auto &term : terms){
@@ -767,13 +767,13 @@ void Fight::changesupply(int i){
 	// i: index in chara of the toggling ally.
 	if(chara[i].insupply){
 		chara[i].insupply = false;
-		chara[i].weaken -= 25;
+		chara[i].fragile -= 25;
 		chara[i].upres_c += 20;
 		chara[i].updef_rate += 50;
 	}
 	else{
 		chara[i].insupply = true;
-		chara[i].weaken += 25;
+		chara[i].fragile += 25;
 		chara[i].upres_c -= 20;
 		chara[i].updef_rate -= 50;
 	}
@@ -999,7 +999,7 @@ void Fight::printCombatant(const char_bat &who,bool ally) const{
 	if(who.combo > 1)frameprintfColor("%sCombo%s %-4d",CLR_CYAN,CLR_RESET,who.combo);
 	if(who.revive > 0)frameprintfColor("%sRevive%s %d   ",CLR_CYAN,CLR_RESET,who.revive);
 	if(who.hprecovery > 0)frameprintfColor("%sHPRec%s %d   ",CLR_CYAN,CLR_RESET,who.hprecovery);
-	if(who.weaken < 0)frameprintfColor("%sProtection%s %d%%   ",CLR_CYAN,CLR_RESET,-who.weaken);
+	if(who.protection > 0)frameprintfColor("%sProtection%s %d%%   ",CLR_CYAN,CLR_RESET,who.protection);
 	if(who.defpierce > 0)frameprintfColor("%sPierce%s %d%%   ",CLR_CYAN,CLR_RESET,who.defpierce);
 	if(who.respierce > 0)frameprintfColor("%sErode%s %d   ",CLR_CYAN,CLR_RESET,who.respierce);
 	if(who.anti_hide > 0)frameprintf("%sVisualize%s   ",CLR_CYAN,CLR_RESET);
@@ -1007,7 +1007,7 @@ void Fight::printCombatant(const char_bat &who,bool ally) const{
 	// Red debuffs
 	if(!ally && who.stun)frameprintfColor("%sStunned%s %d   ",CLR_RED,CLR_RESET,statusRemainingTurns(who,&char_bat::stun));
 	if(who.silent)frameprintfColor("%sSilenced%s %d  ",CLR_RED,CLR_RESET,statusRemainingTurns(who,&char_bat::silent));
-	if(who.weaken > 0)frameprintfColor("%sWeak%s %d%%   ",CLR_RED,CLR_RESET,who.weaken);
+	if(who.fragile > 0)frameprintfColor("%sFragile%s %d%%   ",CLR_RED,CLR_RESET,who.fragile);
 }
 
 void Fight::printfightUI(){
@@ -1021,10 +1021,12 @@ void Fight::printfightUI(){
 }
 
 static int damageagainst(double attack,const char_bat &self,const char_bat &target,int mode,int skPierce = 0){
-	// Compute single-hit post-mitigation damage (minimum 1, 5% floor, actual_def/actual_res pierce, and weaken/protection).
+	// Compute single-hit post-mitigation damage (minimum 1, 5% floor, actual_def/actual_res pierce, multiplicative Fragile and Protection with 10% floor).
 	// attack: pre-mitigation attack value; mode: 1=physical (DEF), 2=arts (RES), other=unmitigated; skPierce: instant skill pierce.
-	if(mode == 1)return max(1,(int)(max(attack / 20,attack - actual_def(self,target,skPierce)) * max(15,100 + target.weaken) / 100));
-	if(mode == 2)return max(1,(int)(max(attack / 20,attack * (100 - actual_res(self,target,skPierce)) / 100) * max(15,100 + target.weaken) / 100));
+	const int fragileMul = max(0,100 + target.fragile);
+	const int protMul = max(10,100 - target.protection);
+	if(mode == 1)return max(1,(int)(max(attack / 20,attack - actual_def(self,target,skPierce)) * fragileMul * protMul / 10000.0));
+	if(mode == 2)return max(1,(int)(max(attack / 20,attack * (100 - actual_res(self,target,skPierce)) / 100.0) * fragileMul * protMul / 10000.0));
 	return static_cast<int>(attack);
 }
 
@@ -1175,7 +1177,8 @@ char_bat charcpy(const character &char2){
 	char1.upres_c = 0;
 	char1.silent = 0;
 	char1.stun = 0;
-	char1.weaken = 0;
+	char1.fragile = 0;
+	char1.protection = 0;
 	char1.sk = *(char2.sk);
 	char1.sp = char2.sk -> firsp;
 	char1.wea = *(char2.wea);

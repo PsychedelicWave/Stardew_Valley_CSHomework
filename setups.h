@@ -101,11 +101,12 @@ struct skill : public Attack{
 	int up_combo = 0; // Extra hits for an attack or during a buff.
 	int stunself = 0,anti_stun = 0; // Actions the caster or enemy loses to stun.
 	int silentime = 0; // Enemy turns in which skills cannot be used.
-	int anti_weak = 0; // Extra damage taken by the enemy, in percentage points.
+	int anti_fragile = 0; // Extra damage taken (%) applied to the target.
 	int begin_upbullets = 0,done_upbullets = 0; // Ammo changes used by the cast and cleanup callbacks.
 	int ammoCost = 0; // Bullets spent once when the skill is cast.
 	int up_tar = 0; // Extra normal attack targets during a buff.
-	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
+	int self_fragile = 0; // Extra damage taken (%) applied to the caster.
+	int protection = 0; // Damage reduction (%) granted to the buff recipient.
 	bool affectedbymock = false; // Whether targeting this skill is restricted by mockery level.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
 	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
@@ -144,7 +145,7 @@ struct character{
 struct char_bat : public Attack{
 	std::string name;
 	int bullets = 0,hp = 0,maxhp = 0,sp = 0,res = 0,upres_c = 0,def = 0,updef_c = 0,updef_rate = 0;
-	int atk = 0,upatk_c = 0,upatk_rate = 0,stun = 0,silent = 0,weaken = 0,inskill = 0; // stun/silent are ref-counted (> 0 active).
+	int atk = 0,upatk_c = 0,upatk_rate = 0,stun = 0,silent = 0,fragile = 0,protection = 0,inskill = 0; // stun/silent are ref-counted (> 0 active).
 	bool insupply = false,alive = false,acted = false;
 	int stunresist = 0; // > 0 means immune to stun.
 	int hprecovery = 0; // HP restored automatically at the end of this side's turn.

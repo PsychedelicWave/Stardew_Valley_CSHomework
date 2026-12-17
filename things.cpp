@@ -274,8 +274,8 @@ static void castSkillDamage(Fight &battle,char_bat &self,char_bat &targ){
 }
 
 static void protectSkillTarget(Fight &battle,char_bat &self,char_bat &targ){
-	// Apply self.sk.selfweak (negative for Protection) as a skill-bound stat modifier on targ.
-	battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.selfweak);
+	// Apply self.sk.protection as a skill-bound Protection modifier on targ.
+	battle.addSkillStat_Skillonly(self,targ,&char_bat::protection,self.sk.protection);
 }
 
 static int healSkillTarget(Fight &,char_bat &self,char_bat &targ){
@@ -296,7 +296,7 @@ static void Skills_Starting(){
 	// Configure all playable character and enemy skill definitions and callbacks.
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
 	knight5Skill.atk_rate = 170;
-	knight5Skill.selfweak = -20;
+	knight5Skill.protection = 20;
 	knight5Skill.affectedbymock = true;
 	knight5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,self);
@@ -308,7 +308,7 @@ static void Skills_Starting(){
 
 	initSkill(knight6Skill,"Ano Band",0,5,2,4);
 	knight6Skill.uphp = 200;
-	knight6Skill.selfweak = -30;
+	knight6Skill.protection = 30;
 	knight6Skill.upatk_rate = 35;
 	knight6Skill.updef_rate = 50;
 	knight6Skill.target = SkillAlly;
@@ -343,17 +343,17 @@ static void Skills_Starting(){
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
-	wizard6Skill.anti_weak = 20;
+	wizard6Skill.anti_fragile = 20;
 	wizard6Skill.targ = 3;
 	wizard6Skill.silentime = 2;
 	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.logSkill(self.displayName()+" used Alter Ego: lowered "+targ.displayName()
-			+"'s DEF by 50%, applied 20% Weak (3 rounds) and 2 rounds of silence!",1000);
+			+"'s DEF by 50%, applied 20% Fragile (3 rounds) and 2 rounds of silence!",1000);
 	};
-	wizard6Skill.descrip = "Applies 2 turns of silence to up to 3 enemies. While active, lowers those enemies' DEF by 50% and applies 20% Weak.";
+	wizard6Skill.descrip = "Applies 2 turns of silence to up to 3 enemies. While active, lowers those enemies' DEF by 50% and applies 20% Fragile.";
 
 	initSkill(sniper5Skill,"Seiza Ni Naretara",1,4,2,2,true);
 	sniper5Skill.hindertick = false;
@@ -393,7 +393,7 @@ static void Skills_Starting(){
 
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
 	defender5Skill.uphp = 458;
-	defender5Skill.selfweak = -31;
+	defender5Skill.protection = 31;
 	defender5Skill.targ = 2;
 	defender5Skill.target = SkillAlly;
 	defender5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
@@ -406,7 +406,7 @@ static void Skills_Starting(){
 
 	initSkill(defender6Skill,"Ex-Otogibanashi",0,6,3,5);
 	defender6Skill.uphp = 168;
-	defender6Skill.selfweak = -21;
+	defender6Skill.protection = 21;
 	defender6Skill.target = SkillAllAllies;
 	defender6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,self.sk.uphp);
@@ -418,10 +418,10 @@ static void Skills_Starting(){
 	initSkill(knight5AltSkill,"Reply",1,3,1,3,true);
 	knight5AltSkill.atk_rate = 130;
 	knight5AltSkill.targ = 2;
-	knight5AltSkill.selfweak = -15;
+	knight5AltSkill.protection = 15;
 	knight5AltSkill.affectedbymock = true;
 	knight5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::protection,self.sk.protection,true);
 		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.logSkill(self.displayName()+" used Reply: dealt "+to_string(dmg)
 			+" physical damage to "+targ.displayName()+" and gained 15% Protection!",1000,&targ);
@@ -431,23 +431,23 @@ static void Skills_Starting(){
 	initSkill(knight6AltSkill,"Testify",1,5,2,3,true);
 	knight6AltSkill.atk_rate = 215;
 	knight6AltSkill.combo = 2;
-	knight6AltSkill.selfweak = -22;
-	knight6AltSkill.anti_weak = 15;
+	knight6AltSkill.protection = 22;
+	knight6AltSkill.anti_fragile = 15;
 	knight6AltSkill.anti_stun = 1;
 	knight6AltSkill.target = SkillAllEnemies;
 	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
-		if(targ.alive)battle.noteEffect("15% Weak (2 rounds)",targ);
+		if(targ.alive)battle.noteEffect("15% Fragile (2 rounds)",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 	};
 	knight6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::protection,self.sk.protection,true);
 		battle.noteSelf("22% Protection (2 rounds)");
 	};
-	knight6AltSkill.descrip = "Immediately deals 2 hits of 215% ATK physical damage to all living enemies, and applies 1 turn of stun. While active, all living enemies suffer 15% Weak (applied before the hit) and caster gains 22% Protection.";
+	knight6AltSkill.descrip = "Immediately deals 2 hits of 215% ATK physical damage to all living enemies, and applies 1 turn of stun. While active, all living enemies suffer 15% Fragile (applied before the hit) and caster gains 22% Protection.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
@@ -465,13 +465,13 @@ static void Skills_Starting(){
 	initSkill(wizard6AltSkill,"Key to the order",0,12,4,7);
 	wizard6AltSkill.upres_c = 70;
 	wizard6AltSkill.upatk_rate = 210;
-	wizard6AltSkill.anti_weak = 45;
+	wizard6AltSkill.anti_fragile = 45;
 	wizard6AltSkill.silentime = 1;
 	wizard6AltSkill.target = SkillAllEnemies;
 	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		battle.noteEffect("45% Weak (4 rounds) & 1 round of silence",targ);
+		battle.noteEffect("45% Fragile (4 rounds) & 1 round of silence",targ);
 	};
 	wizard6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c,true);
@@ -479,7 +479,7 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::hitAll,1,true);
 		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (4 rounds)");
 	};
-	wizard6AltSkill.descrip = "Applies 1 turn of silence to all living enemies. While active, all living enemies suffer 45% Weak, and caster gains +210% ATK, +70 RES, and AoE normal attacks.";
+	wizard6AltSkill.descrip = "Applies 1 turn of silence to all living enemies. While active, all living enemies suffer 45% Fragile, and caster gains +210% ATK, +70 RES, and AoE normal attacks.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
@@ -534,7 +534,7 @@ static void Skills_Starting(){
 	defender5AltSkill.descrip = "Immediately restores up to 2 SP to one ally (excluding non-detached active skills). While active, that ally gains +80% DEF and +20 RES.";
 
 	initSkill(defender6AltSkill,"Remember",0,5,3,5);
-	defender6AltSkill.selfweak = -43;
+	defender6AltSkill.protection = 43;
 	defender6AltSkill.updef_c = 75;
 	defender6AltSkill.upres_c = 20;
 	defender6AltSkill.targ = 3;
@@ -553,7 +553,7 @@ static void Skills_Starting(){
 	wizard6ThirdSkill.atk_rate = 350;
 	wizard6ThirdSkill.anti_atk_rate = -35;
 	wizard6ThirdSkill.anti_res = -15;
-	wizard6ThirdSkill.selfweak = 27;
+	wizard6ThirdSkill.self_fragile = 27;
 	wizard6ThirdSkill.target = SkillAllEnemies;
 	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
@@ -565,10 +565,10 @@ static void Skills_Starting(){
 		if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
 	};
 	wizard6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
-		battle.noteSelf("27% Weak (3 rounds)");
+		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
+		battle.noteSelf("27% Fragile (3 rounds)");
 	};
-	wizard6ThirdSkill.descrip = "Immediately reduces all living enemies' SP by 1 (min 0) and deals 350% ATK arts damage to all of them. While active, all living enemies lose 35% ATK and 15 RES (applied before the hit), and caster suffers 27% Weak.";
+	wizard6ThirdSkill.descrip = "Immediately reduces all living enemies' SP by 1 (min 0) and deals 350% ATK arts damage to all of them. While active, all living enemies lose 35% ATK and 15 RES (applied before the hit), and caster suffers 27% Fragile.";
 
 	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
 	defender5ThirdSkill.updef_c = 30;
@@ -623,7 +623,7 @@ static void Skills_Starting(){
 	sniper6ThirdSkill.up_tar = 1;
 	sniper6ThirdSkill.begin_upbullets = 3;
 	sniper6ThirdSkill.done_upbullets = 1;
-	sniper6ThirdSkill.selfweak = 30;
+	sniper6ThirdSkill.self_fragile = 30;
 	sniper6ThirdSkill.updef_c = -100;
 	sniper6ThirdSkill.stunself = 2;
 	sniper6ThirdSkill.target = SkillSelf;
@@ -634,15 +634,15 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,105);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,35);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_c,self.sk.updef_c);
-		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Weak, -100 DEF!",1500);
+		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Fragile, -100 DEF!",1500);
 	};
 	sniper6ThirdSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,self.sk.stunself);
 	};
-	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo. While active, normal attacks hit 2 repeatable targets at 205% ATK with range-1 135% splash, while caster suffers 30% Weak and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
+	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo. While active, normal attacks hit 2 repeatable targets at 205% ATK with range-1 135% splash, while caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
 	defender6ThirdSkill.uphp = 335;
@@ -847,7 +847,7 @@ static void Skills_Starting(){
 
 	initSkill(enemyObs3Skill,"Iron Vow",0,5,2,3);
 	enemyObs3Skill.uphp = 710;
-	enemyObs3Skill.selfweak = -20;
+	enemyObs3Skill.protection = 20;
 	enemyObs3Skill.target = SkillAllAllies;
 	enemyObs3Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,targ);
@@ -857,13 +857,13 @@ static void Skills_Starting(){
 	enemyObs3Skill.descrip = "Immediately restores 710 HP to caster. While active, all living allies gain 20% Protection.";
 
 	initSkill(enemyObs4Skill,"Abyssal Mark",0,6,3,5);
-	enemyObs4Skill.anti_weak = 30;
+	enemyObs4Skill.anti_fragile = 30;
 	enemyObs4Skill.target = SkillAllEnemies;
 	enemyObs4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		battle.noteEffect("30% Weak (3 rounds)",targ);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
+		battle.noteEffect("30% Fragile (3 rounds)",targ);
 	};
-	enemyObs4Skill.descrip = "While active, applies 30% Weak to all living opponents.";
+	enemyObs4Skill.descrip = "While active, applies 30% Fragile to all living opponents.";
 
 	initSkill(enemyObs5Skill,"Sanctified Barrage",1,4,0,2,true);
 	enemyObs5Skill.atk_rate = 110;
