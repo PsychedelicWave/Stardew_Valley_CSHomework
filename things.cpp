@@ -248,6 +248,7 @@ static skill sniper5AltSkill,sniper6AltSkill,defender5AltSkill,defender6AltSkill
 static skill wizard6ThirdSkill,defender5ThirdSkill;
 static skill knight6ThirdSkill,sniper6ThirdSkill,defender6ThirdSkill;
 static skill wizard5ThirdSkill,sniper5ThirdSkill,knight5ThirdSkill;
+static skill sniper6FourthSkill,knight6FourthSkill;
 static skill enemy1BossSkill,enemy2BossSkill,enemy3BossSkill;
 static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
@@ -783,6 +784,60 @@ static void Skills_Starting(){
 	}}};
 	knight5ThirdSkill.descrip = "While active, caster's normal attacks hit 2 repeatable targets, and caster gains +100% ATK and 200 HP/turn recovery.";
 
+	initSkill(sniper6FourthSkill,"Sacrosanct",1,6,3,3,true);
+	sniper6FourthSkill.begin_upbullets = 4;
+	sniper6FourthSkill.upatk_rate = 120;
+	sniper6FourthSkill.atk_rate = 135;
+	sniper6FourthSkill.combo = 2;
+	sniper6FourthSkill.defpierce = 65;
+	sniper6FourthSkill.anti_stun = 2;
+	sniper6FourthSkill.up_combo = 1;
+	sniper6FourthSkill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			self.bullets += self.sk.begin_upbullets;
+			battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::anti_hide,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.logSkill(self.displayName()+" activated Sacrosanct: loaded 4 bullets and gained Hide, Visualize, and +120% ATK (3 rounds)!",1000);
+		}},
+		{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.logSkill(self.displayName()+" used Sacrosanct: dealt "+to_string(dmg)+" physical damage (2 hits)"
+				+(targ.alive && targ.stun > 0 ? " and applied 2 rounds of stun" : "")
+				+" to "+targ.displayName()+"!",1500,&targ);
+		},true},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,30,true);
+			battle.logSkill(self.displayName()+" gained 2-hit normal attacks and 30% Pierce (3 rounds)!",1000);
+		}}
+	};
+	sniper6FourthSkill.descrip = "Immediately loads 4 ammo, and while active, caster gains Hide, Visualize, and +120% ATK; immediately deals 2 hits of 135% ATK physical damage ignoring 65% DEF to one enemy and applies 2 turns of stun; while active, caster gains 2-hit normal attacks and 30% Pierce.";
+
+	initSkill(knight6FourthSkill,"Starry",0,7,4,5);
+	knight6FourthSkill.upmaxhp_rate = 30;
+	knight6FourthSkill.upres_c = 10;
+	knight6FourthSkill.upatk_rate = 105;
+	knight6FourthSkill.up_combo = 1;
+	knight6FourthSkill.effects = {
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::atkrate,115);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upmaxhp_rate,self.sk.upmaxhp_rate);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
+			battle.noteEffect("ATK scaled to 115%, +30% Max HP & +10 RES (4 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,40,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,40,true);
+			battle.noteSelf("+105% ATK, +1 combo, 40% Pierce, 140% primary & range-1 splash (4 rounds)");
+		}}
+	};
+	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +30% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 40% Pierce, and 2-hit range-1 splash normal attacks (140% primary).";
+
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
 	enemy1BossSkill.effects = {{SkillEnemy,castSkillDamage,true}};
@@ -1050,6 +1105,8 @@ static void Characters_Starting(){
 	initCharacter(Wizard5ThirdId,"Psychedelic_Wave",WandKind,5,2,124,24,22,1000,wizard5ThirdSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Sniper5ThirdId,"Maya",RifleKind,5,1,179,16,6,820,sniper5ThirdSkill,weaponpin[ServiceRifleId],false);
 	initCharacter(Knight5ThirdId,"Tomori",SwordKind,5,1,140,44,12,1340,knight5ThirdSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Sniper6FourthId,"Nullity",RifleKind,6,1,205,18,8,905,sniper6FourthSkill,weaponpin[ServiceRifleId],false);
+	initCharacter(Knight6FourthId,"Ijichi Seika",SwordKind,6,1,152,53,15,1550,knight6FourthSkill,weaponpin[TrainingSwordId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -1115,6 +1172,8 @@ static void Shop_Starting(){
 	cha(Wizard5ThirdId,240,28);
 	cha(Sniper5ThirdId,250,29);
 	cha(Knight5ThirdId,245,30);
+	cha(Sniper6FourthId,610,31);
+	cha(Knight6FourthId,595,32);
 
 	initMaterialShopItem(carrotSeedId,8);
 	initMaterialShopItem(pumSeedId,20);
