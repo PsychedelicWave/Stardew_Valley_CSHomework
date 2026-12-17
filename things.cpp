@@ -262,7 +262,8 @@ static const char *damageModeName(int mode){
 static int dealSkillDamage(Fight &battle,char_bat &self,char_bat &targ,int hits = 1){
 	// Deal self's skill ATK% damage without auto-refreshing UI so the caller can format its own log.
 	// hits: strike count multiplied after per-hit mitigation.
-	return battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate,hits,false);
+	const int pierce = self.sk.mode == 1 ? self.sk.defpierce : (self.sk.mode == 2 ? self.sk.respierce : 0);
+	return battle.dealDamage(self,targ,self.sk.mode,self.sk.atk_rate,hits,false,pierce);
 }
 
 static void castSkillDamage(Fight &battle,char_bat &self,char_bat &targ){
@@ -296,6 +297,7 @@ static void Skills_Starting(){
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
 	knight5Skill.atk_rate = 170;
 	knight5Skill.selfweak = -20;
+	knight5Skill.affectedbymock = true;
 	knight5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,self);
 		const int dmg = dealSkillDamage(battle,self,targ);
@@ -310,7 +312,7 @@ static void Skills_Starting(){
 	knight6Skill.upatk_rate = 35;
 	knight6Skill.updef_rate = 50;
 	knight6Skill.target = SkillAlly;
-	knight6Skill.tar = 2;
+	knight6Skill.targ = 2;
 	knight6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
@@ -330,7 +332,7 @@ static void Skills_Starting(){
 	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,2,3,true);
 	wizard5Skill.anti_res = -30;
 	wizard5Skill.anti_atk_rate = -30;
-	wizard5Skill.tar = 3;
+	wizard5Skill.targ = 3;
 	wizard5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
@@ -342,7 +344,7 @@ static void Skills_Starting(){
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
 	wizard6Skill.anti_weak = 20;
-	wizard6Skill.tar = 3;
+	wizard6Skill.targ = 3;
 	wizard6Skill.silentime = 2;
 	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
@@ -360,6 +362,7 @@ static void Skills_Starting(){
 	sniper5Skill.up_combo = 1;
 	sniper5Skill.ammoCost = 1;
 	sniper5Skill.anti_stun = 3;
+	sniper5Skill.affectedbymock = true;
 	sniper5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);
@@ -388,7 +391,7 @@ static void Skills_Starting(){
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
 	defender5Skill.uphp = 458;
 	defender5Skill.selfweak = -31;
-	defender5Skill.tar = 2;
+	defender5Skill.targ = 2;
 	defender5Skill.target = SkillAlly;
 	defender5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
@@ -411,8 +414,9 @@ static void Skills_Starting(){
 
 	initSkill(knight5AltSkill,"Reply",1,3,1,3,true);
 	knight5AltSkill.atk_rate = 130;
-	knight5AltSkill.tar = 2;
+	knight5AltSkill.targ = 2;
 	knight5AltSkill.selfweak = -15;
+	knight5AltSkill.affectedbymock = true;
 	knight5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
 		const int dmg = dealSkillDamage(battle,self,targ);
@@ -429,14 +433,16 @@ static void Skills_Starting(){
 	knight6AltSkill.anti_stun = 1;
 	knight6AltSkill.target = SkillAllEnemies;
 	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.noteSelf("22% Protection (2 rounds)");
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
 		if(targ.alive)battle.noteEffect("15% Weak (2 rounds)",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+	};
+	knight6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
+		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.noteSelf("22% Protection (2 rounds)");
 	};
 	knight6AltSkill.descrip = "Immediately deals 2 hits of 215% ATK physical damage to all living enemies, and applies 1 turn of stun. While active, all living enemies suffer 15% Weak (applied before the hit) and caster gains 22% Protection.";
 
@@ -460,21 +466,24 @@ static void Skills_Starting(){
 	wizard6AltSkill.silentime = 1;
 	wizard6AltSkill.target = SkillAllEnemies;
 	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
+		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.noteEffect("45% Weak (4 rounds) & 1 round of silence",targ);
+	};
+	wizard6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c,true);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::hitAll,1,true);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::weaken,self.sk.anti_weak);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (4 rounds)");
-		battle.noteEffect("45% Weak (4 rounds) & 1 round of silence",targ);
 	};
 	wizard6AltSkill.descrip = "Applies 1 turn of silence to all living enemies. While active, all living enemies suffer 45% Weak, and caster gains +210% ATK, +70 RES, and AoE normal attacks.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
-	sniper5AltSkill.tar = 2;
+	sniper5AltSkill.targ = 2;
 	sniper5AltSkill.ammoCost = 1;
 	sniper5AltSkill.silentime = 2;
+	sniper5AltSkill.affectedbymock = true;
 	sniper5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
@@ -526,7 +535,7 @@ static void Skills_Starting(){
 	defender6AltSkill.selfweak = -43;
 	defender6AltSkill.updef_c = 75;
 	defender6AltSkill.upres_c = 20;
-	defender6AltSkill.tar = 3;
+	defender6AltSkill.targ = 3;
 	defender6AltSkill.target = SkillAlly;
 	defender6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		protectSkillTarget(battle,self,targ);
@@ -545,15 +554,17 @@ static void Skills_Starting(){
 	wizard6ThirdSkill.selfweak = 27;
 	wizard6ThirdSkill.target = SkillAllEnemies;
 	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
 		const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
 		if(spLost)targ.sp -= spLost;
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.noteSelf("27% Weak (3 rounds)");
 		battle.noteDamage(targ,dmg,"arts",spLost ? "SP -" + to_string(spLost) : "");
 		if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
+	};
+	wizard6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
+		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak,true);
+		battle.noteSelf("27% Weak (3 rounds)");
 	};
 	wizard6ThirdSkill.descrip = "Immediately reduces all living enemies' SP by 1 (min 0) and deals 350% ATK arts damage to all of them. While active, all living enemies lose 35% ATK and 15 RES (applied before the hit), and caster suffers 27% Weak.";
 
@@ -562,7 +573,7 @@ static void Skills_Starting(){
 	defender5ThirdSkill.upres_c = 12;
 	defender5ThirdSkill.upatk_rate = 20;
 	defender5ThirdSkill.uphp = 377;
-	defender5ThirdSkill.tar = 2;
+	defender5ThirdSkill.targ = 2;
 	defender5ThirdSkill.target = SkillAlly;
 	defender5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		if(battle.isFirstTarget())self.stunresist++;
@@ -594,13 +605,13 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
 		if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
+	};
+	knight6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
 		battle.noteSelf("Arts attacks, +110% ATK, splash 1 (70%) (4 rounds)");
-		if(battle.isLastTarget()){
-			battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::splutterange,1,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::spluttercoefficient,-30,true);
-		}
+		battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
 	};
 	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to all living enemies, and applies 1 turn of silence. While active, lowers all enemies' ATK by 20 and DEF by 30; caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
 
@@ -617,9 +628,9 @@ static void Skills_Starting(){
 		self.bullets += self.sk.begin_upbullets;
 		battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::allowrepeatatk,1);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::splutterange,1);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::normalAtkRate,105);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::spluttercoefficient,35);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,105);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,35);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::weaken,self.sk.selfweak);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_c,self.sk.updef_c);
 		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Weak, -100 DEF!",1500);
@@ -635,7 +646,7 @@ static void Skills_Starting(){
 	defender6ThirdSkill.upatk_c = 30;
 	defender6ThirdSkill.updef_rate = 45;
 	defender6ThirdSkill.upres_c = 15;
-	defender6ThirdSkill.tar = 3;
+	defender6ThirdSkill.targ = 3;
 	defender6ThirdSkill.target = SkillAlly;
 	defender6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
@@ -649,16 +660,17 @@ static void Skills_Starting(){
 
 	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,4,0,1,true);
 	wizard5ThirdSkill.atk_rate = 130;
-	wizard5ThirdSkill.splutterange = 1;
-	wizard5ThirdSkill.spluttercoefficient = 200;
+	wizard5ThirdSkill.splashrange = 1;
+	wizard5ThirdSkill.splashrate = 200;
 	wizard5ThirdSkill.uphp = -250;
 	wizard5ThirdSkill.anti_stun = 1;
 	wizard5ThirdSkill.silentime = 1;
+	wizard5ThirdSkill.affectedbymock = true;
 	wizard5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int before = self.hp;
 		self.hp = max(1,self.hp + self.sk.uphp);
 		if(before > self.hp)battle.noteSelf("lost " + to_string(before - self.hp) + " HP");
-		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
+		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
@@ -669,7 +681,7 @@ static void Skills_Starting(){
 			if(!nb->alive)continue;
 			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,self.sk.anti_stun);
 			battle.addSkillStat_Timeonly(*nb,&char_bat::silent,1,self.sk.silentime);
-			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.spluttercoefficient,1,false);
+			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.splashrate,1,false,self.sk.respierce);
 			battle.noteDamage(*nb,sdmg,"arts","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
@@ -680,12 +692,13 @@ static void Skills_Starting(){
 	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,2,true);
 	sniper5ThirdSkill.atk_rate = 145;
 	sniper5ThirdSkill.combo = 2;
-	sniper5ThirdSkill.splutterange = 1;
-	sniper5ThirdSkill.spluttercoefficient = 145;
+	sniper5ThirdSkill.splashrange = 1;
+	sniper5ThirdSkill.splashrate = 145;
 	sniper5ThirdSkill.anti_stun = 2;
 	sniper5ThirdSkill.ammoCost = 1;
+	sniper5ThirdSkill.affectedbymock = true;
 	sniper5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		const auto splashed = battle.splashTargets(targ,self.sk.splutterange);
+		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
@@ -693,7 +706,7 @@ static void Skills_Starting(){
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
 			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,1);
-			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.spluttercoefficient,self.sk.combo,false);
+			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,self.sk.combo,false,self.sk.defpierce);
 			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
@@ -717,19 +730,22 @@ static void Skills_Starting(){
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
+	enemy1BossSkill.affectedbymock = true;
 	enemy1BossSkill.effect = castSkillDamage;
 	enemy1BossSkill.descrip = "Immediately deals 140% ATK physical damage to one opponent.";
 
 	initSkill(enemy2BossSkill,"Iron Bash",1,3,0,0,true);
 	enemy2BossSkill.atk_rate = 160;
+	enemy2BossSkill.affectedbymock = true;
 	enemy2BossSkill.effect = castSkillDamage;
 	enemy2BossSkill.descrip = "Immediately deals 160% ATK physical damage to one opponent.";
 
 	initSkill(enemy3BossSkill,"Fault Line",1,3,0,0,true);
 	enemy3BossSkill.atk_rate = 130;
-	enemy3BossSkill.tar = 2;
+	enemy3BossSkill.targ = 2;
 	enemy3BossSkill.anti_stun = 1;
 	enemy3BossSkill.silentime = 1;
+	enemy3BossSkill.affectedbymock = true;
 	enemy3BossSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
@@ -748,14 +764,16 @@ static void Skills_Starting(){
 
 	initSkill(enemy41Skill,"Ember Burst",2,3,0,0,true);
 	enemy41Skill.atk_rate = 145;
+	enemy41Skill.affectedbymock = true;
 	enemy41Skill.effect = castSkillDamage;
 	enemy41Skill.descrip = "Immediately deals 145% ATK arts damage to one opponent.";
 
 	initSkill(enemy44Skill,"Furnace Sweep",2,3,0,0,true);
 	enemy44Skill.atk_rate = 155;
-	enemy44Skill.tar = 3;
+	enemy44Skill.targ = 3;
 	enemy44Skill.uphp = 90;
 	enemy44Skill.silentime = 2;
+	enemy44Skill.affectedbymock = true;
 	enemy44Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,self);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
@@ -774,6 +792,7 @@ static void Skills_Starting(){
 
 	initSkill(enemy52Skill,"Rift Strike",1,3,0,0,true);
 	enemy52Skill.atk_rate = 120;
+	enemy52Skill.affectedbymock = true;
 	enemy52Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ,self.combo);
 		battle.logSkill(self.displayName()+" used Rift Strike: dealt "+to_string(dmg)
@@ -789,6 +808,7 @@ static void Skills_Starting(){
 
 	initSkill(enemy54Skill,"Void Lance",2,3,0,0,true);
 	enemy54Skill.atk_rate = 145;
+	enemy54Skill.affectedbymock = true;
 	enemy54Skill.effect = castSkillDamage;
 	enemy54Skill.descrip = "Immediately deals 145% ATK arts damage to one opponent.";
 
@@ -846,6 +866,7 @@ static void Skills_Starting(){
 	enemyObs5Skill.atk_rate = 110;
 	enemyObs5Skill.combo = 7;
 	enemyObs5Skill.uphp = 350;
+	enemyObs5Skill.affectedbymock = true;
 	enemyObs5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		battle.healAlliesOf(self,self.sk.uphp);
@@ -856,8 +877,9 @@ static void Skills_Starting(){
 
 	initSkill(enemyObsBoss1Skill,"Metallic Crash",1,5,0,3,true);
 	enemyObsBoss1Skill.atk_rate = 195;
-	enemyObsBoss1Skill.tar = 3;
+	enemyObsBoss1Skill.targ = 3;
 	enemyObsBoss1Skill.anti_stun = 3;
+	enemyObsBoss1Skill.affectedbymock = true;
 	enemyObsBoss1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ);

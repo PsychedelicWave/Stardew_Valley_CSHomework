@@ -3,6 +3,7 @@
 #include<functional>
 #include<cstddef>
 #include<cstdio>
+#include<queue>
 #include<string>
 #include<utility>
 #include<vector>
@@ -69,16 +70,26 @@ struct Fight;
 
 enum SkillTarget{SkillEnemy,SkillAlly,SkillSelf,SkillAllAllies,SkillAllEnemies};
 
-struct skill{
+struct Attack{
+	int mode = 0; // 0: no hit, 1: physical, 2: arts, 3: mixed, 4: healing.
+	int combo = 1; // Strike count per attack or skill hit.
+	int targ = 0; // Target count (0 defaults to 1 for skills; combatants initialize to 1).
+	int hitAll = 0; // > 0 means normal attacks hit all targetable opponents.
+	int allowrepeatatk = 0; // > 0 allows multi-target attacks/skills to pick the same target repeatedly.
+	int splashrange = 0; // Max formation index gap for splash damage (0 disables splash).
+	int splashMainrate = 100; // Normal-attack primary target damage % of ATK when splashrange > 0.
+	int splashrate = 100; // Splash damage as a percentage of ATK.
+	int defpierce = 0; // Physical DEF ignore % (multiplicative with skill defpierce).
+	int respierce = 0; // Arts RES ignore flat value (additive with skill respierce).
+};
+
+struct skill : public Attack{
 	std::string name;
-	int mode; // 0: no hit, 1: physical, 2: arts, 3: mixed, 4: healing.
-	int needsp; // SP required to cast. -1 denotes a passive-only skill.
-	int last; // 0: instant, positive: duration in turns, -1: permanent.
-	int firsp; // Starting SP for each battle.
+	int needsp = 0; // SP required to cast. -1 denotes a passive-only skill.
+	int last = 0; // 0: instant, positive: duration in turns, -1: permanent.
+	int firsp = 0; // Starting SP for each battle.
 	int atk_C = 0; // Flat damage parameter for skill effects.
 	int atk_rate = 0; // Skill damage as a percentage of ATK.
-	int combo = 1; // Skill damage times.
-	int tar = 0; // Number of cast targets. 0 defaults to one.
 	int upatk_c = 0,upatk_rate = 0; // Flat ATK and percentage ATK changes.
 	int updef_c = 0,updef_rate = 0; // Flat DEF and percentage DEF changes.
 	int uphp = 0; // Immediate HP change. A negative value costs HP.
@@ -95,24 +106,27 @@ struct skill{
 	int ammoCost = 0; // Bullets spent once when the skill is cast.
 	int up_tar = 0; // Extra normal attack targets during a buff.
 	int selfweak = 0; // Change in damage taken by the buff recipient. Negative grants protection.
-	int splutterange = 0; // Max formation index gap for splash damage on instant skills (0 disables splash).
-	int spluttercoefficient = 100; // Splash damage as a percentage of ATK.
-	bool allowrepeatatk = false; // Allow multi-target skills (tar > 1) to target the same unit repeatedly.
+	bool affectedbymock = false; // Whether targeting this skill is restricted by mockery level.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
 	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
 	SkillTarget target = SkillEnemy; // Which side or set of characters the skill can target.
 	std::string descrip; // Text displayed in the character menu.
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
+	std::function<void(Fight &battle,char_bat &self)> selfEffect; // Optional caster-side hook run once after target loop (even on 0 targets).
 	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectvanish; // Optional cleanup for each target of a timed skill.
+	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectManualVanish; // Optional cleanup override when stopped manually.
+	skill() = default;
+	skill(std::string n,int m,int nsp,int l,int fsp = 0)
+		: name(std::move(n)),needsp(nsp),last(l),firsp(fsp){ mode = m; }
 	int actualAmmo();
 };
 
 enum WeaponKind{RifleKind,WandKind,SwordKind,ArmorKind};
 
 struct weapon{
-	int atk,def,res,star,sumhave,kind;
+	int atk = 0,def = 0,res = 0,star = 0,sumhave = 0,kind = 0;
 	int id = -1;
-	bool usebullets;
+	bool usebullets = false;
 	int extraFirstAmmo = 0;
 	std::string name,descrip;
 };
@@ -127,23 +141,26 @@ struct character{
 	std::string displayName() const;
 };
 
-struct char_bat{
+struct char_bat : public Attack{
 	std::string name;
-	int bullets,mode,hp,maxhp,sp,res,upres_c,def,updef_c,updef_rate;
-	int atk,upatk_c,upatk_rate,stun,silent,combo,weaken,targ,inskill; // stun/silent are ref-counted (> 0 active). combo is hit count.
-	bool insupply,alive,acted;
-	int hitAll = 0; // > 0 means normal attacks hit all living opponents.
+	int bullets = 0,hp = 0,maxhp = 0,sp = 0,res = 0,upres_c = 0,def = 0,updef_c = 0,updef_rate = 0;
+	int atk = 0,upatk_c = 0,upatk_rate = 0,stun = 0,silent = 0,weaken = 0,inskill = 0; // stun/silent are ref-counted (> 0 active).
+	bool insupply = false,alive = false,acted = false;
 	int stunresist = 0; // > 0 means immune to stun.
 	int hprecovery = 0; // HP restored automatically at the end of this side's turn.
 	int revive = 0;
-	int normalAtkRate = 100; // Normal-attack primary target damage percentage of ATK.
-	int splutterange = 0; // Max formation index gap for normal-attack splash damage (0 disables splash).
-	int spluttercoefficient = 100; // Normal-attack splash damage as a percentage of ATK.
-	int allowrepeatatk = 0; // > 0 allows multi-target normal attacks (targ > 1) to hit the same enemy repeatedly.
+	int mockery = 0; // Taunt priority level (higher values draw opponent targeting first).
+	int hidden = 0; // > 0 blocks opponent targeting unless attacker has anti_hide > 0.
+	int anti_hide = 0; // > 0 ignores opponent hidden when targeting.
 	int star = 0; // 5/6 for playable characters, 0 for enemies (controls displayName color).
+	std::vector<int> atkrate; // Independent multiplicative attack-rate buffs (%).
+	std::queue<std::function<void(Fight &battle,char_bat &self)>> reviveffect; // FIFO callbacks run immediately upon revive.
+	std::function<std::vector<int>(const char_bat &self,const char_bat targets[],int size)> selectTargets; // Custom enemy targeting override.
 	skill sk;
 	weapon wea;
+	char_bat(){ targ = 1; }
 	std::string displayName() const;
+	std::vector<int> shuffledTargets(const char_bat targets[],int size,bool useMockery = true,bool checkHidden = true) const;
 };
 
 constexpr short shopWeapon = 0,shopCharacter = 1,shopItem = 2;

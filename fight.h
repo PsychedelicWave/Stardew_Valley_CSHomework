@@ -28,6 +28,19 @@ struct Fight{
 		int char_bat::*field;
 		int amount;
 	};
+	struct IndependentMultiStat{
+		char_bat *target;
+		std::vector<int> char_bat::*field;
+		int amount;
+		int roundLimit;
+		bool vanishPriority; // true: tick in tickSide, false: tick in endTurnSide.
+		bool delayTick; // true: skip one roundLimit decrement and flip to false.
+	};
+	struct SkillMultiStat{
+		char_bat *caster,*target;
+		std::vector<int> char_bat::*field;
+		int amount;
+	};
 	struct SkillCastTarget{
 		char_bat *caster,*target;
 	};
@@ -36,6 +49,7 @@ struct Fight{
 		std::string title;
 		int selfHeal = 0;
 		bool hasSelfHeal = false;
+		bool noTargets = false;
 		std::vector<std::string> selfNotes;
 		std::string dmgKind;
 		std::vector<std::string> damages;
@@ -44,6 +58,8 @@ struct Fight{
 	};
 	std::vector<IndependentStat> independentStatList;
 	std::vector<SkillStat> skillStatList;
+	std::vector<IndependentMultiStat> independentMultiStatList;
+	std::vector<SkillMultiStat> skillMultiStatList;
 	std::vector<SkillCastTarget> skillCastTargets;
 	std::vector<std::string> pendingRevives;
 	BatchLog batchLog;
@@ -61,7 +77,7 @@ struct Fight{
 	void clearTargetStat(char_bat &targ);
 	int statusRemainingTurns(const char_bat &who,int char_bat::*field) const;
 	std::vector<char_bat*> clearSkillState(char_bat &self);
-	void skill_done(char_bat &self);
+	void skill_done(char_bat &self,bool manual = false);
 	void endTurnSide(char_bat side[],int size);
 	void tickSide(char_bat side[],int size);
 	void skillmenu(int i);
@@ -70,6 +86,8 @@ struct Fight{
 	bool playerAttack(char_bat &self,char_bat &targ);
 	void changesupply(int i);
 	void opt_menu(int i);
+	bool allyRound();
+	void enemyRound();
 	bool fightmain();
 	void printCombatant(const char_bat &who,bool ally) const;
 	void printfightUI();
@@ -84,10 +102,12 @@ struct Fight{
 	bool isLastTarget() const { return castIndex + 1 >= castTotal; } // True on the last target processed in the current skill cast.
 	std::vector<char_bat*> splashTargets(const char_bat &targ,int range);
 	void healAlliesOf(const char_bat &caster,int amount);
-	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true);
+	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0);
 	std::pair<int,int> dealSkillDualDamage(const char_bat &self,char_bat &targ,int hits = 1);
 	// Refresh the battle UI and display a skill action log for ms milliseconds.
 	void logSkill(const std::string &msg,int ms = 1500,const char_bat *targ = nullptr);
+	// Append a revive-callback message to be shown together with revive notices without interrupting batch logs.
+	void noteRevive(const std::string &note);
 	// Record merged-log entries during an automatic AoE or multi-target cast.
 	void noteSelf(const std::string &note);
 	void noteSelfHeal(int amount);
@@ -97,6 +117,10 @@ struct Fight{
 	void addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
 	// Apply a skill-bound buff/status rolled back on skill_done. Set once for a change shared by all targets of a cast.
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
+	// Apply a time-bound multiplicative buff entry to a vector<int> field (e.g. &char_bat::atkrate).
+	void addMultiStat_Timeonly(char_bat &targ,std::vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
+	// Apply a skill-bound multiplicative buff entry to a vector<int> field, rolled back on skill_done.
+	void addMultiStat_Skillonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,bool once = false);
 	// Cleanse all active buffs targeting targ on field from both lists; returns true if any entry was removed.
 	bool RemoveStat(char_bat &targ,int char_bat::*field);
 	void fight(int y,char_bat en[],std::string fightn,settle z);

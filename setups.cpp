@@ -185,6 +185,30 @@ string char_bat::displayName() const{
 	return string(CLR_ORANGE) + name + CLR_RESET;
 }
 
+vector<int> char_bat::shuffledTargets(const char_bat targets[],int size,bool useMockery/*=true*/,bool checkHidden/*=true*/) const{
+	// Return valid target indices from targets[0..size-1], sorted by descending mockery with equal-mockery tiers shuffled.
+	// Uses selectTargets override when set (and useMockery/checkHidden are active).
+	if(selectTargets && useMockery && checkHidden)return selectTargets(*this,targets,size);
+	vector<int> order;
+	for(int i = 0;i < size;i++){
+		if(!targets[i].alive)continue;
+		if(checkHidden && targets[i].hidden > 0 && anti_hide <= 0)continue;
+		order.push_back(i);
+	}
+	if(!useMockery){
+		random_shuffle(order.begin(),order.end());
+		return order;
+	}
+	sort(order.begin(),order.end(),[&](int a,int b){return targets[a].mockery > targets[b].mockery;});
+	for(size_t i = 0;i < order.size();){
+		size_t j = i + 1;
+		while(j < order.size() && targets[order[j]].mockery == targets[order[i]].mockery)j++;
+		random_shuffle(order.begin() + i,order.begin() + j);
+		i = j;
+	}
+	return order;
+}
+
 int W_cos(int x){
 	// Return the decimal digit count of non-negative integer x (0 for 0), used for column padding.
 	if(!x)return 0;
