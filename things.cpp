@@ -868,7 +868,7 @@ static void Skills_Starting(){
 	}}};
 	sniper6FourthSkill.descrip = "Immediately loads 4 ammo, and while active, caster gains Hide, Visualize, and +120% ATK; spends 2 ammo to immediately deal 2 hits of 135% ATK physical damage ignoring 65% DEF to one enemy and apply 2 turns of stun; while active, caster gains 2-hit normal attacks and 40% Pierce. On expiration, loads 2 ammo.";
 
-	initSkill(knight6FourthSkill,"Starry",0,9,4,7);
+	initSkill(knight6FourthSkill,"Starry",0,8,5,5);
 	knight6FourthSkill.upmaxhp_rate = 20;
 	knight6FourthSkill.upres_c = 10;
 	knight6FourthSkill.upatk_rate = 105;
@@ -878,23 +878,24 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::atkrate,115);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upmaxhp_rate,self.sk.upmaxhp_rate);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
-			battle.noteEffect("ATK scaled to 115%, +20% Max HP & +10 RES (4 rounds)",targ);
+			battle.noteEffect("ATK scaled to 115%, +20% Max HP & +10 RES (5 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,30,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,40,true);
-			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, 140% primary & range-1 splash (4 rounds)");
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,20,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
+			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, 120% primary & range-1 70% splash (5 rounds)");
 		}}
 	};
 	knight6FourthSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		battle.addSkillStat_Timeonly(self,self,&char_bat::wither,140,3,true);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::wither,100,3,true);
 	}}};
-	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (140% primary). On expiration, applies 3 turns of 140 Wither to caster.";
+	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (120% primary, 70% splash). On expiration, applies 3 turns of 100 Wither to caster.";
 
-	initSkill(defender6FourthSkill,"Twin Bloom",0,4,3,0);
+	initSkill(defender6FourthSkill,"Twin Bloom",0,4,3,2);
 	defender6FourthSkill.hindertick = false;
 	defender6FourthSkill.upatk_rate = 20;
 	defender6FourthSkill.protection = 16;
@@ -918,16 +919,15 @@ static void Skills_Starting(){
 		}}
 	};
 	defender6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		char_bat *nb = lowestMaxHpNeighbor(battle,self);
-		string healedInfo;
-		if(nb){
+		const int selfHealed = healSkillTarget(battle,self,self);
+		string healedInfo = self.displayName() + " (+" + to_string(selfHealed) + " HP)";
+		for(char_bat *nb : battle.splashTargets(self,1)){
 			const int healed = healSkillTarget(battle,self,*nb);
-			healedInfo = nb->displayName() + " (+" + to_string(healed) + " HP)";
+			healedInfo += ", " + nb->displayName() + " (+" + to_string(healed) + " HP)";
 		}
-		battle.logSkill(self.displayName()+" ended Twin Bloom manually"
-			+(healedInfo.empty() ? ": no adjacent teammates to heal!" : ": healed " + healedInfo + "!"),1000);
+		battle.logSkill(self.displayName()+" ended Twin Bloom manually: healed " + healedInfo + "!",1000);
 	}}};
-	defender6FourthSkill.descrip = "While active, the adjacent teammate (distance 1) with the lowest max HP gains Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to the adjacent teammate (distance 1) with the lowest max HP.";
+	defender6FourthSkill.descrip = "While active, the adjacent teammate (distance 1) with the lowest max HP gains Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to caster and all adjacent teammates (distance 1).";
 
 	initSkill(wizard6FourthSkill,"Morning Dew",0,5,3,4);
 	wizard6FourthSkill.hindertick = false;
@@ -953,10 +953,14 @@ static void Skills_Starting(){
 			battle.noteSelf("ATK scaled to 170%, 3 repeatable targets, 30% Fragile, -70% DEF (3 rounds)");
 		}},
 		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
-			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,52);
+			if(&self == &targ)return;
 			protectSkillTarget(battle,self,targ);
+			battle.noteEffect("25% Protection (3 rounds)",targ);
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::respierce,20);
-			battle.noteEffect("52 HP/round recovery, 25% Protection & 20 Erode (3 rounds)",targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,52);
+			battle.noteEffect("20 Erode & 52 HP/round recovery (3 rounds)",targ);
 		}}
 	};
 	wizard6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
@@ -983,7 +987,7 @@ static void Skills_Starting(){
 		}
 		battle.endBatch();
 	}}};
-	wizard6FourthSkill.descrip = "While active, one other ally gains +70% of caster's ATK and +70% of caster's DEF, and that ally's normal attacks deal bonus arts damage equal to 50% of caster's ATK (up to 3 hits per attack); while active, caster's ATK scales to 170%, caster's normal attacks hit 3 repeatable targets, and caster suffers 30% Fragile and -70% DEF; while active, all allies gain 52 HP/turn recovery, 25% Protection, and 20 Erode. If stopped manually, the bonded ally immediately deals 220% of its ATK as arts damage to all targetable enemies and restores 60% of its ATK as HP to all allies within distance 1 of it.";
+	wizard6FourthSkill.descrip = "While active, one other ally gains +70% of caster's ATK and +70% of caster's DEF, and that ally's normal attacks deal bonus arts damage equal to 50% of caster's ATK (up to 3 hits per attack); while active, caster's ATK scales to 170%, caster's normal attacks hit 3 repeatable targets, and caster suffers 30% Fragile and -70% DEF; while active, all other allies gain 25% Protection, and all allies gain 20 Erode and 52 HP/turn recovery. If stopped manually, the bonded ally immediately deals 220% of its ATK as arts damage to all targetable enemies and restores 60% of its ATK as HP to all allies within distance 1 of it.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
