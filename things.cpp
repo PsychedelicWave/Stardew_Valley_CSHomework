@@ -333,21 +333,25 @@ static void Skills_Starting(){
 	wizard5Skill.protection = 35;
 	wizard5Skill.effects = {
 		{SkillAllEnemiesIgnoreHide,[](Fight &battle,char_bat &self,char_bat &targ){
-			const bool clearedHide = battle.RemoveStat(targ,&char_bat::hidden);
+			if(battle.RemoveStat(targ,&char_bat::hidden))battle.noteEffect("cleared Hide",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Timeonly(self,&char_bat::mockery,1,1,true);
+			battle.addSkillStat_Timeonly(self,&char_bat::protection,self.sk.protection,1,true);
+			battle.noteSelf("+1 Mock & 35% Protection (1 round)");
+		}},
+		{SkillAllEnemiesIgnoreHide,[](Fight &battle,char_bat &self,char_bat &targ){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
-			if(clearedHide)battle.noteEffect("cleared Hide",targ);
 			battle.noteEffect("-25% ATK & -30 RES (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			const int atkBonus = 20 + 15 * battle.defeatedOpponentsOf(self);
-			battle.addSkillStat_Timeonly(self,&char_bat::mockery,1,1,true);
-			battle.addSkillStat_Timeonly(self,&char_bat::protection,self.sk.protection,1,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,atkBonus,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,2,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,70,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-35,true);
-			battle.noteSelf("+1 Mock & 35% Protection (1 round), +" + to_string(atkBonus)
+			battle.noteSelf("+" + to_string(atkBonus)
 				+ "% ATK, 170% primary & range-2 65% splash (3 rounds)");
 		}}
 	};
@@ -359,7 +363,7 @@ static void Skills_Starting(){
 		self.hp = max(1,self.hp - 300);
 		battle.addSkillStat_Timeonly(self,&char_bat::fragile,40,2,false,true);
 	}}};
-	wizard5Skill.descrip = "Immediately removes Hide from all enemies, and while active, all enemies lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to caster, and while active, caster gains +(20 + 15 * defeated enemies)% ATK and 170% primary normal attacks with range-2 65% splash. On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
+	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
@@ -459,7 +463,7 @@ static void Skills_Starting(){
 				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
 		}}
 	};
-	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals 155% primary ATK physical damage with range-1 splash to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
+	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
@@ -473,6 +477,10 @@ static void Skills_Starting(){
 			protectSkillTarget(battle,self,targ);
 			battle.noteEffect("27% Protection (3 rounds)",targ);
 		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			protectSkillTarget(battle,self,self);
+			battle.noteSelf("27% Protection (3 rounds)");
+		}},
 		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 			battle.addSkillStat_Timeonly(targ,&char_bat::fragile,self.sk.anti_fragile,2);
@@ -482,14 +490,13 @@ static void Skills_Starting(){
 			if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			protectSkillTarget(battle,self,self);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
-			battle.noteSelf("+60% ATK, 27% Protection, arts range-1 splash (3 rounds)");
+			battle.noteSelf("+60% ATK, arts range-1 splash (3 rounds)");
 		}}
 	};
-	knight6AltSkill.descrip = "While active, one other ally gains 27% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains 27% Protection, +60% ATK, arts normal attacks, and range-1 splash.";
+	knight6AltSkill.descrip = "While active, one other ally and caster gain 27% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
@@ -656,7 +663,7 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
 		}}
 	};
-	knight6ThirdSkill.descrip = "While active, all targetable enemies lose 20 ATK and 30 DEF, then caster immediately deals 250% ATK physical and 230% ATK arts damage and applies 1 turn of silence to them; while active, caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
+	knight6ThirdSkill.descrip = "While active, all targetable enemies lose 20 ATK and 30 DEF, then caster immediately deals 250% ATK physical and 230% ATK arts damage and applies 1 turn of silence to them; while active, caster gains +110% ATK and arts range-1 splash normal attacks (70% splash).";
 
 	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,2);
 	sniper6ThirdSkill.hindertick = false;
@@ -681,7 +688,7 @@ static void Skills_Starting(){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,self.sk.stunself);
 	}}};
-	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets at 205% primary ATK with range-1 135% splash, and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
+	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets as range-1 splash attacks (205% primary, 135% splash), and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
 	defender6ThirdSkill.uphp = 335;
@@ -726,7 +733,7 @@ static void Skills_Starting(){
 			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
 		}
 	},true}};
-	wizard5ThirdSkill.descrip = "Costs 250 HP to immediately deal 130% ATK arts damage to one enemy and 200% ATK arts splash to range-1 adjacent enemies, and applies 1 turn of stun and silence to all targets hit.";
+	wizard5ThirdSkill.descrip = "Costs 250 HP to immediately deal range-1 arts splash damage (130% primary, 200% splash) to one enemy, and applies 1 turn of stun and silence to all targets hit.";
 
 	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,2,true);
 	sniper5ThirdSkill.atk_rate = 145;
@@ -749,7 +756,7 @@ static void Skills_Starting(){
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
 	},true}};
-	sniper5ThirdSkill.descrip = "Spends 2 ammo to immediately deal 2 hits of 145% ATK physical damage to one enemy and range-1 adjacent enemies, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
+	sniper5ThirdSkill.descrip = "Spends 2 ammo to immediately deal 2 hits of range-1 physical splash damage (145% primary, 145% splash) to one enemy, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
 
 	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
 	knight5ThirdSkill.hindertick = false;

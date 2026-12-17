@@ -39,7 +39,7 @@
 2. **目标与自充约定**：多目标技能默认**不可重复攻击同一目标**（允许重复时显式注明「允许重复攻击」/ `repeatable`）；选择友方的技能（含技力回复）默认**可选施法者自身**（仅当使用 `SkillOtherAlly` 排除自身时写明「另 1 名友方」/ `one other ally`）。
 3. **全敌与 AoE 用词区分**：无视迷彩的全敌效果统一写作「全敌」/ `all enemies`；受迷彩阻挡的普通全体 AoE 写作「全体敌人（或全体敌方）」/ `all targetable enemies（或 opponents）`；技能默认只作用于存活单位，不再重复写「存活」/ `living`。
 4. **条件公式约定**：技能中的条件数值公式默认在**开启技能时快照计算一次**（不再加注「开启时计算」/ `calculated on cast`）。
-5. **溅射倍率约定**：溅射攻击的主目标倍率与溅射倍率默认均为 **100%**。
+5. **溅射描述与倍率约定**：溅射攻击的主目标倍率与溅射倍率默认均为 **100%**；中英文统一采用 `Gotoh Hitori` 句式，即中文 `范围 R 的[物理/法术]溅射攻击/伤害（主目标倍率 X%、溅射倍率 Y%）`、英文 `range-R [physical/arts] splash [normal attacks/damage] (X% primary, Y% splash)`，等于默认 `100%` 的倍率项省略，两项均为 `100%` 时省略括号。
 6. **自损生命约定**：技能消耗或扣除施法者自身生命时，默认不会扣死（最低保留 `1` 点生命，不再加注「最低降至 1」/「不致死」/ `(non-lethal)`）。
 
 ---
@@ -67,7 +67,7 @@
 Skill: Reply                          SP: 3/3       Duration: 1
 Type: Detached                        Action: Action-Consuming
 While active, caster gains Hide and 17% Protection; immediately deals
-155% primary ATK physical damage with range-1 splash to up to 2 enemies;
+range-1 physical splash damage (155% primary) to up to 2 enemies;
 immediately restores 168 HP to up to 3 allies. If caster has HPRec or
 StunResist, splash range increases by 1 and healing increases to 1.5x.
 ```
@@ -78,20 +78,20 @@ Skill: Sincerely, Maya                SP: 4/7       Duration: 4
 Type: Detached                        Action: Action-Consuming
 While active, all targetable enemies lose 20 ATK and 30 DEF, then caster
 immediately deals 250% ATK physical and 230% ATK arts damage and applies
-1 turn of silence to them; while active, caster gains +110% ATK, arts
-normal attacks, and range-1 70% splash.
+1 turn of silence to them; while active, caster gains +110% ATK and arts
+range-1 splash normal attacks (70% splash).
 ```
 
 含开启、结束、手动关闭全部段落的非脱手技能（`Gotoh Hitori`）：
 ```text
 Skill: Guitar to Kodoku to Aoihoshi   SP: 1/5       Duration: 3
 Type: Non-Detached                    Action: Action-Free
-Immediately removes Hide from all enemies, and while active, all enemies
-lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to
-caster, and while active, caster gains +(20 + 15 * defeated enemies)%
-ATK and 170% primary normal attacks with range-2 65% splash. On
-expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP
-and applies 2 turns of 40% Fragile to caster.
+Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and
+35% Protection to caster; while active, all enemies lose 25% ATK and 30
+RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2
+splash normal attacks (170% primary, 65% splash). On expiration, caster
+gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns
+of 40% Fragile to caster.
 ```
 
 ---
@@ -110,15 +110,15 @@ and applies 2 turns of 40% Fragile to caster.
 ### 2. 中文示例
 
 - **Kaguya**（`3 / 3`，持续 `1`，耗动 `是`）：
-  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成主目标倍率 155%、范围 1 的物理溅射伤害；立即为至多 3 名友方恢复 168 生命。若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
+  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成范围 1 的物理溅射伤害（主目标倍率 155%）；立即为至多 3 名友方恢复 168 生命。若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
 - **Hikari**（`3 / 5`，持续 `3`，耗动 `是`）：
-  > 持续时间内另 1 名友方获得 27% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身获得 27% 庇护、攻击力 +60%、普攻转为法术并获得范围 1 的溅射攻击。
+  > 持续时间内另 1 名友方与自身获得 27% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身攻击力 +60%、普攻转为法术并变为范围 1 的溅射攻击。
 - **Lacrymira**（`4 / 7`，持续 `4`，耗动 `是`）：
-  > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并获得范围 1、溅射倍率 70% 的溅射攻击。
+  > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并变为范围 1 的溅射攻击（溅射倍率 70%）。
 - **Gotoh Hitori**（`1 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即解除全敌的迷彩，且持续时间内全敌攻击力 -25%、法抗 -30；对自身施加 1 回合 +1 嘲讽与 35% 庇护，且持续时间内自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）。技能结束时自身回复 1 点技力。手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
+  > 非脱手技能，立即解除全敌的迷彩；对自身施加 1 回合 +1 嘲讽与 35% 庇护；持续时间内全敌攻击力 -25%、法抗 -30，自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）。技能结束时自身回复 1 点技力。手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
 - **SynclariA**（`2 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）、主目标倍率 205%、范围 1 溅射倍率 135%、自身附加 30% 脆弱且防御力 -100。技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
+  > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）并变为范围 1 的溅射攻击（主目标倍率 205%、溅射倍率 135%），自身附加 30% 脆弱且防御力 -100。技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
 
 ---
 
