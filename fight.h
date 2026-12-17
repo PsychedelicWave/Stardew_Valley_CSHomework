@@ -1,5 +1,6 @@
 #pragma once
 
+#include <initializer_list>
 #include"setups.h"
 
 struct team{
@@ -27,7 +28,7 @@ struct Fight{
 		StatField(std::vector<int> char_bat::*f) : isMulti(true),multi(f){}
 	};
 	struct IndependentStat{
-		char_bat *target;
+		char_bat *caster,*target;
 		StatField field;
 		int amount;
 		int roundLimit;
@@ -98,6 +99,7 @@ struct Fight{
 	std::vector<char_bat*> aoeOpponentsOf(const char_bat &caster); // Living opponents targetable by ordinary AoE (respects Hide unless anti_hide > 0).
 	std::vector<char_bat*> allLivingOpponentsOf(const char_bat &caster); // All living opponents ignoring Hide (unconditional all-enemy effect).
 	std::vector<char_bat*> allLivingAlliesOf(const char_bat &caster); // All living allies on caster's side.
+	std::vector<char_bat*> activeBuffCastersTo(const char_bat &targ,std::initializer_list<int char_bat::*> fields) const; // Living teammates currently providing any positive buff in fields onto targ.
 	std::vector<char_bat*> splashTargets(const char_bat &targ,int range);
 	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0);
 	std::pair<int,int> dealSkillDualDamage(const char_bat &self,char_bat &targ,int hits = 1);
@@ -111,8 +113,8 @@ struct Fight{
 	void noteDamage(const char_bat &targ,int dmg,const std::string &kind,const std::string &extra = "");
 	void noteEffect(const std::string &label,const char_bat &targ);
 	// Apply a time-bound independent buff/status (vanishPriority: true=tickSide, false=endTurnSide; delayTick skips one decrement).
-	void addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
-	void addSkillStat_Timeonly(char_bat &targ,std::vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
+	void addSkillStat_Timeonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
+	void addSkillStat_Timeonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
 	// Apply a skill-bound buff/status rolled back on skill_done. Set once for a change shared by all targets of a cast.
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,bool once = false);

@@ -220,22 +220,46 @@ void Fight::rollbackStat(char_bat &targ,const StatField &field,int amount){
 	else applyStatDelta(targ,field.scalar,-amount);
 }
 
-void Fight::addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority/*=false*/,bool delayTick/*=false*/){
-	// Apply a time-bound independent stat/status change tracked in independentStatList.
+void Fight::addSkillStat_Timeonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority/*=false*/,bool delayTick/*=false*/){
+	// Apply a time-bound independent stat/status change tracked in independentStatList (recording self as caster).
 	// field: char_bat member pointer; roundLimit: active turns; vanishPriority: true=tickSide (positive buffs and Wither), false=endTurnSide (other debuffs/controls).
 	// delayTick: true skips one decrement when applied right before a matching tick (by convention only action-consuming skills may self-stun immediately).
 	if(!targ.alive || !amount || roundLimit <= 0)return;
 	if(targ.stunresist && field == &char_bat::stun && amount > 0)return;
 	if(field == &char_bat::wither)vanishPriority = true; // Wither always settles and expires on tickSide (no delayTick needed for same-side application).
-	independentStatList.push_back({&targ,field,amount,roundLimit,vanishPriority,delayTick});
+	independentStatList.push_back({&self,&targ,field,amount,roundLimit,vanishPriority,delayTick});
 	applyStatDelta(targ,field,amount);
 }
 
-void Fight::addSkillStat_Timeonly(char_bat &targ,vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority/*=false*/,bool delayTick/*=false*/){
+void Fight::addSkillStat_Timeonly(char_bat &self,char_bat &targ,vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority/*=false*/,bool delayTick/*=false*/){
 	// Overload for time-bound multiplicative buff entries (e.g. &char_bat::atkrate) tracked in independentStatList.
 	if(!targ.alive || roundLimit <= 0)return;
-	independentStatList.push_back({&targ,field,amount,roundLimit,vanishPriority,delayTick});
+	independentStatList.push_back({&self,&targ,field,amount,roundLimit,vanishPriority,delayTick});
 	(targ.*field).push_back(amount);
+}
+
+vector<char_bat*> Fight::activeBuffCastersTo(const char_bat &targ,initializer_list<int char_bat::*> fields) const{
+	// Return deduplicated living teammates on targ's side (excluding targ) who currently have an active positive buff in fields applied onto targ.
+	const bool playerSide = (&targ >= chara && &targ < chara + alsum);
+	const char_bat *sideBegin = playerSide ? chara : frisk;
+	const char_bat *sideEnd = sideBegin + (playerSide ? alsum : ensum);
+	auto matchesField = [&](const StatField &f){
+		if(f.isMulti)return false;
+		for(auto m : fields)if(f.scalar == m)return true;
+		return false;
+	};
+	vector<char_bat*> out;
+	auto tryAdd = [&](char_bat *c){
+		if(!c || c == &targ || !c->alive || c < sideBegin || c >= sideEnd)return;
+		if(find(out.begin(),out.end(),c) == out.end())out.push_back(c);
+	};
+	for(const IndependentStat &e : independentStatList){
+		if(e.target == &targ && e.amount > 0 && e.roundLimit > 0 && matchesField(e.field))tryAdd(e.caster);
+	}
+	for(const SkillStat &e : skillStatList){
+		if(e.target == &targ && e.amount > 0 && matchesField(e.field))tryAdd(e.caster);
+	}
+	return out;
 }
 
 void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once/*=false*/){
@@ -753,7 +777,7 @@ void Fight::runSkillComponents(char_bat &exct,const vector<skillComponent> &comp
 		int availCount = 0;
 		for(int j = 0;j < size;j++)if(canPick(targets[j]))availCount++;
 		if(batchLog.active && !batchLog.format().empty())endBatch();
-		if(availCount == 0 && (comp.target == SkillOtherAlly || started)){
+		if(availCount == 0 && (comp.target == SkillOtherAlly || started || hasEmptyAoe)){
 			ensureStarted();
 			clearScreen();
 			printfightUI();

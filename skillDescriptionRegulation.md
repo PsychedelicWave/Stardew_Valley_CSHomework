@@ -66,10 +66,11 @@
 ```text
 Skill: Reply                          SP: 3/3       Duration: 1
 Type: Detached                        Action: Action-Consuming
-While active, caster gains Hide and 17% Protection; immediately deals
-range-1 physical splash damage (155% primary) to up to 2 enemies;
-immediately restores 168 HP to up to 3 allies. If caster has HPRec or
-StunResist, splash range increases by 1 and healing increases to 1.5x.
+While active, caster gains Hide and teammates currently granting caster
+HPRec or StunResist gain 17% Protection; immediately deals range-1
+physical splash damage (155% primary) to up to 2 enemies; immediately
+restores 168 HP to up to 3 allies. If caster has HPRec or StunResist,
+splash range increases by 1 and healing increases to 1.5x.
 ```
 
 先上减益再打伤害的多组件技能（`Lacrymira`）：
@@ -110,9 +111,9 @@ of 40% Fragile to caster.
 ### 2. 中文示例
 
 - **Kaguya**（`3 / 3`，持续 `1`，耗动 `是`）：
-  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成范围 1 的物理溅射伤害（主目标倍率 155%）；立即为至多 3 名友方恢复 168 生命。若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
+  > 持续时间内自身获得迷彩，且当前为自身施加了生命回复或晕眩免疫的队友获得 17% 庇护；立即对至多 2 名敌人各造成范围 1 的物理溅射伤害（主目标倍率 155%）；立即为至多 3 名友方恢复 168 生命。若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
 - **Hikari**（`3 / 5`，持续 `3`，耗动 `是`）：
-  > 持续时间内另 1 名友方与自身获得 27% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身攻击力 +60%、普攻转为法术并变为范围 1 的溅射攻击。
+  > 持续时间内另 1 名友方与自身获得 22% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身攻击力 +60%、普攻转为法术并变为范围 1 的溅射攻击。
 - **Lacrymira**（`4 / 7`，持续 `4`，耗动 `是`）：
   > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并变为范围 1 的溅射攻击（溅射倍率 70%）。
 - **Gotoh Hitori**（`1 / 5`，持续 `3`，耗动 `否`）：

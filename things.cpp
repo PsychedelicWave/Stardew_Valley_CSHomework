@@ -336,8 +336,8 @@ static void Skills_Starting(){
 			if(battle.RemoveStat(targ,&char_bat::hidden))battle.noteEffect("cleared Hide",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			battle.addSkillStat_Timeonly(self,&char_bat::mockery,1,1,true);
-			battle.addSkillStat_Timeonly(self,&char_bat::protection,self.sk.protection,1,true);
+			battle.addSkillStat_Timeonly(self,self,&char_bat::mockery,1,1,true);
+			battle.addSkillStat_Timeonly(self,self,&char_bat::protection,self.sk.protection,1,true);
 			battle.noteSelf("+1 Mock & 35% Protection (1 round)");
 		}},
 		{SkillAllEnemiesIgnoreHide,[](Fight &battle,char_bat &self,char_bat &targ){
@@ -361,7 +361,7 @@ static void Skills_Starting(){
 	wizard5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		if(!self.alive)return;
 		self.hp = max(1,self.hp - 300);
-		battle.addSkillStat_Timeonly(self,&char_bat::fragile,40,2,false,true);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::fragile,40,2,false,true);
 	}}};
 	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
@@ -370,7 +370,7 @@ static void Skills_Starting(){
 	wizard6Skill.anti_fragile = 20;
 	wizard6Skill.silentime = 2;
 	wizard6Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 		battle.logSkill(self.displayName()+" used Alter Ego: lowered "+targ.displayName()
@@ -387,7 +387,7 @@ static void Skills_Starting(){
 	sniper5Skill.anti_stun = 3;
 	sniper5Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
 		battle.logSkill(self.displayName()+" has done "+to_string(dmg)+" physical damage"
@@ -395,7 +395,7 @@ static void Skills_Starting(){
 			+" to "+targ.displayName()+" (+50% ATK and 2-hit next turn)!",1500,&targ);
 	},true}};
 	sniper5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,2);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::stun,1,2);
 	}}};
 	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy and apply 3 turns of stun, and while active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
 
@@ -406,7 +406,7 @@ static void Skills_Starting(){
 	sniper6Skill.anti_stun = 2;
 	sniper6Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (3 hits)");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	}}};
@@ -441,8 +441,15 @@ static void Skills_Starting(){
 	knight5AltSkill.effects = {
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1,true);
-			protectSkillTarget(battle,self,self);
-			battle.logSkill(self.displayName()+" activated Reply: gained Hide and 17% Protection (1 round)!",1000);
+			const auto benefactors = battle.activeBuffCastersTo(self,{&char_bat::hprecovery,&char_bat::stunresist});
+			string granted;
+			for(char_bat *ally : benefactors){
+				protectSkillTarget(battle,self,*ally);
+				if(!granted.empty())granted += ", ";
+				granted += ally->displayName();
+			}
+			battle.logSkill(self.displayName()+" activated Reply: gained Hide (1 round)"
+				+(granted.empty() ? "" : " and granted 17% Protection (1 round) to " + granted)+"!",1000);
 		}},
 		{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int range = (self.hprecovery > 0 || self.stunresist > 0) ? 2 : 1;
@@ -463,28 +470,28 @@ static void Skills_Starting(){
 				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
 		}}
 	};
-	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
+	knight5AltSkill.descrip = "While active, caster gains Hide and teammates currently granting caster HPRec or StunResist gain 17% Protection; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
 	knight6AltSkill.combo = 2;
-	knight6AltSkill.protection = 27;
+	knight6AltSkill.protection = 22;
 	knight6AltSkill.upatk_rate = 60;
 	knight6AltSkill.anti_fragile = 15;
 	knight6AltSkill.anti_stun = 1;
 	knight6AltSkill.effects = {
 		{SkillOtherAlly,[](Fight &battle,char_bat &self,char_bat &targ){
 			protectSkillTarget(battle,self,targ);
-			battle.noteEffect("27% Protection (3 rounds)",targ);
+			battle.noteEffect("22% Protection (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			protectSkillTarget(battle,self,self);
-			battle.noteSelf("27% Protection (3 rounds)");
+			battle.noteSelf("22% Protection (3 rounds)");
 		}},
 		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-			battle.addSkillStat_Timeonly(targ,&char_bat::fragile,self.sk.anti_fragile,2);
-			battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::fragile,self.sk.anti_fragile,2);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 			battle.noteDamage(targ,dmg,"physical (2 hits)");
 			if(targ.alive)battle.noteEffect("15% Fragile (2 rounds)",targ);
 			if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
@@ -496,7 +503,7 @@ static void Skills_Starting(){
 			battle.noteSelf("+60% ATK, arts range-1 splash (3 rounds)");
 		}}
 	};
-	knight6AltSkill.descrip = "While active, one other ally and caster gain 27% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
+	knight6AltSkill.descrip = "While active, one other ally and caster gain 22% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
@@ -517,7 +524,7 @@ static void Skills_Starting(){
 	wizard6AltSkill.silentime = 1;
 	wizard6AltSkill.effects = {
 		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
-			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 			battle.noteEffect("45% Fragile (4 rounds) & 1 round of silence",targ);
 		}},
@@ -536,7 +543,7 @@ static void Skills_Starting(){
 	sniper5AltSkill.silentime = 2;
 	sniper5AltSkill.effects = {{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 		battle.logSkill(self.displayName()+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive && targ.silent > 0 ? " and applied 2 rounds of silence" : "")+" to "+targ.displayName()+"!",1000,&targ);
 	},true}};
@@ -557,7 +564,7 @@ static void Skills_Starting(){
 		battle.logSkill(self.displayName()+" activated Overloading Mode: loaded 12 bullets, ATK scaled to 130% and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
 	}}};
 	sniper6AltSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,1);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::stun,1,1);
 	}}};
 	sniper6AltSkill.descrip = "Immediately loads 12 ammo, and while active, caster's ATK scales to 130% and caster gains 5-hit normal attacks, -95% DEF, and -100 RES. On expiration, applies 1 turn of stun to caster.";
 
@@ -595,25 +602,29 @@ static void Skills_Starting(){
 	initSkill(wizard6ThirdSkill,"Tempestissimo",2,6,3,4,true);
 	wizard6ThirdSkill.atk_rate = 350;
 	wizard6ThirdSkill.combo = 2;
-	wizard6ThirdSkill.anti_atk_rate = -35;
-	wizard6ThirdSkill.anti_res = -15;
+	wizard6ThirdSkill.anti_res = -10;
 	wizard6ThirdSkill.self_fragile = 35;
 	wizard6ThirdSkill.effects = {
-		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
-			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
-			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
+		{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
-			if(spLost)targ.sp -= spLost;
+			if(spLost){
+				targ.sp -= spLost;
+				battle.noteEffect("SP -" + to_string(spLost),targ);
+			}
+		}},
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::atkrate,75);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
 			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-			battle.noteDamage(targ,dmg,"arts (2 hits)",spLost ? "SP -" + to_string(spLost) : "");
-			if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
+			battle.noteDamage(targ,dmg,"arts (2 hits)");
+			if(targ.alive)battle.noteEffect("ATK scaled to 75% & -10 RES (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
 			battle.noteSelf("35% Fragile (3 rounds)");
 		}}
 	};
-	wizard6ThirdSkill.descrip = "While active, all targetable enemies lose 35% ATK and 15 RES, then caster immediately reduces their SP by 1 and deals 2 hits of 350% ATK arts damage to them; while active, caster suffers 35% Fragile.";
+	wizard6ThirdSkill.descrip = "Immediately reduces the SP of up to 3 enemies by 1; while active, all targetable enemies' ATK scales to 75% and they lose 10 RES, then caster immediately deals 2 hits of 350% ATK arts damage to them; while active, caster suffers 35% Fragile.";
 
 	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
 	defender5ThirdSkill.updef_c = 30;
@@ -632,7 +643,7 @@ static void Skills_Starting(){
 				+(clearedStun ? ", cleared stun," : "")+" and gained permanent Stun Resist!",1000);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			battle.addSkillStat_Timeonly(self,&char_bat::stunresist,1,PERMANENT_TURNS,true);
+			battle.addSkillStat_Timeonly(self,self,&char_bat::stunresist,1,PERMANENT_TURNS,true);
 		}}
 	};
 	defender5ThirdSkill.descrip = "Immediately restores 377 HP and cleanses stun from up to 2 allies, and while active, those allies gain +30 DEF, +12 RES, and +20% ATK; applies permanent Stun Resist to caster.";
@@ -650,7 +661,7 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
 			const pair<int,int> dmg = battle.dealSkillDualDamage(self,targ);
-			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 			battle.noteDamage(targ,dmg.first + dmg.second,"physical+arts");
 			if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
 			if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
@@ -686,7 +697,7 @@ static void Skills_Starting(){
 	}}};
 	sniper6ThirdSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
-		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,self.sk.stunself);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::stun,1,self.sk.stunself);
 	}}};
 	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets as range-1 splash attacks (205% primary, 135% splash), and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
@@ -718,16 +729,16 @@ static void Skills_Starting(){
 		if(before > self.hp)battle.noteSelf("lost " + to_string(before - self.hp) + " HP");
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
 			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.splashrate,1,false,self.sk.respierce);
-			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,self.sk.anti_stun);
-			battle.addSkillStat_Timeonly(*nb,&char_bat::silent,1,self.sk.silentime);
+			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,self.sk.anti_stun);
+			battle.addSkillStat_Timeonly(self,*nb,&char_bat::silent,1,self.sk.silentime);
 			battle.noteDamage(*nb,sdmg,"arts","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
@@ -745,13 +756,13 @@ static void Skills_Starting(){
 	sniper5ThirdSkill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
 			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,self.sk.combo,false,self.sk.defpierce);
-			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,1);
+			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,1);
 			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
@@ -788,8 +799,8 @@ static void Skills_Starting(){
 	enemy3BossSkill.silentime = 1;
 	enemy3BossSkill.effects = {{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
@@ -813,7 +824,7 @@ static void Skills_Starting(){
 	enemy44Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,self);
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
 		battle.noteSelfHeal(healed);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
@@ -849,7 +860,7 @@ static void Skills_Starting(){
 	enemy55Skill.anti_stun = 2;
 	enemy55Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 	}}};
@@ -914,7 +925,7 @@ static void Skills_Starting(){
 	enemyObsBoss1Skill.anti_stun = 3;
 	enemyObsBoss1Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("3 rounds of stun",targ);
 	},true}};
@@ -926,8 +937,8 @@ static void Skills_Starting(){
 	enemyObsBoss2Skill.anti_stun = 2;
 	enemyObsBoss2Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
@@ -951,8 +962,8 @@ static void Skills_Starting(){
 	enemyObsBoss4Skill.anti_stun = 4;
 	enemyObsBoss4Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("4 rounds of silence",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("4 rounds of stun",targ);
@@ -983,8 +994,8 @@ static void Skills_Starting(){
 			const int rate = self.revive <= 1 ? 160 : 130;
 			const int hits = self.revive == 0 ? 2 : 1;
 			const int dmg = battle.dealDamage(self,targ,1,rate,hits,false);
-			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-			if(self.revive <= 1)battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
+			if(self.revive <= 1)battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 			battle.noteDamage(targ,dmg,hits > 1 ? "physical (2 hits)" : "physical");
 			if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
 			if(targ.alive && self.revive <= 1 && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
