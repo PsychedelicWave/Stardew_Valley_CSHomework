@@ -372,7 +372,10 @@ static void Skills_Starting(){
 			+(targ.alive && targ.stun > 0 ? " and applied 3 rounds of stun" : "")
 			+" to "+targ.displayName()+" (+50% ATK and 2-hit next turn)!",1500,&targ);
 	};
-	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy, and applies 3 turns of stun. While active, caster gains +50% ATK and 2-hit normal attacks.";
+	sniper5Skill.effectManualVanish = [](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,2);
+	};
+	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy, and applies 3 turns of stun. While active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
@@ -496,22 +499,21 @@ static void Skills_Starting(){
 	sniper6AltSkill.hindertick = false;
 	sniper6AltSkill.begin_upbullets = 12;
 	sniper6AltSkill.up_combo = 4;
-	sniper6AltSkill.upatk_rate = 25;
 	sniper6AltSkill.updef_rate = -95;
 	sniper6AltSkill.upres_c = -100;
 	sniper6AltSkill.target = SkillSelf;
 	sniper6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
 		self.bullets += self.sk.begin_upbullets;
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
+		battle.addMultiStat_Skillonly(self,self,&char_bat::atkrate,130);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c);
-		battle.logSkill(self.displayName()+" activated Overloading Mode: loaded 12 bullets, +25% ATK and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
+		battle.logSkill(self.displayName()+" activated Overloading Mode: loaded 12 bullets, ATK scaled to 130% and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
 	};
 	sniper6AltSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,1);
 	};
-	sniper6AltSkill.descrip = "Immediately loads 12 ammo. While active, caster gains +25% ATK and 5-hit normal attacks (spending 5 ammo per attack), while DEF drops by 95% and RES drops by 100. On expiration, applies 1 turn of stun to caster.";
+	sniper6AltSkill.descrip = "Immediately loads 12 ammo. While active, caster's ATK scales to 130% and gains 5-hit normal attacks (spending 5 ammo per attack), while DEF drops by 95% and RES drops by 100. On expiration, applies 1 turn of stun to caster.";
 
 	initSkill(defender5AltSkill,"2000VOLT",0,5,2,4);
 	defender5AltSkill.updef_rate = 80;
@@ -588,7 +590,8 @@ static void Skills_Starting(){
 	};
 	defender5ThirdSkill.descrip = "Immediately restores 377 HP and cleanses stun from up to 2 allies. While active, those allies gain +30 DEF, +12 RES, and +20% ATK. Other: caster permanently gains Stun Resist for the rest of the battle.";
 
-	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,7,4,4,true);
+	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,3,4,0,true);
+	knight6ThirdSkill.hindertick = false;
 	knight6ThirdSkill.atk_rate = 250;
 	knight6ThirdSkill.anothermode_rate = 230;
 	knight6ThirdSkill.anothermode_c = 0;
@@ -599,11 +602,11 @@ static void Skills_Starting(){
 	knight6ThirdSkill.target = SkillAllEnemies;
 	knight6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
 		const pair<int,int> dmg = battle.dealSkillDualDamage(self,targ);
 		battle.noteDamage(targ,dmg.first + dmg.second,"physical+arts");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
 		if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
 	};
 	knight6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
@@ -613,7 +616,7 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
 	};
-	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to all living enemies, and applies 1 turn of silence. While active, lowers all enemies' ATK by 20 and DEF by 30; caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
+	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to all living enemies, and applies 1 turn of silence. While active, lowers all enemies' ATK by 20 and DEF by 30 (applied before the hit); caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
 
 	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,2);
 	sniper6ThirdSkill.hindertick = false;
