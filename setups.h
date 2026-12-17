@@ -164,6 +164,16 @@ struct character{
 	std::string displayName() const;
 };
 
+struct accompanyDamage{
+	char_bat *exct = nullptr; // Buff caster whose panel ATK and pierce/erode drive the bonus damage.
+	int mode = 1;             // 1: physical, 2: arts.
+	int rate = 0;             // Percentage of exct's panel ATK.
+	int C = 0;                // Flat attack bonus added after rate%.
+	bool operator==(const accompanyDamage &o) const{
+		return exct == o.exct && mode == o.mode && rate == o.rate && C == o.C;
+	}
+};
+
 struct char_bat : public Attack{
 	std::string name;
 	int bullets = 0,hp = 0,maxhp = 0,upmaxhp_c = 0,upmaxhp_rate = 0,sp = 0,res = 0,upres_c = 0,def = 0,updef_c = 0,updef_rate = 0;
@@ -178,6 +188,7 @@ struct char_bat : public Attack{
 	int anti_hide = 0; // > 0 ignores opponent hidden when targeting.
 	int star = 0; // 5/6 for playable characters, 0 for enemies (controls displayName color).
 	std::vector<int> atkrate; // Independent multiplicative attack-rate buffs (%).
+	std::vector<accompanyDamage> accompanyDamages; // Skill-bound bonus damage triggers on normal attacks.
 	std::queue<std::function<void(Fight &battle,char_bat &self)>> reviveffect; // FIFO callbacks run immediately upon revive.
 	std::function<std::vector<int>(const char_bat &self,const char_bat targets[],int size)> selectTargets; // Custom enemy targeting override.
 	skill sk;

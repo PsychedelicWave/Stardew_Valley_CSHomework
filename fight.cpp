@@ -151,8 +151,8 @@ string Fight::BatchLog::format() const{
 	return out;
 }
 
-static double cal_atk(const char_bat &subj){return max(0.0,1.0 * (subj.atk + subj.wea.atk) * max(0,100 + subj.upatk_rate) / 100 + subj.upatk_c);} // Compute effective panel ATK after weapon and additive/percent modifiers.
-static double cal_def(const char_bat &subj){return max(0.0,1.0 * (subj.def + subj.wea.def) * max(0,100 + subj.updef_rate) / 100 + subj.updef_c);} // Compute effective panel DEF after weapon and modifiers.
+double cal_atk(const char_bat &subj){return max(0.0,1.0 * (subj.atk + subj.wea.atk) * max(0,100 + subj.upatk_rate) / 100 + subj.upatk_c);} // Compute effective panel ATK after weapon and additive/percent modifiers.
+double cal_def(const char_bat &subj){return max(0.0,1.0 * (subj.def + subj.wea.def) * max(0,100 + subj.updef_rate) / 100 + subj.updef_c);} // Compute effective panel DEF after weapon and modifiers.
 static int cal_res(const char_bat &subj){return max(0,subj.res + subj.wea.res + subj.upres_c);} // Compute effective panel arts RES (floored at 0, uncapped above 100).
 int cal_maxhp(const char_bat &subj){return max(1,static_cast<int>(1.0 * subj.maxhp * max(0,100 + subj.upmaxhp_rate) / 100.0 + subj.upmaxhp_c));} // Compute effective panel max HP (minimum 1).
 
@@ -215,8 +215,12 @@ static int maxTargetableMockery(const char_bat &attacker,const char_bat targets[
 bool Fight::endgame(){return !alleft || !enleft;} // Return true once either side has no living combatants.
 
 void Fight::rollbackStat(char_bat &targ,const StatField &field,int amount){
-	// Revert one stat entry on targ according to its StatField union variant.
-	if(field.isMulti)eraseOneValue(targ.*(field.multi),amount);
+	// Revert one stat entry on targ according to its StatField variant.
+	if(field.kind == StatField::Multi)eraseOneValue(targ.*(field.multi),amount);
+	else if(field.kind == StatField::Accompany){
+		auto it = find(targ.accompanyDamages.begin(),targ.accompanyDamages.end(),field.accompany);
+		if(it != targ.accompanyDamages.end())targ.accompanyDamages.erase(it);
+	}
 	else applyStatDelta(targ,field.scalar,-amount);
 }
 
@@ -244,7 +248,7 @@ vector<char_bat*> Fight::activeBuffCastersTo(const char_bat &targ,initializer_li
 	const char_bat *sideBegin = playerSide ? chara : frisk;
 	const char_bat *sideEnd = sideBegin + (playerSide ? alsum : ensum);
 	auto matchesField = [&](const StatField &f){
-		if(f.isMulti)return false;
+		if(f.kind != StatField::Scalar)return false;
 		for(auto m : fields)if(f.scalar == m)return true;
 		return false;
 	};
@@ -269,7 +273,7 @@ void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*
 	if(targ.stunresist && field == &char_bat::stun && amount > 0)return;
 	if(self.inskill > 0){
 		if(once && any_of(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &change){
-			return change.caster == &self && change.target == &targ && !change.field.isMulti && change.field.scalar == field;
+			return change.caster == &self && change.target == &targ && change.field.kind == StatField::Scalar && change.field.scalar == field;
 		}))return;
 		skillStatList.push_back({&self,&targ,field,amount});
 	}
@@ -281,11 +285,23 @@ void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,vector<int> cha
 	if(!targ.alive)return;
 	if(self.inskill > 0){
 		if(once && any_of(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &change){
-			return change.caster == &self && change.target == &targ && change.field.isMulti && change.field.multi == field;
+			return change.caster == &self && change.target == &targ && change.field.kind == StatField::Multi && change.field.multi == field;
 		}))return;
 		skillStatList.push_back({&self,&targ,field,amount});
 	}
 	(targ.*field).push_back(amount);
+}
+
+void Fight::addSkillStat_Skillonly(char_bat &self,char_bat &targ,const accompanyDamage &acc,bool once/*=false*/){
+	// Overload for skill-bound normal-attack bonus damage entries (always bound to caster's active skill & survival).
+	if(!targ.alive || !acc.exct || (!acc.rate && !acc.C))return;
+	if(self.inskill > 0){
+		if(once && any_of(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &change){
+			return change.caster == &self && change.target == &targ && change.field.kind == StatField::Accompany && change.field.accompany == acc;
+		}))return;
+		skillStatList.push_back({&self,&targ,StatField(acc),0});
+	}
+	targ.accompanyDamages.push_back(acc);
 }
 
 void Fight::clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide){
@@ -321,13 +337,13 @@ bool Fight::RemoveStat(char_bat &targ,int char_bat::*field){
 	// field: char_bat stat/status member pointer to cleanse (e.g. &char_bat::stun or &char_bat::silent).
 	bool removed = false;
 	independentStatList.erase(remove_if(independentStatList.begin(),independentStatList.end(),[&](const IndependentStat &entry){
-		if(entry.target != &targ || entry.field.isMulti || entry.field.scalar != field)return false;
+		if(entry.target != &targ || entry.field.kind != StatField::Scalar || entry.field.scalar != field)return false;
 		applyStatDelta(targ,field,-entry.amount);
 		removed = true;
 		return true;
 	}),independentStatList.end());
 	skillStatList.erase(remove_if(skillStatList.begin(),skillStatList.end(),[&](const SkillStat &entry){
-		if(entry.target != &targ || entry.field.isMulti || entry.field.scalar != field)return false;
+		if(entry.target != &targ || entry.field.kind != StatField::Scalar || entry.field.scalar != field)return false;
 		applyStatDelta(targ,field,-entry.amount);
 		removed = true;
 		return true;
@@ -354,12 +370,12 @@ int Fight::statusRemainingTurns(const char_bat &who,int char_bat::*field) const{
 	// field: reference-counted status member (&char_bat::stun or &char_bat::silent).
 	int best = 0;
 	for(const IndependentStat &entry : independentStatList){
-		if(entry.target == &who && !entry.field.isMulti && entry.field.scalar == field && entry.amount > 0){
+		if(entry.target == &who && entry.field.kind == StatField::Scalar && entry.field.scalar == field && entry.amount > 0){
 			best = max(best,entry.roundLimit);
 		}
 	}
 	for(const SkillStat &entry : skillStatList){
-		if(entry.target == &who && !entry.field.isMulti && entry.field.scalar == field && entry.amount > 0 && entry.caster && entry.caster->inskill > 0){
+		if(entry.target == &who && entry.field.kind == StatField::Scalar && entry.field.scalar == field && entry.amount > 0 && entry.caster && entry.caster->inskill > 0){
 			best = max(best,entry.caster->inskill);
 		}
 	}
@@ -420,7 +436,12 @@ void Fight::tickSide(char_bat side[],int size){
 	// side/size: combatant array and active entry count for the side starting its turn.
 	for(int i = 0;i < size;i++){
 		char_bat &self = side[i];
-		if(self.alive && self.wither > 0)self.hp = max(1,self.hp - self.wither);
+		if(self.alive && self.wither > 0){
+			const int fragileMul = max(0,100 + self.fragile);
+			const int protMul = max(15,100 - self.protection);
+			const int dmg = max(1,static_cast<int>(self.wither * fragileMul * protMul / 10000.0));
+			self.hp = max(1,self.hp - dmg);
+		}
 	}
 	clearSkillStat_Timeonly(side,size,true);
 	vector<char_bat*> vanishing;
@@ -876,10 +897,11 @@ bool Fight::playerAttack(char_bat &self,char_bat &targ){
 }
 
 void Fight::attackAll(int i){
-	// Perform an AoE normal attack for ally chara[i] against all targetable enemies with merged logging.
+	// Perform an AoE normal attack (or AoE heal when mode == 4) for ally chara[i] with merged logging.
 	// i: index in chara of the acting ally.
-	vector<char_bat*> picked = aoeOpponentsOf(chara[i]);
-	if(picked.empty()){
+	const bool healMode = (chara[i].mode == 4);
+	vector<char_bat*> picked = healMode ? allLivingAlliesOf(chara[i]) : aoeOpponentsOf(chara[i]);
+	if(!healMode && picked.empty()){
 		clearScreen();
 		printfightUI();
 		if(!confirmmenu([]{frameprintf("No enemies can be targeted. Attack anyway (still consumes action)?\n");}))return;
@@ -889,7 +911,7 @@ void Fight::attackAll(int i){
 		endBatch();
 		return;
 	}
-	beginBatch(chara[i].displayName() + " attacked all enemies");
+	beginBatch(chara[i].displayName() + (healMode ? " healed all allies" : " attacked all enemies"));
 	for(char_bat *targ : picked){
 		if(endgame())break;
 		if(targ->alive && !playerAttack(chara[i],*targ))break;
@@ -898,42 +920,53 @@ void Fight::attackAll(int i){
 }
 
 void Fight::atkmenu(int i){
-	// Open target selection for ally chara[i]'s normal attack (repeating targets allowed when allowrepeatatk is true).
+	// Open target selection for ally chara[i]'s normal attack (or ally healing when mode == 4).
 	// i: index in chara of the acting ally.
 	char_bat &exct = chara[i];
+	const bool healMode = (exct.mode == 4);
+	char_bat *targets = healMode ? chara : frisk;
+	const int size = healMode ? alsum : ensum;
+	auto canPick = [&](const char_bat &cand){
+		return healMode ? cand.alive : canTargetEnemy(exct,cand);
+	};
 	menu pmenu;
 	int atked = 0;
 	int availCount = 0;
-	for(int j = 0;j < ensum;j++)if(canTargetEnemy(exct,frisk[j]))availCount++;
+	for(int j = 0;j < size;j++)if(canPick(targets[j]))availCount++;
 	const int limit = exct.allowrepeatatk ? max(1,exct.targ) : min(max(1,exct.targ),max(1,availCount));
 	bool att[5]{};
 	pmenu.pre = [&]{
 		printfightUI();
-		if(limit > 1)frameprintf("Choose an enemy to attack (%d/%d):",atked + 1,limit);
-		else frameprintf("Choose an enemy to attack:");
+		const char *prompt = healMode ? "Choose an ally to heal" : "Choose an enemy to attack";
+		if(limit > 1)frameprintf("%s (%d/%d):",prompt,atked + 1,limit);
+		else frameprintf("%s:",prompt);
 		pmenu.opts.clear();
-		for(int j = 0;j < ensum;j++){
-			const bool hideBlocked = frisk[j].alive && frisk[j].hidden > 0 && exct.anti_hide <= 0;
-			string name = frisk[j].displayName();
-			if(!frisk[j].alive)name += string("   ") + CLR_RED + "Defeated" + CLR_RESET;
+		for(int j = 0;j < size;j++){
+			const bool hideBlocked = !healMode && targets[j].alive && targets[j].hidden > 0 && exct.anti_hide <= 0;
+			string name = targets[j].displayName();
+			if(!targets[j].alive)name += string("   ") + CLR_RED + "Defeated" + CLR_RESET;
 			else if(hideBlocked)name += string("   ") + CLR_BGREEN + "Hide" + CLR_RESET;
 			else if(!exct.allowrepeatatk && att[j])name += "   Selected";
+			else if(healMode && targets[j].stun)name += string("   ") + CLR_RED + "Stunned" + CLR_RESET + " " + formatTurns(statusRemainingTurns(targets[j],&char_bat::stun));
+			vector<pair<funcbool,string>> req = nullreq;
+			if(!healMode){
+				req.push_back({[&,j]{
+					return targets[j].mockery >= maxTargetableMockery(exct,targets,size,att,!exct.allowrepeatatk);
+				},"You have to attack an enemy with higher mockery level."});
+			}
 			pmenu.add(name,[&,j]{
-				if(!playerAttack(exct,frisk[j]))return;
+				if(!playerAttack(exct,targets[j]))return;
 				atked++;
 				att[j] = true;
-			},{{[&,j]{
-				return frisk[j].mockery >= maxTargetableMockery(exct,frisk,ensum,att,!exct.allowrepeatatk);
-			},"You have to attack an enemy with higher mockery level."}},
-			[&,j,hideBlocked]{return !frisk[j].alive || hideBlocked || (!exct.allowrepeatatk && att[j]);});
+			},req,[&,j,hideBlocked]{return !targets[j].alive || hideBlocked || (!exct.allowrepeatatk && att[j]);});
 		}
 	};
 	showmenu(pmenu,[&]{
 		if(endgame() || !exct.alive || atked >= limit || (atked > 0 && exct.wea.usebullets && exct.bullets < exct.combo))return true;
 		if(atked > 0){
 			bool anyLeft = false;
-			for(int j = 0;j < ensum;j++){
-				if(canTargetEnemy(exct,frisk[j]) && (exct.allowrepeatatk || !att[j])){
+			for(int j = 0;j < size;j++){
+				if(canPick(targets[j]) && (exct.allowrepeatatk || !att[j])){
 					anyLeft = true;break;
 				}
 			}
@@ -975,7 +1008,7 @@ void Fight::opt_menu(int i){
 		string skilname = "Use the skill";
 		funcbool disabled = [&]{return chara[i].silent != 0;};
 		if(ready && chara[i].silent)skilname += string("   ") + CLR_RED + "Silenced" + CLR_RESET;
-		pmenu.add("Normal Attack",[&]{
+		pmenu.add(chara[i].mode == 4 ? "Normal Attack (Heal)" : "Normal Attack",[&]{
 			if(chara[i].hitAll)attackAll(i);
 			else atkmenu(i);
 		},{make_pair([&]{return !chara[i].insupply;},"Supplying...")});
@@ -1043,23 +1076,26 @@ void Fight::enemyRound(){
 			runSkillComponents(exct,exct.sk.effects,true);
 			if(exct.acted || exct.stun || !exct.alive || endgame())continue;
 		}
-		auto attackOrder = exct.shuffledTargets(chara,alsum,true,true);
+		const bool healMode = (exct.mode == 4);
+		char_bat *atkSide = healMode ? frisk : chara;
+		const int atkSideSize = healMode ? ensum : alsum;
+		auto attackOrder = exct.shuffledTargets(atkSide,atkSideSize,!healMode,!healMode);
 		if(attackOrder.empty())continue;
 		const bool batchAttack = exct.hitAll || exct.targ > 1;
-		if(batchAttack)beginBatch(exct.displayName() + (exct.hitAll ? " attacked all allies" : " attacked"));
+		if(batchAttack)beginBatch(exct.displayName() + (healMode ? (exct.hitAll ? " healed all allies" : " healed") : (exct.hitAll ? " attacked all allies" : " attacked")));
 		int atked = 0;
 		if(!exct.hitAll && exct.allowrepeatatk && exct.targ > 1){
 			for(int j = 0;j < exct.targ && exct.alive && !endgame();j++){
-				auto living = exct.shuffledTargets(chara,alsum,true,true);
+				auto living = exct.shuffledTargets(atkSide,atkSideSize,!healMode,!healMode);
 				if(living.empty())break;
-				normalAttack(exct,chara[living[0]]);
+				normalAttack(exct,atkSide[living[0]]);
 			}
 		}
 		else{
 			for(int j : attackOrder){
 				if((!exct.hitAll && atked >= exct.targ) || !exct.alive || endgame())break;
-				char_bat &targ = chara[j];
-				if(!canTargetEnemy(exct,targ))continue;
+				char_bat &targ = atkSide[j];
+				if(healMode ? !targ.alive : !canTargetEnemy(exct,targ))continue;
 				normalAttack(exct,targ);
 				atked++;
 			}
@@ -1159,27 +1195,85 @@ static int damageagainst(double attack,const char_bat &self,const char_bat &targ
 }
 
 void Fight::normalAttack(const char_bat &self,char_bat &targ){
-	// Execute one normal attack (using splashMainrate% when splashrange > 0, and splashrate% for splash, costing no extra bullets).
+	// Execute one normal attack (or ally healing when mode == 4), using splashMainrate/splashrate when splashrange > 0.
+	if(self.mode == 4){
+		const int hits = max(1,self.combo);
+		const int mainHeal = max(1,static_cast<int>(actual_atk(self,self.splashrange > 0 ? self.splashMainrate : 100))) * hits;
+		const vector<char_bat*> splashed = self.splashrange > 0 ? splashTargets(targ,self.splashrange) : vector<char_bat*>{};
+		auto applyHeal = [&](char_bat &who,int amt){
+			const int before = who.hp;
+			who.hp = min(cal_maxhp(who),who.hp + amt);
+			return who.hp - before;
+		};
+		if(!batchLog.active && splashed.empty()){
+			const int healed = applyHeal(targ,mainHeal);
+			logSkill(self.displayName() + " healed " + (&self == &targ ? "itself" : targ.displayName())
+				+ " for " + to_string(healed) + " HP!",1500);
+			return;
+		}
+		const bool ownBatch = !batchLog.active;
+		if(ownBatch)beginBatch(self.displayName() + " healed " + (&self == &targ ? "itself" : targ.displayName()));
+		noteEffect("restored " + to_string(applyHeal(targ,mainHeal)) + " HP",targ);
+		const int splashHeal = max(1,static_cast<int>(actual_atk(self,self.splashrate))) * hits;
+		for(char_bat *nb : splashed){
+			if(!nb->alive)continue;
+			noteEffect("restored " + to_string(applyHeal(*nb,splashHeal)) + " HP (Splash)",*nb);
+		}
+		if(ownBatch)endBatch();
+		return;
+	}
 	const int hits = self.mode == 1 || self.mode == 2 ? self.combo : 1;
 	const double mainAtk = actual_atk(self,self.splashrange > 0 ? self.splashMainrate : 100);
 	const int mainDmg = damageagainst(mainAtk,self,targ,self.mode) * hits;
 	const vector<char_bat*> splashed = self.splashrange > 0 ? splashTargets(targ,self.splashrange) : vector<char_bat*>{};
+	auto calcAccompany = [&](const char_bat &victim){
+		int extraPhys = 0,extraArts = 0;
+		for(const accompanyDamage &acc : self.accompanyDamages){
+			if(!acc.exct || !acc.exct->alive || (!acc.rate && !acc.C))continue;
+			const double accAtk = max(0.0,cal_atk(*acc.exct) * acc.rate / 100.0 + acc.C);
+			const int bonus = damageagainst(accAtk,*acc.exct,victim,acc.mode) * hits;
+			if(acc.mode == 2)extraArts += bonus;
+			else extraPhys += bonus;
+		}
+		return make_pair(extraPhys,extraArts);
+	};
+	auto formatExtra = [](int extraPhys,int extraArts){
+		string s;
+		if(extraPhys > 0)s += "+" + to_string(extraPhys) + " physical";
+		if(extraArts > 0){
+			if(!s.empty())s += ", ";
+			s += "+" + to_string(extraArts) + " arts";
+		}
+		return s;
+	};
+	const auto mainExtra = calcAccompany(targ);
+	const int mainExtraTotal = mainExtra.first + mainExtra.second;
 	if(!batchLog.active && splashed.empty()){
-		applyDamage(self,targ,mainDmg,self.mode);
+		if(mainExtraTotal == 0){
+			applyDamage(self,targ,mainDmg,self.mode);
+			return;
+		}
+		applyDamage(self,targ,mainDmg + mainExtraTotal,self.mode,false);
+		const string modeStr = self.mode == 2 ? "arts" : "physical";
+		logSkill(self.displayName() + " has done " + to_string(mainDmg) + " " + modeStr
+			+ " (" + formatExtra(mainExtra.first,mainExtra.second) + ") damage to " + targ.displayName() + "!",1500,&targ);
 		return;
 	}
 	const bool ownBatch = !batchLog.active;
 	if(ownBatch)beginBatch(self.displayName() + " attacked " + targ.displayName());
 	string kind = self.mode == 2 ? "arts" : "physical";
 	if(hits > 1)kind += " (" + to_string(hits) + " hits)";
-	applyDamage(self,targ,mainDmg,self.mode,false);
-	noteDamage(targ,mainDmg,kind);
+	applyDamage(self,targ,mainDmg + mainExtraTotal,self.mode,false);
+	noteDamage(targ,mainDmg + mainExtraTotal,kind,formatExtra(mainExtra.first,mainExtra.second));
 	const double splashAtk = actual_atk(self,self.splashrate);
 	for(char_bat *nb : splashed){
 		if(!nb->alive)continue;
 		const int sdmg = damageagainst(splashAtk,self,*nb,self.mode) * hits;
-		applyDamage(self,*nb,sdmg,self.mode,false);
-		noteDamage(*nb,sdmg,kind,"Splash");
+		const auto sExtra = calcAccompany(*nb);
+		const int sExtraTotal = sExtra.first + sExtra.second;
+		const string sExtraStr = formatExtra(sExtra.first,sExtra.second);
+		applyDamage(self,*nb,sdmg + sExtraTotal,self.mode,false);
+		noteDamage(*nb,sdmg + sExtraTotal,kind,sExtraStr.empty() ? "Splash" : "Splash, " + sExtraStr);
 	}
 	if(ownBatch)endBatch();
 }

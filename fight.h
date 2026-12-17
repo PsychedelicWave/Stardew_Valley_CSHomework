@@ -11,6 +11,8 @@ struct team{
 extern team playerteam;
 
 char_bat charcpy(const character &char2);
+double cal_atk(const char_bat &subj);
+double cal_def(const char_bat &subj);
 int cal_maxhp(const char_bat &subj);
 
 struct Fight{
@@ -18,14 +20,16 @@ struct Fight{
 	int alsum,ensum;int alleft,enleft;int round = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	struct StatField{
-		bool isMulti = false;
+		enum Kind{ Scalar, Multi, Accompany } kind = Scalar;
 		union{
 			int char_bat::*scalar;
 			std::vector<int> char_bat::*multi;
 		};
-		StatField() : isMulti(false),scalar(nullptr){}
-		StatField(int char_bat::*f) : isMulti(false),scalar(f){}
-		StatField(std::vector<int> char_bat::*f) : isMulti(true),multi(f){}
+		accompanyDamage accompany{};
+		StatField() : kind(Scalar),scalar(nullptr){}
+		StatField(int char_bat::*f) : kind(Scalar),scalar(f){}
+		StatField(std::vector<int> char_bat::*f) : kind(Multi),multi(f){}
+		StatField(const accompanyDamage &a) : kind(Accompany),scalar(nullptr),accompany(a){}
 	};
 	struct IndependentStat{
 		char_bat *caster,*target;
@@ -118,6 +122,7 @@ struct Fight{
 	// Apply a skill-bound buff/status rolled back on skill_done. Set once for a change shared by all targets of a cast.
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,bool once = false);
+	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,const accompanyDamage &acc,bool once = false);
 	// Cleanse all active buffs targeting targ on field from both lists; returns true if any entry was removed.
 	bool RemoveStat(char_bat &targ,int char_bat::*field);
 	void fight(int y,char_bat en[],std::string fightn,settle z);

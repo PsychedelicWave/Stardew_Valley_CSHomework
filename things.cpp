@@ -248,7 +248,7 @@ static skill sniper5AltSkill,sniper6AltSkill,defender5AltSkill,defender6AltSkill
 static skill wizard6ThirdSkill,defender5ThirdSkill;
 static skill knight6ThirdSkill,sniper6ThirdSkill,defender6ThirdSkill;
 static skill wizard5ThirdSkill,sniper5ThirdSkill,knight5ThirdSkill;
-static skill sniper6FourthSkill,knight6FourthSkill;
+static skill sniper6FourthSkill,knight6FourthSkill,defender6FourthSkill,wizard6FourthSkill;
 static skill enemy1BossSkill,enemy2BossSkill,enemy3BossSkill;
 static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
@@ -456,12 +456,12 @@ static void Skills_Starting(){
 			const auto benefactors = battle.activeBuffCastersTo(self,{&char_bat::hprecovery,&char_bat::stunresist});
 			string granted;
 			for(char_bat *ally : benefactors){
-				protectSkillTarget(battle,self,*ally);
+				battle.addSkillStat_Timeonly(self,*ally,&char_bat::protection,self.sk.protection,3,true);
 				if(!granted.empty())granted += ", ";
 				granted += ally->displayName();
 			}
 			battle.logSkill(self.displayName()+" activated Reply: gained Hide (1 round)"
-				+(granted.empty() ? "" : " and granted 17% Protection (1 round) to " + granted)+"!",1000);
+				+(granted.empty() ? "" : " and granted 17% Protection (3 rounds) to " + granted)+"!",1000);
 		}},
 		{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int range = (self.hprecovery > 0 || self.stunresist > 0) ? 2 : 1;
@@ -482,7 +482,7 @@ static void Skills_Starting(){
 				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
 		}}
 	};
-	knight5AltSkill.descrip = "While active, caster gains Hide and teammates currently granting caster HPRec or StunResist gain 17% Protection; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
+	knight5AltSkill.descrip = "While active, caster gains Hide, and applies 3 turns of 17% Protection to teammates currently granting caster HPRec or StunResist; immediately deals range-1 physical splash damage (155% primary) to up to 2 enemies; immediately restores 168 HP to up to 3 allies. If caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
 	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
@@ -517,17 +517,26 @@ static void Skills_Starting(){
 	};
 	knight6AltSkill.descrip = "While active, one other ally and caster gain 22% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
 
-	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
-	wizard5AltSkill.uphp = 676;
-	wizard5AltSkill.upatk_rate = 70;
-	wizard5AltSkill.effects = {{SkillAlly,[](Fight &battle,char_bat &self,char_bat &targ){
-		const int healed = healSkillTarget(battle,self,targ);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,211);
-		battle.logSkill(self.displayName()+" used Blood of Combat: restored "+to_string(healed)
-			+" HP and granted +70% ATK and 211 HP/round recovery (3 rounds) to "+targ.displayName()+"!",1500);
-	}}};
-	wizard5AltSkill.descrip = "Immediately restores 676 HP to one ally, and while active, that ally gains +70% ATK and 211 HP/turn recovery.";
+	initSkill(wizard5AltSkill,"Blood of Combat",0,6,3,4);
+	wizard5AltSkill.hindertick = false;
+	wizard5AltSkill.upatk_rate = 110;
+	wizard5AltSkill.up_tar = 1;
+	wizard5AltSkill.effects = {
+		{SkillOtherAlly,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::wither,150);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+			battle.logSkill(self.displayName()+" used Blood of Combat: applied 150 Wither and +110% ATK (3 rounds) to "
+				+targ.displayName()+"!",1000);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::wither,150,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::mode,4 - self.mode,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar,true);
+			battle.logSkill(self.displayName()+" gained 150 Wither, +110% ATK, and 2-target healing normal attacks (3 rounds)!",1000);
+		}}
+	};
+	wizard5AltSkill.descrip = "While active, one other ally and caster suffer 150 Wither and gain +110% ATK, and caster's normal attacks heal up to 2 allies.";
 
 	initSkill(wizard6AltSkill,"Key to the order",0,12,4,7);
 	wizard6AltSkill.upres_c = 70;
@@ -713,20 +722,30 @@ static void Skills_Starting(){
 	}}};
 	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets as range-1 splash attacks (205% primary, 135% splash), and caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
-	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
+	initSkill(defender6ThirdSkill,"Rui",0,6,4,4);
 	defender6ThirdSkill.uphp = 335;
-	defender6ThirdSkill.upatk_c = 30;
-	defender6ThirdSkill.updef_rate = 45;
-	defender6ThirdSkill.upres_c = 15;
-	defender6ThirdSkill.effects = {{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
-		const int healed = healSkillTarget(battle,self,targ);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.upatk_c);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
-		battle.logSkill(self.displayName()+" used Rui: restored "+to_string(healed)
-			+" HP and granted "+targ.displayName()+" +30 ATK, +45% DEF, and +15 RES (4 rounds)!",1000);
-	}}};
-	defender6ThirdSkill.descrip = "Immediately restores 335 HP to up to 3 allies, and while active, those allies gain +30 ATK, +45% DEF, and +15 RES.";
+	defender6ThirdSkill.upmaxhp_rate = 80;
+	defender6ThirdSkill.updef_c = 115;
+	defender6ThirdSkill.upres_c = 40;
+	defender6ThirdSkill.effects = {
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int healed = healSkillTarget(battle,self,targ);
+			battle.noteEffect("restored " + to_string(healed) + " HP",targ);
+		}},
+		{SkillOtherAlly,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::mockery,-1);
+			battle.noteEffect("-1 Mock (4 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::mockery,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upmaxhp_rate,self.sk.upmaxhp_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::updef_c,self.sk.updef_c,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::hprecovery,98,true);
+			battle.noteSelf("+1 Mock, +80% Max HP, +115 DEF, +40 RES, 98 HP/round recovery (4 rounds)");
+		}}
+	};
+	defender6ThirdSkill.descrip = "Immediately restores 335 HP to all allies; while active, one other ally loses 1 Mock; while active, caster gains +1 Mock, +80% Max HP, +115 DEF, +40 RES, and 98 HP/turn recovery.";
 
 	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,4,0,1,true);
 	wizard5ThirdSkill.atk_rate = 130;
@@ -853,6 +872,73 @@ static void Skills_Starting(){
 		}}
 	};
 	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (140% primary).";
+
+	initSkill(defender6FourthSkill,"Twin Bloom",0,3,3,3);
+	defender6FourthSkill.hindertick = false;
+	defender6FourthSkill.upatk_rate = 20;
+	defender6FourthSkill.protection = 16;
+	defender6FourthSkill.uphp = 211;
+	defender6FourthSkill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			const auto neighbors = battle.splashTargets(self,1);
+			string names;
+			for(char_bat *nb : neighbors){
+				battle.addSkillStat_Skillonly(self,*nb,&char_bat::hidden,1);
+				battle.addSkillStat_Skillonly(self,*nb,&char_bat::upatk_rate,self.sk.upatk_rate);
+				if(!names.empty())names += ", ";
+				names += nb->displayName();
+			}
+			battle.logSkill(self.displayName()+" activated Twin Bloom"
+				+(names.empty() ? ": no adjacent teammates in range!" : ": granted Hide and +20% ATK (3 rounds) to " + names + "!"),1000);
+		}},
+		{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,25);
+			protectSkillTarget(battle,self,targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,132);
+			battle.logSkill(self.displayName()+" used Twin Bloom: granted "+targ.displayName()
+				+" 25% Pierce, 16% Protection, and 132 HP/round recovery (3 rounds)!",1000);
+		}}
+	};
+	defender6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		const auto neighbors = battle.splashTargets(self,1);
+		string healedInfo;
+		for(char_bat *nb : neighbors){
+			const int healed = healSkillTarget(battle,self,*nb);
+			if(!healedInfo.empty())healedInfo += ", ";
+			healedInfo += nb->displayName() + " (+" + to_string(healed) + " HP)";
+		}
+		battle.logSkill(self.displayName()+" ended Twin Bloom manually"
+			+(healedInfo.empty() ? ": no adjacent teammates to heal!" : ": healed " + healedInfo + "!"),1000);
+	}}};
+	defender6FourthSkill.descrip = "While active, adjacent teammates (distance 1) gain Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to adjacent teammates (distance 1).";
+
+	initSkill(wizard6FourthSkill,"Morning Dew",0,5,3,4);
+	wizard6FourthSkill.hindertick = false;
+	wizard6FourthSkill.up_tar = 2;
+	wizard6FourthSkill.protection = 25;
+	wizard6FourthSkill.effects = {
+		{SkillAlly,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int atkShare = static_cast<int>(cal_atk(self) * 70 / 100);
+			const int defShare = static_cast<int>(cal_def(self) * 70 / 100);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::upatk_c,atkShare,3,true);
+			battle.addSkillStat_Timeonly(self,targ,&char_bat::updef_c,defShare,3,true);
+			battle.addSkillStat_Skillonly(self,targ,accompanyDamage{&self,2,50,0});
+			battle.noteEffect("+" + to_string(atkShare) + " ATK & +" + to_string(defShare) + " DEF (3 rounds), 50% arts bonus dmg",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::atkrate,170,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::allowrepeatatk,1,true);
+			battle.noteSelf("ATK scaled to 170%, 3 repeatable targets (3 rounds)");
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,52);
+			protectSkillTarget(battle,self,targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::respierce,25);
+			battle.noteEffect("52 HP/round recovery, 25% Protection & 25 Erode (3 rounds)",targ);
+		}}
+	};
+	wizard6FourthSkill.descrip = "Applies 3 turns of +70% of caster's ATK and +70% of caster's DEF to one ally, and while active, that ally's normal attacks deal bonus arts damage equal to 50% of caster's ATK; while active, caster's ATK scales to 170% and caster's normal attacks hit 3 repeatable targets; while active, all allies gain 52 HP/turn recovery, 25% Protection, and 25 Erode.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
@@ -1123,6 +1209,8 @@ static void Characters_Starting(){
 	initCharacter(Knight5ThirdId,"Tomori",SwordKind,5,1,140,44,12,1340,knight5ThirdSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Sniper6FourthId,"Nullity",RifleKind,6,1,205,18,8,905,sniper6FourthSkill,weaponpin[ServiceRifleId],false);
 	initCharacter(Knight6FourthId,"Ijichi Seika",SwordKind,6,1,152,53,15,1550,knight6FourthSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Defender6FourthId,"Gardens",ArmorKind,6,1,97,82,18,1860,defender6FourthSkill,weaponpin[IronArmorId],false);
+	initCharacter(Wizard6FourthId,"Muelsyse",WandKind,6,2,148,30,24,1080,wizard6FourthSkill,weaponpin[WhitewoodWandId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -1190,6 +1278,8 @@ static void Shop_Starting(){
 	cha(Knight5ThirdId,245,30);
 	cha(Sniper6FourthId,610,31);
 	cha(Knight6FourthId,595,32);
+	cha(Defender6FourthId,600,33);
+	cha(Wizard6FourthId,600,34);
 
 	initMaterialShopItem(carrotSeedId,8);
 	initMaterialShopItem(pumSeedId,20);
