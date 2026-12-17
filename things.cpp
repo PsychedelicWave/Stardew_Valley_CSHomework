@@ -279,9 +279,9 @@ static void protectSkillTarget(Fight &battle,char_bat &self,char_bat &targ){
 }
 
 static int healSkillTarget(Fight &,char_bat &self,char_bat &targ){
-	// Restore up to self.sk.uphp HP to targ (clamped to maxhp) and return the actual HP restored.
+	// Restore up to self.sk.uphp HP to targ (clamped to effective maxhp) and return the actual HP restored.
 	const int before = targ.hp;
-	targ.hp = min(targ.maxhp,targ.hp + self.sk.uphp);
+	targ.hp = min(cal_maxhp(targ),targ.hp + self.sk.uphp);
 	return targ.hp - before;
 }
 
@@ -293,67 +293,86 @@ static void castSkillHeal(Fight &battle,char_bat &self,char_bat &targ){
 }
 
 static void Skills_Starting(){
-	// Configure all playable character and enemy skill definitions and callbacks.
+	// Configure all playable character and enemy skill definitions and skillComponent lists.
 	initSkill(knight5Skill,"Fallen Star",1,4,1,3,true);
 	knight5Skill.atk_rate = 170;
 	knight5Skill.protection = 20;
-	knight5Skill.affectedbymock = true;
-	knight5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		protectSkillTarget(battle,self,self);
+	knight5Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
+		protectSkillTarget(battle,self,self);
 		battle.logSkill(self.displayName()+" used Fallen Star: dealt "+to_string(dmg)
 			+" physical damage to "+targ.displayName()+" and gained 20% Protection!",1500,&targ);
-	};
-	knight5Skill.descrip = "Immediately deals 170% ATK physical damage to one enemy. While active, caster gains 20% Protection.";
+	},true}};
+	knight5Skill.descrip = "Immediately deals 170% ATK physical damage to one enemy, and while active, caster gains 20% Protection.";
 
 	initSkill(knight6Skill,"Ano Band",0,5,2,4);
 	knight6Skill.uphp = 200;
 	knight6Skill.protection = 30;
 	knight6Skill.upatk_rate = 35;
 	knight6Skill.updef_rate = 50;
-	knight6Skill.target = SkillAlly;
-	knight6Skill.targ = 2;
-	knight6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	knight6Skill.effects = {{SkillAlly,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
-		protectSkillTarget(battle,self,targ);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
 		int spGain = 0;
-		if(&targ != &self && targ.sk.effect && targ.sp < targ.sk.needsp && (!targ.inskill || targ.sk.hindertick)){
+		if(!targ.sk.effects.empty() && targ.sp < targ.sk.needsp && (!targ.inskill || targ.sk.hindertick)){
 			const int before = targ.sp;
 			targ.sp = min(targ.sk.needsp,targ.sp + 1);
 			spGain = targ.sp - before;
 		}
+		protectSkillTarget(battle,self,targ);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.logSkill(self.displayName()+" used Ano Band: restored "+to_string(healed)
 			+" HP and granted "+targ.displayName()+" +35% ATK, +50% DEF, 30% Protection (2 rounds), and +"+to_string(spGain)+" SP!",1000);
-	};
-	knight6Skill.descrip = "Immediately restores 200 HP and up to 1 SP (excluding caster and non-detached active skills) to up to 2 allies. While active, those allies gain +35% ATK, +50% DEF, and 30% Protection.";
+	}}};
+	knight6Skill.descrip = "Immediately restores 200 HP and 1 SP to up to 2 allies, and while active, those allies gain +35% ATK, +50% DEF, and 30% Protection.";
 
-	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,2,3,true);
+	initSkill(wizard5Skill,"Guitar to Kodoku to Aoihoshi",0,5,3,1);
+	wizard5Skill.hindertick = false;
+	wizard5Skill.anti_atk_rate = -25;
 	wizard5Skill.anti_res = -30;
-	wizard5Skill.anti_atk_rate = -30;
-	wizard5Skill.targ = 3;
-	wizard5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
-		battle.logSkill(self.displayName()+" used Guitar to Kodoku to Aoihoshi: lowered "+targ.displayName()
-			+"'s RES by 30 and ATK by 30% for 2 rounds!",1000);
+	wizard5Skill.protection = 35;
+	wizard5Skill.effects = {
+		{SkillAllEnemiesIgnoreHide,[](Fight &battle,char_bat &self,char_bat &targ){
+			const bool clearedHide = battle.RemoveStat(targ,&char_bat::hidden);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
+			if(clearedHide)battle.noteEffect("cleared Hide",targ);
+			battle.noteEffect("-25% ATK & -30 RES (3 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			const int atkBonus = 20 + 15 * battle.defeatedOpponentsOf(self);
+			battle.addSkillStat_Timeonly(self,&char_bat::mockery,1,1,true);
+			battle.addSkillStat_Timeonly(self,&char_bat::protection,self.sk.protection,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,atkBonus,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,2,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,70,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-35,true);
+			battle.noteSelf("+1 Mock & 35% Protection (1 round), +" + to_string(atkBonus)
+				+ "% ATK, 170% primary & range-2 65% splash (3 rounds)");
+		}}
 	};
-	wizard5Skill.descrip = "While active, lowers up to 3 enemies' RES by 30 and ATK by 30%.";
+	wizard5Skill.effectvanish = {{SkillSelf,[](Fight &,char_bat &self,char_bat &){
+		if(self.alive)self.sp = min(self.sk.needsp,self.sp + 1);
+	}}};
+	wizard5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		if(!self.alive)return;
+		self.hp = max(1,self.hp - 300);
+		battle.addSkillStat_Timeonly(self,&char_bat::fragile,40,2,false,true);
+	}}};
+	wizard5Skill.descrip = "Immediately removes Hide from all enemies, and while active, all enemies lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to caster, and while active, caster gains +(20 + 15 * defeated enemies)% ATK and 170% primary normal attacks with range-2 65% splash; on expiration, caster gains 1 SP; if stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
 	wizard6Skill.anti_fragile = 20;
-	wizard6Skill.targ = 3;
 	wizard6Skill.silentime = 2;
-	wizard6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	wizard6Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.logSkill(self.displayName()+" used Alter Ego: lowered "+targ.displayName()
 			+"'s DEF by 50%, applied 20% Fragile (3 rounds) and 2 rounds of silence!",1000);
-	};
-	wizard6Skill.descrip = "Applies 2 turns of silence to up to 3 enemies. While active, lowers those enemies' DEF by 50% and applies 20% Fragile.";
+	}}};
+	wizard6Skill.descrip = "Applies 2 turns of silence to up to 3 enemies, and while active, those enemies lose 50% DEF and suffer 20% Fragile.";
 
 	initSkill(sniper5Skill,"Seiza Ni Naretara",1,4,2,2,true);
 	sniper5Skill.hindertick = false;
@@ -362,138 +381,159 @@ static void Skills_Starting(){
 	sniper5Skill.up_combo = 1;
 	sniper5Skill.ammoCost = 1;
 	sniper5Skill.anti_stun = 3;
-	sniper5Skill.affectedbymock = true;
-	sniper5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+	sniper5Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
 		battle.logSkill(self.displayName()+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive && targ.stun > 0 ? " and applied 3 rounds of stun" : "")
 			+" to "+targ.displayName()+" (+50% ATK and 2-hit next turn)!",1500,&targ);
-	};
-	sniper5Skill.effectManualVanish = [](Fight &battle,char_bat &self,char_bat &){
+	},true}};
+	sniper5Skill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,2);
-	};
-	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy, and applies 3 turns of stun. While active, caster gains +50% ATK and 2-hit normal attacks. If stopped manually, applies 2 turns of stun to caster.";
+	}}};
+	sniper5Skill.descrip = "Spends 1 ammo to immediately deal 300% ATK physical damage to one enemy and apply 3 turns of stun, and while active, caster gains +50% ATK and 2-hit normal attacks; if stopped manually, applies 2 turns of stun to caster.";
 
 	initSkill(sniper6Skill,"Salute Bombing",1,7,0,3,true);
 	sniper6Skill.atk_rate = 270;
 	sniper6Skill.ammoCost = 1;
 	sniper6Skill.combo = 3;
-	sniper6Skill.target = SkillAllEnemies;
 	sniper6Skill.anti_stun = 2;
-	sniper6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+	sniper6Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (3 hits)");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
-	};
-	sniper6Skill.descrip = "Spends 3 ammo to immediately deal 3 hits of 270% ATK physical damage to all living enemies, and applies 2 turns of stun.";
+	}}};
+	sniper6Skill.descrip = "Spends 3 ammo to immediately deal 3 hits of 270% ATK physical damage to all targetable enemies and apply 2 turns of stun.";
 
 	initSkill(defender5Skill,"Wasurete Yaranai",0,4,2,4);
 	defender5Skill.uphp = 458;
 	defender5Skill.protection = 31;
-	defender5Skill.targ = 2;
-	defender5Skill.target = SkillAlly;
-	defender5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	defender5Skill.effects = {{SkillAlly,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
 		protectSkillTarget(battle,self,targ);
 		battle.logSkill(self.displayName()+" used Wasurete Yaranai: restored "+to_string(healed)
 			+" HP and granted "+targ.displayName()+" 31% Protection for 2 rounds!",1000);
-	};
-	defender5Skill.descrip = "Immediately restores 458 HP to up to 2 allies. While active, those allies gain 31% Protection.";
+	}}};
+	defender5Skill.descrip = "Immediately restores 458 HP to up to 2 allies, and while active, those allies gain 31% Protection.";
 
 	initSkill(defender6Skill,"Ex-Otogibanashi",0,6,3,5);
 	defender6Skill.uphp = 168;
 	defender6Skill.protection = 21;
-	defender6Skill.target = SkillAllAllies;
-	defender6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	defender6Skill.effects = {{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,self.sk.uphp);
 		protectSkillTarget(battle,self,targ);
 		battle.noteEffect("168 HP/round recovery & 21% Protection (3 rounds)",targ);
-	};
-	defender6Skill.descrip = "While active, all living allies gain 168 HP/turn recovery and 21% Protection.";
+	}}};
+	defender6Skill.descrip = "While active, all allies gain 168 HP/turn recovery and 21% Protection.";
 
 	initSkill(knight5AltSkill,"Reply",1,3,1,3,true);
-	knight5AltSkill.atk_rate = 130;
-	knight5AltSkill.targ = 2;
-	knight5AltSkill.protection = 15;
-	knight5AltSkill.affectedbymock = true;
-	knight5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::protection,self.sk.protection,true);
-		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.logSkill(self.displayName()+" used Reply: dealt "+to_string(dmg)
-			+" physical damage to "+targ.displayName()+" and gained 15% Protection!",1000,&targ);
+	knight5AltSkill.atk_rate = 155;
+	knight5AltSkill.splashrange = 1;
+	knight5AltSkill.protection = 17;
+	knight5AltSkill.uphp = 168;
+	knight5AltSkill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1,true);
+			protectSkillTarget(battle,self,self);
+			battle.logSkill(self.displayName()+" activated Reply: gained Hide and 17% Protection (1 round)!",1000);
+		}},
+		{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int range = (self.hprecovery > 0 || self.stunresist > 0) ? 2 : 1;
+			const auto splashed = battle.splashTargets(targ,range);
+			const int dmg = dealSkillDamage(battle,self,targ);
+			battle.noteDamage(targ,dmg,"physical");
+			for(char_bat *nb : splashed){
+				if(!nb->alive)continue;
+				const int sdmg = battle.dealDamage(self,*nb,1,100,1,false,self.sk.defpierce);
+				battle.noteDamage(*nb,sdmg,"physical","Splash");
+			}
+		},true},
+		{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int healAmt = (self.hprecovery > 0 || self.stunresist > 0) ? self.sk.uphp * 3 / 2 : self.sk.uphp;
+			const int before = targ.hp;
+			targ.hp = min(cal_maxhp(targ),targ.hp + healAmt);
+			battle.logSkill(self.displayName()+" used Reply: restored "+to_string(targ.hp - before)+" HP to "
+				+(&self == &targ ? "itself" : targ.displayName())+"!",1000);
+		}}
 	};
-	knight5AltSkill.descrip = "Immediately deals 130% ATK physical damage to up to 2 enemies. While active, caster gains 15% Protection.";
+	knight5AltSkill.descrip = "While active, caster gains Hide and 17% Protection; immediately deals 155% primary ATK physical damage with range-1 splash to up to 2 enemies; immediately restores 168 HP to up to 3 allies; other: if caster has HPRec or StunResist, splash range increases by 1 and healing increases to 1.5x.";
 
-	initSkill(knight6AltSkill,"Testify",1,5,2,3,true);
+	initSkill(knight6AltSkill,"Testify",1,5,3,3,true);
 	knight6AltSkill.atk_rate = 215;
 	knight6AltSkill.combo = 2;
-	knight6AltSkill.protection = 22;
+	knight6AltSkill.protection = 27;
+	knight6AltSkill.upatk_rate = 60;
 	knight6AltSkill.anti_fragile = 15;
 	knight6AltSkill.anti_stun = 1;
-	knight6AltSkill.target = SkillAllEnemies;
-	knight6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.noteDamage(targ,dmg,"physical (2 hits)");
-		if(targ.alive)battle.noteEffect("15% Fragile (2 rounds)",targ);
-		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+	knight6AltSkill.effects = {
+		{SkillOtherAlly,[](Fight &battle,char_bat &self,char_bat &targ){
+			protectSkillTarget(battle,self,targ);
+			battle.noteEffect("27% Protection (3 rounds)",targ);
+		}},
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+			battle.addSkillStat_Timeonly(targ,&char_bat::fragile,self.sk.anti_fragile,2);
+			battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.noteDamage(targ,dmg,"physical (2 hits)");
+			if(targ.alive)battle.noteEffect("15% Fragile (2 rounds)",targ);
+			if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			protectSkillTarget(battle,self,self);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+			battle.noteSelf("+60% ATK, 27% Protection, arts range-1 splash (3 rounds)");
+		}}
 	};
-	knight6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::protection,self.sk.protection,true);
-		battle.noteSelf("22% Protection (2 rounds)");
-	};
-	knight6AltSkill.descrip = "Immediately deals 2 hits of 215% ATK physical damage to all living enemies, and applies 1 turn of stun. While active, all living enemies suffer 15% Fragile (applied before the hit) and caster gains 22% Protection.";
+	knight6AltSkill.descrip = "While active, one other ally gains 27% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains 27% Protection, +60% ATK, arts normal attacks, and range-1 splash.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",4,5,3,3,true);
 	wizard5AltSkill.uphp = 676;
 	wizard5AltSkill.upatk_rate = 70;
-	wizard5AltSkill.target = SkillAlly;
-	wizard5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	wizard5AltSkill.effects = {{SkillAlly,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,211);
 		battle.logSkill(self.displayName()+" used Blood of Combat: restored "+to_string(healed)
 			+" HP and granted +70% ATK and 211 HP/round recovery (3 rounds) to "+targ.displayName()+"!",1500);
-	};
-	wizard5AltSkill.descrip = "Immediately restores 676 HP to one ally. While active, that ally gains +70% ATK and 211 HP/turn recovery.";
+	}}};
+	wizard5AltSkill.descrip = "Immediately restores 676 HP to one ally, and while active, that ally gains +70% ATK and 211 HP/turn recovery.";
 
 	initSkill(wizard6AltSkill,"Key to the order",0,12,4,7);
 	wizard6AltSkill.upres_c = 70;
 	wizard6AltSkill.upatk_rate = 210;
 	wizard6AltSkill.anti_fragile = 45;
 	wizard6AltSkill.silentime = 1;
-	wizard6AltSkill.target = SkillAllEnemies;
-	wizard6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		battle.noteEffect("45% Fragile (4 rounds) & 1 round of silence",targ);
+	wizard6AltSkill.effects = {
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
+			battle.noteEffect("45% Fragile (4 rounds) & 1 round of silence",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::hitAll,1,true);
+			battle.noteSelf("+210% ATK, +70 RES, AoE attacks (4 rounds)");
+		}}
 	};
-	wizard6AltSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c,true);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::hitAll,1,true);
-		battle.noteSelf("+210% ATK, +70 RES, AoE attacks (4 rounds)");
-	};
-	wizard6AltSkill.descrip = "Applies 1 turn of silence to all living enemies. While active, all living enemies suffer 45% Fragile, and caster gains +210% ATK, +70 RES, and AoE normal attacks.";
+	wizard6AltSkill.descrip = "Applies 1 turn of silence to all targetable enemies, and while active, those enemies suffer 45% Fragile; while active, caster gains +210% ATK, +70 RES, and AoE normal attacks.";
 
 	initSkill(sniper5AltSkill,"Ave Mujica",1,4,0,2,true);
 	sniper5AltSkill.atk_rate = 155;
-	sniper5AltSkill.targ = 2;
 	sniper5AltSkill.ammoCost = 1;
 	sniper5AltSkill.silentime = 2;
-	sniper5AltSkill.affectedbymock = true;
-	sniper5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+	sniper5AltSkill.effects = {{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.logSkill(self.displayName()+" has done "+to_string(dmg)+" physical damage"
 			+(targ.alive && targ.silent > 0 ? " and applied 2 rounds of silence" : "")+" to "+targ.displayName()+"!",1000,&targ);
-	};
-	sniper5AltSkill.descrip = "Spends 1 ammo per target to immediately deal 155% ATK physical damage to up to 2 enemies, and applies 2 turns of silence.";
+	},true}};
+	sniper5AltSkill.descrip = "Spends 1 ammo per target to immediately deal 155% ATK physical damage to up to 2 enemies and apply 2 turns of silence.";
 
 	initSkill(sniper6AltSkill,"Overloading Mode",0,4,3,3);
 	sniper6AltSkill.hindertick = false;
@@ -501,97 +541,96 @@ static void Skills_Starting(){
 	sniper6AltSkill.up_combo = 4;
 	sniper6AltSkill.updef_rate = -95;
 	sniper6AltSkill.upres_c = -100;
-	sniper6AltSkill.target = SkillSelf;
-	sniper6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+	sniper6AltSkill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		self.bullets += self.sk.begin_upbullets;
+		battle.addSkillStat_Skillonly(self,self,&char_bat::atkrate,130);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
-		battle.addMultiStat_Skillonly(self,self,&char_bat::atkrate,130);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upres_c,self.sk.upres_c);
 		battle.logSkill(self.displayName()+" activated Overloading Mode: loaded 12 bullets, ATK scaled to 130% and 5-hit attacks (-95% DEF, -100 RES) for 3 rounds!",1500);
-	};
-	sniper6AltSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
+	}}};
+	sniper6AltSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,1);
-	};
-	sniper6AltSkill.descrip = "Immediately loads 12 ammo. While active, caster's ATK scales to 130% and gains 5-hit normal attacks (spending 5 ammo per attack), while DEF drops by 95% and RES drops by 100. On expiration, applies 1 turn of stun to caster.";
+	}}};
+	sniper6AltSkill.descrip = "Immediately loads 12 ammo, and while active, caster's ATK scales to 130% and caster gains 5-hit normal attacks, -95% DEF, and -100 RES; on expiration, applies 1 turn of stun to caster.";
 
 	initSkill(defender5AltSkill,"2000VOLT",0,5,2,4);
 	defender5AltSkill.updef_rate = 80;
 	defender5AltSkill.upres_c = 20;
-	defender5AltSkill.target = SkillAlly;
-	defender5AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
+	defender5AltSkill.effects = {{SkillAlly,[](Fight &battle,char_bat &self,char_bat &targ){
 		int spGain = 0;
-		if(targ.sk.effect && targ.sp < targ.sk.needsp && (!targ.inskill || targ.sk.hindertick)){
+		if(!targ.sk.effects.empty() && targ.sp < targ.sk.needsp && (!targ.inskill || targ.sk.hindertick)){
 			const int before = targ.sp;
 			targ.sp = min(targ.sk.needsp,targ.sp + 2);
 			spGain = targ.sp - before;
 		}
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
+		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
 		battle.logSkill(self.displayName()+" used 2000VOLT: granted "+targ.displayName()
 			+" +80% DEF, +20 RES (2 rounds), and +"+to_string(spGain)+" SP!",1500);
-	};
-	defender5AltSkill.descrip = "Immediately restores up to 2 SP to one ally (excluding non-detached active skills). While active, that ally gains +80% DEF and +20 RES.";
+	}}};
+	defender5AltSkill.descrip = "Immediately restores 2 SP to one ally, and while active, that ally gains +80% DEF and +20 RES.";
 
 	initSkill(defender6AltSkill,"Remember",0,5,3,5);
 	defender6AltSkill.protection = 43;
 	defender6AltSkill.updef_c = 75;
 	defender6AltSkill.upres_c = 20;
-	defender6AltSkill.targ = 3;
-	defender6AltSkill.target = SkillAlly;
-	defender6AltSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		protectSkillTarget(battle,self,targ);
+	defender6AltSkill.effects = {{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.updef_c);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
+		protectSkillTarget(battle,self,targ);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::stunresist,1);
 		battle.logSkill(self.displayName()+" used Remember: granted "+targ.displayName()
 			+" +75 DEF, +20 RES, 43% Protection, and Stun Resist for 3 rounds!",1000);
-	};
+	}}};
 	defender6AltSkill.descrip = "While active, up to 3 allies gain +75 DEF, +20 RES, 43% Protection, and Stun Resist.";
 
 	initSkill(wizard6ThirdSkill,"Tempestissimo",2,6,3,4,true);
 	wizard6ThirdSkill.atk_rate = 350;
+	wizard6ThirdSkill.combo = 2;
 	wizard6ThirdSkill.anti_atk_rate = -35;
 	wizard6ThirdSkill.anti_res = -15;
-	wizard6ThirdSkill.self_fragile = 27;
-	wizard6ThirdSkill.target = SkillAllEnemies;
-	wizard6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
-		const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
-		if(spLost)targ.sp -= spLost;
-		const int dmg = dealSkillDamage(battle,self,targ);
-		battle.noteDamage(targ,dmg,"arts",spLost ? "SP -" + to_string(spLost) : "");
-		if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
+	wizard6ThirdSkill.self_fragile = 35;
+	wizard6ThirdSkill.effects = {
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.anti_atk_rate);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
+			const int spLost = targ.sk.needsp >= 0 ? min(1,targ.sp) : 0;
+			if(spLost)targ.sp -= spLost;
+			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+			battle.noteDamage(targ,dmg,"arts (2 hits)",spLost ? "SP -" + to_string(spLost) : "");
+			if(targ.alive)battle.noteEffect("-35% ATK & -15 RES (3 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
+			battle.noteSelf("35% Fragile (3 rounds)");
+		}}
 	};
-	wizard6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
-		battle.noteSelf("27% Fragile (3 rounds)");
-	};
-	wizard6ThirdSkill.descrip = "Immediately reduces all living enemies' SP by 1 (min 0) and deals 350% ATK arts damage to all of them. While active, all living enemies lose 35% ATK and 15 RES (applied before the hit), and caster suffers 27% Fragile.";
+	wizard6ThirdSkill.descrip = "While active, all targetable enemies lose 35% ATK and 15 RES, then caster immediately reduces their SP by 1 and deals 2 hits of 350% ATK arts damage to them; while active, caster suffers 35% Fragile.";
 
 	initSkill(defender5ThirdSkill,"Anon Tokyo",0,4,2,3);
 	defender5ThirdSkill.updef_c = 30;
 	defender5ThirdSkill.upres_c = 12;
 	defender5ThirdSkill.upatk_rate = 20;
 	defender5ThirdSkill.uphp = 377;
-	defender5ThirdSkill.targ = 2;
-	defender5ThirdSkill.target = SkillAlly;
-	defender5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		if(battle.isFirstTarget())self.stunresist++;
-		const int healed = healSkillTarget(battle,self,targ);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.updef_c);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
-		const bool clearedStun = battle.RemoveStat(targ,&char_bat::stun);
-		battle.logSkill(self.displayName()+" used Anon Tokyo: restored "+to_string(healed)
-			+" HP, granted "+targ.displayName()+" +30 DEF, +12 RES, +20% ATK (2 rounds)"
-			+(clearedStun ? ", cleared stun," : "")+" and gained permanent Stun Resist!",1000);
+	defender5ThirdSkill.effects = {
+		{SkillAlly,2,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int healed = healSkillTarget(battle,self,targ);
+			const bool clearedStun = battle.RemoveStat(targ,&char_bat::stun);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.updef_c);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+			battle.logSkill(self.displayName()+" used Anon Tokyo: restored "+to_string(healed)
+				+" HP, granted "+targ.displayName()+" +30 DEF, +12 RES, +20% ATK (2 rounds)"
+				+(clearedStun ? ", cleared stun," : "")+" and gained permanent Stun Resist!",1000);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Timeonly(self,&char_bat::stunresist,1,PERMANENT_TURNS,true);
+		}}
 	};
-	defender5ThirdSkill.descrip = "Immediately restores 377 HP and cleanses stun from up to 2 allies. While active, those allies gain +30 DEF, +12 RES, and +20% ATK. Other: caster permanently gains Stun Resist for the rest of the battle.";
+	defender5ThirdSkill.descrip = "Immediately restores 377 HP and cleanses stun from up to 2 allies, and while active, those allies gain +30 DEF, +12 RES, and +20% ATK; applies permanent Stun Resist to caster.";
 
-	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,3,4,0,true);
-	knight6ThirdSkill.hindertick = false;
+	initSkill(knight6ThirdSkill,"Sincerely, Maya",1,7,4,4,true);
 	knight6ThirdSkill.atk_rate = 250;
 	knight6ThirdSkill.anothermode_rate = 230;
 	knight6ThirdSkill.anothermode_c = 0;
@@ -599,24 +638,25 @@ static void Skills_Starting(){
 	knight6ThirdSkill.anti_atk_c = -20;
 	knight6ThirdSkill.anti_def_c = -30;
 	knight6ThirdSkill.upatk_rate = 110;
-	knight6ThirdSkill.target = SkillAllEnemies;
-	knight6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
-		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
-		const pair<int,int> dmg = battle.dealSkillDualDamage(self,targ);
-		battle.noteDamage(targ,dmg.first + dmg.second,"physical+arts");
-		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
-		if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
+	knight6ThirdSkill.effects = {
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.anti_atk_c);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
+			const pair<int,int> dmg = battle.dealSkillDualDamage(self,targ);
+			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+			battle.noteDamage(targ,dmg.first + dmg.second,"physical+arts");
+			if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
+			if(targ.alive)battle.noteEffect("-20 ATK & -30 DEF (4 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.noteSelf("Arts attacks, +110% ATK, splash 1 (70%) (4 rounds)");
+			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
+		}}
 	};
-	knight6ThirdSkill.selfEffect = [](Fight &battle,char_bat &self){
-		battle.noteSelf("Arts attacks, +110% ATK, splash 1 (70%) (4 rounds)");
-		battle.addSkillStat_Skillonly(self,self,&char_bat::mode,2 - self.mode,true);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
-		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
-	};
-	knight6ThirdSkill.descrip = "Immediately deals 250% ATK physical and 230% ATK arts damage to all living enemies, and applies 1 turn of silence. While active, lowers all enemies' ATK by 20 and DEF by 30 (applied before the hit); caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
+	knight6ThirdSkill.descrip = "While active, all targetable enemies lose 20 ATK and 30 DEF, then caster immediately deals 250% ATK physical and 230% ATK arts damage and applies 1 turn of silence to them; while active, caster gains +110% ATK, arts normal attacks, and range-1 70% splash.";
 
 	initSkill(sniper6ThirdSkill,"Longbee Run",0,5,3,2);
 	sniper6ThirdSkill.hindertick = false;
@@ -626,8 +666,7 @@ static void Skills_Starting(){
 	sniper6ThirdSkill.self_fragile = 30;
 	sniper6ThirdSkill.updef_c = -100;
 	sniper6ThirdSkill.stunself = 2;
-	sniper6ThirdSkill.target = SkillSelf;
-	sniper6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+	sniper6ThirdSkill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		self.bullets += self.sk.begin_upbullets;
 		battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::allowrepeatatk,1);
@@ -637,29 +676,27 @@ static void Skills_Starting(){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::updef_c,self.sk.updef_c);
 		battle.logSkill(self.displayName()+" activated Longbee Run: loaded 3 bullets; for 3 rounds normal attacks hit 2 repeatable targets (205% ATK, range-1 135% splash), +30% Fragile, -100 DEF!",1500);
-	};
-	sniper6ThirdSkill.effectvanish = [](Fight &battle,char_bat &self,char_bat &){
+	}}};
+	sniper6ThirdSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		if(self.alive)self.bullets += self.sk.done_upbullets;
 		battle.addSkillStat_Timeonly(self,&char_bat::stun,1,self.sk.stunself);
-	};
-	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo. While active, normal attacks hit 2 repeatable targets at 205% ATK with range-1 135% splash, while caster suffers 30% Fragile and -100 DEF. On expiration, loads 1 ammo and applies 2 turns of stun to caster.";
+	}}};
+	sniper6ThirdSkill.descrip = "Immediately loads 3 ammo, and while active, caster's normal attacks hit 2 repeatable targets at 205% primary ATK with range-1 135% splash, and caster suffers 30% Fragile and -100 DEF; on expiration, loads 1 ammo and applies 2 turns of stun to caster.";
 
 	initSkill(defender6ThirdSkill,"Rui",0,6,4,6);
 	defender6ThirdSkill.uphp = 335;
 	defender6ThirdSkill.upatk_c = 30;
 	defender6ThirdSkill.updef_rate = 45;
 	defender6ThirdSkill.upres_c = 15;
-	defender6ThirdSkill.targ = 3;
-	defender6ThirdSkill.target = SkillAlly;
-	defender6ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	defender6ThirdSkill.effects = {{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,targ);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_c,self.sk.upatk_c);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.upres_c);
 		battle.logSkill(self.displayName()+" used Rui: restored "+to_string(healed)
 			+" HP and granted "+targ.displayName()+" +30 ATK, +45% DEF, and +15 RES (4 rounds)!",1000);
-	};
-	defender6ThirdSkill.descrip = "Immediately restores 335 HP to up to 3 allies. While active, those allies gain +30 ATK, +45% DEF, and +15 RES.";
+	}}};
+	defender6ThirdSkill.descrip = "Immediately restores 335 HP to up to 3 allies, and while active, those allies gain +30 ATK, +45% DEF, and +15 RES.";
 
 	initSkill(wizard5ThirdSkill,"Neon Colorbass",2,4,0,1,true);
 	wizard5ThirdSkill.atk_rate = 130;
@@ -668,29 +705,28 @@ static void Skills_Starting(){
 	wizard5ThirdSkill.uphp = -250;
 	wizard5ThirdSkill.anti_stun = 1;
 	wizard5ThirdSkill.silentime = 1;
-	wizard5ThirdSkill.affectedbymock = true;
-	wizard5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	wizard5ThirdSkill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int before = self.hp;
 		self.hp = max(1,self.hp + self.sk.uphp);
 		if(before > self.hp)battle.noteSelf("lost " + to_string(before - self.hp) + " HP");
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
+		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
+			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.splashrate,1,false,self.sk.respierce);
 			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,self.sk.anti_stun);
 			battle.addSkillStat_Timeonly(*nb,&char_bat::silent,1,self.sk.silentime);
-			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.splashrate,1,false,self.sk.respierce);
 			battle.noteDamage(*nb,sdmg,"arts","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 			if(nb->alive && nb->silent > 0)battle.noteEffect("1 round of silence",*nb);
 		}
-	};
-	wizard5ThirdSkill.descrip = "Costs 250 HP (cannot drop below 1 HP) to immediately deal 130% ATK arts damage to one enemy and 200% ATK arts splash to range-1 adjacent enemies. Applies 1 turn of stun and 1 turn of silence to all targets hit.";
+	},true}};
+	wizard5ThirdSkill.descrip = "Costs 250 HP to immediately deal 130% ATK arts damage to one enemy and 200% ATK arts splash to range-1 adjacent enemies, and applies 1 turn of stun and silence to all targets hit.";
 
 	initSkill(sniper5ThirdSkill,"Undying Macula",1,5,0,2,true);
 	sniper5ThirdSkill.atk_rate = 145;
@@ -699,272 +735,255 @@ static void Skills_Starting(){
 	sniper5ThirdSkill.splashrate = 145;
 	sniper5ThirdSkill.anti_stun = 2;
 	sniper5ThirdSkill.ammoCost = 1;
-	sniper5ThirdSkill.affectedbymock = true;
-	sniper5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	sniper5ThirdSkill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
-			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,1);
 			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,self.sk.combo,false,self.sk.defpierce);
+			battle.addSkillStat_Timeonly(*nb,&char_bat::stun,1,1);
 			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
-	};
-	sniper5ThirdSkill.descrip = "Spends 2 ammo to immediately deal 2 hits of 145% ATK physical damage to one enemy and range-1 adjacent enemies. Applies 2 turns of stun to the primary target and 1 turn of stun to splashed targets.";
+	},true}};
+	sniper5ThirdSkill.descrip = "Spends 2 ammo to immediately deal 2 hits of 145% ATK physical damage to one enemy and range-1 adjacent enemies, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
 
 	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
 	knight5ThirdSkill.hindertick = false;
 	knight5ThirdSkill.up_tar = 1;
 	knight5ThirdSkill.upatk_rate = 100;
 	knight5ThirdSkill.uphp = 200;
-	knight5ThirdSkill.target = SkillSelf;
-	knight5ThirdSkill.effect = [](Fight &battle,char_bat &self,char_bat &){
+	knight5ThirdSkill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::targ,self.sk.up_tar);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::allowrepeatatk,1);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::hprecovery,self.sk.uphp);
 		battle.logSkill(self.displayName()+" activated Utakotoba: +100% ATK, 200 HP/round recovery, and 2 repeatable normal-attack targets for 3 rounds!",1500);
-	};
-	knight5ThirdSkill.descrip = "While active, caster's normal attacks hit 2 repeatable targets, ATK increases by 100%, and caster gains 200 HP/turn recovery.";
+	}}};
+	knight5ThirdSkill.descrip = "While active, caster's normal attacks hit 2 repeatable targets, and caster gains +100% ATK and 200 HP/turn recovery.";
 
 	initSkill(enemy1BossSkill,"Rusted Cleave",1,3,0,0,true);
 	enemy1BossSkill.atk_rate = 140;
-	enemy1BossSkill.affectedbymock = true;
-	enemy1BossSkill.effect = castSkillDamage;
+	enemy1BossSkill.effects = {{SkillEnemy,castSkillDamage,true}};
 	enemy1BossSkill.descrip = "Immediately deals 140% ATK physical damage to one opponent.";
 
 	initSkill(enemy2BossSkill,"Iron Bash",1,3,0,0,true);
 	enemy2BossSkill.atk_rate = 160;
-	enemy2BossSkill.affectedbymock = true;
-	enemy2BossSkill.effect = castSkillDamage;
+	enemy2BossSkill.effects = {{SkillEnemy,castSkillDamage,true}};
 	enemy2BossSkill.descrip = "Immediately deals 160% ATK physical damage to one opponent.";
 
 	initSkill(enemy3BossSkill,"Fault Line",1,3,0,0,true);
 	enemy3BossSkill.atk_rate = 130;
-	enemy3BossSkill.targ = 2;
 	enemy3BossSkill.anti_stun = 1;
 	enemy3BossSkill.silentime = 1;
-	enemy3BossSkill.affectedbymock = true;
-	enemy3BossSkill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemy3BossSkill.effects = {{SkillEnemy,2,[](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
 		if(targ.alive && targ.silent > 0)battle.noteEffect("1 round of silence",targ);
-	};
-	enemy3BossSkill.descrip = "Immediately deals 130% ATK physical damage to up to 2 opponents, and applies 1 turn of stun and 1 turn of silence.";
+	},true}};
+	enemy3BossSkill.descrip = "Immediately deals 130% ATK physical damage to up to 2 opponents and applies 1 turn of stun and silence.";
 
 	initSkill(enemy32Skill,"Mend Ash",4,3,0,0,true);
 	enemy32Skill.uphp = 210;
-	enemy32Skill.target = SkillAlly;
-	enemy32Skill.effect = castSkillHeal;
-	enemy32Skill.descrip = "Immediately restores 210 HP to the living ally with the lowest HP percentage.";
+	enemy32Skill.effects = {{SkillLowestHpAlly,castSkillHeal}};
+	enemy32Skill.descrip = "Immediately restores 210 HP to the ally with the lowest HP percentage.";
 
 	initSkill(enemy41Skill,"Ember Burst",2,3,0,0,true);
 	enemy41Skill.atk_rate = 145;
-	enemy41Skill.affectedbymock = true;
-	enemy41Skill.effect = castSkillDamage;
+	enemy41Skill.effects = {{SkillEnemy,castSkillDamage,true}};
 	enemy41Skill.descrip = "Immediately deals 145% ATK arts damage to one opponent.";
 
 	initSkill(enemy44Skill,"Furnace Sweep",2,3,0,0,true);
 	enemy44Skill.atk_rate = 155;
-	enemy44Skill.targ = 3;
 	enemy44Skill.uphp = 90;
 	enemy44Skill.silentime = 2;
-	enemy44Skill.affectedbymock = true;
-	enemy44Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemy44Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int healed = healSkillTarget(battle,self,self);
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.noteSelfHeal(healed);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
-	};
-	enemy44Skill.descrip = "Immediately restores 90 HP to caster per target hit and deals 155% ATK arts damage to up to 3 opponents, applying 2 turns of silence.";
+	},true}};
+	enemy44Skill.descrip = "Immediately restores 90 HP to caster per target hit, deals 155% ATK arts damage to up to 3 opponents, and applies 2 turns of silence.";
 
 	initSkill(enemy51Skill,"Greater Mend",4,3,0,0);
 	enemy51Skill.uphp = 330;
-	enemy51Skill.target = SkillAlly;
-	enemy51Skill.effect = castSkillHeal;
-	enemy51Skill.descrip = "Immediately restores 330 HP to the living ally with the lowest HP percentage.";
+	enemy51Skill.effects = {{SkillLowestHpAlly,castSkillHeal}};
+	enemy51Skill.descrip = "Immediately restores 330 HP to the ally with the lowest HP percentage.";
 
 	initSkill(enemy52Skill,"Rift Strike",1,3,0,0,true);
 	enemy52Skill.atk_rate = 120;
-	enemy52Skill.affectedbymock = true;
-	enemy52Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemy52Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ,self.combo);
 		battle.logSkill(self.displayName()+" used Rift Strike: dealt "+to_string(dmg)
 			+" physical damage ("+to_string(self.combo)+" hits) to "+targ.displayName()+"!",1500,&targ);
-	};
+	},true}};
 	enemy52Skill.descrip = "Immediately deals 4 hits of 120% ATK physical damage to one opponent.";
 
 	initSkill(enemy53Skill,"Onyx Renewal",4,3,0,0);
 	enemy53Skill.uphp = 300;
-	enemy53Skill.target = SkillSelf;
-	enemy53Skill.effect = castSkillHeal;
+	enemy53Skill.effects = {{SkillSelf,castSkillHeal}};
 	enemy53Skill.descrip = "Immediately restores 300 HP to caster.";
 
 	initSkill(enemy54Skill,"Void Lance",2,3,0,0,true);
 	enemy54Skill.atk_rate = 145;
-	enemy54Skill.affectedbymock = true;
-	enemy54Skill.effect = castSkillDamage;
+	enemy54Skill.effects = {{SkillEnemy,castSkillDamage,true}};
 	enemy54Skill.descrip = "Immediately deals 145% ATK arts damage to one opponent.";
 
 	initSkill(enemy55Skill,"Abyssal Sweep",1,3,0,0,true);
 	enemy55Skill.atk_rate = 155;
 	enemy55Skill.anti_stun = 2;
-	enemy55Skill.target = SkillAllEnemies;
-	enemy55Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+	enemy55Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
-	};
-	enemy55Skill.descrip = "Immediately deals 155% ATK physical damage to all living opponents, and applies 2 turns of stun.";
+	}}};
+	enemy55Skill.descrip = "Immediately deals 155% ATK physical damage to all targetable opponents and applies 2 turns of stun.";
 
 	initSkill(enemyObs1Skill,"Armor Break",0,5,3,4);
 	enemyObs1Skill.anti_def_rate = -40;
-	enemyObs1Skill.target = SkillAllEnemies;
-	enemyObs1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObs1Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate);
 		battle.noteEffect("-40% DEF (3 rounds)",targ);
-	};
-	enemyObs1Skill.descrip = "While active, lowers all living opponents' DEF by 40%.";
+	}}};
+	enemyObs1Skill.descrip = "While active, all targetable opponents lose 40% DEF.";
 
 	initSkill(enemyObs2Skill,"Ward Sunder",0,5,3,4);
 	enemyObs2Skill.anti_res = -20;
-	enemyObs2Skill.target = SkillAllEnemies;
-	enemyObs2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObs2Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::upres_c,self.sk.anti_res);
 		battle.noteEffect("-20 RES (3 rounds)",targ);
-	};
-	enemyObs2Skill.descrip = "While active, lowers all living opponents' RES by 20.";
+	}}};
+	enemyObs2Skill.descrip = "While active, all targetable opponents lose 20 RES.";
 
 	initSkill(enemyObs3Skill,"Iron Vow",0,5,2,3);
 	enemyObs3Skill.uphp = 710;
 	enemyObs3Skill.protection = 20;
-	enemyObs3Skill.target = SkillAllAllies;
-	enemyObs3Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		protectSkillTarget(battle,self,targ);
-		if(&targ == &self)battle.noteSelfHeal(healSkillTarget(battle,self,self));
-		battle.noteEffect("20% Protection (2 rounds)",targ);
+	enemyObs3Skill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.noteSelfHeal(healSkillTarget(battle,self,self));
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			protectSkillTarget(battle,self,targ);
+			battle.noteEffect("20% Protection (2 rounds)",targ);
+		}}
 	};
-	enemyObs3Skill.descrip = "Immediately restores 710 HP to caster. While active, all living allies gain 20% Protection.";
+	enemyObs3Skill.descrip = "Immediately restores 710 HP to caster; while active, all allies gain 20% Protection.";
 
 	initSkill(enemyObs4Skill,"Abyssal Mark",0,6,3,5);
 	enemyObs4Skill.anti_fragile = 30;
-	enemyObs4Skill.target = SkillAllEnemies;
-	enemyObs4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObs4Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 		battle.noteEffect("30% Fragile (3 rounds)",targ);
-	};
-	enemyObs4Skill.descrip = "While active, applies 30% Fragile to all living opponents.";
+	}}};
+	enemyObs4Skill.descrip = "While active, all targetable opponents suffer 30% Fragile.";
 
 	initSkill(enemyObs5Skill,"Sanctified Barrage",1,4,0,2,true);
 	enemyObs5Skill.atk_rate = 110;
 	enemyObs5Skill.combo = 7;
 	enemyObs5Skill.uphp = 350;
-	enemyObs5Skill.affectedbymock = true;
-	enemyObs5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-		battle.healAlliesOf(self,self.sk.uphp);
-		battle.logSkill(self.displayName()+" used Sanctified Barrage: dealt "+to_string(dmg)
-			+" physical damage (7 hits) to "+targ.displayName()+" and healed all enemies by 350 HP!",1500,&targ);
+	enemyObs5Skill.effects = {
+		{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
+			battle.noteDamage(targ,dmg,"physical (7 hits)");
+		},true},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int healed = healSkillTarget(battle,self,targ);
+			battle.noteEffect("restored " + to_string(healed) + " HP",targ);
+		}}
 	};
-	enemyObs5Skill.descrip = "Immediately deals 7 hits of 110% ATK physical damage to one opponent and restores 350 HP to all living allies.";
+	enemyObs5Skill.descrip = "Immediately deals 7 hits of 110% ATK physical damage to one opponent; immediately restores 350 HP to all allies.";
 
 	initSkill(enemyObsBoss1Skill,"Metallic Crash",1,5,0,3,true);
 	enemyObsBoss1Skill.atk_rate = 195;
-	enemyObsBoss1Skill.targ = 3;
 	enemyObsBoss1Skill.anti_stun = 3;
-	enemyObsBoss1Skill.affectedbymock = true;
-	enemyObsBoss1Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+	enemyObsBoss1Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.stun > 0)battle.noteEffect("3 rounds of stun",targ);
-	};
-	enemyObsBoss1Skill.descrip = "Immediately deals 195% ATK physical damage to up to 3 opponents, and applies 3 turns of stun.";
+	},true}};
+	enemyObsBoss1Skill.descrip = "Immediately deals 195% ATK physical damage to up to 3 opponents and applies 3 turns of stun.";
 
 	initSkill(enemyObsBoss2Skill,"Ashen Cataclysm",2,4,0,3,true);
 	enemyObsBoss2Skill.atk_rate = 185;
 	enemyObsBoss2Skill.silentime = 2;
 	enemyObsBoss2Skill.anti_stun = 2;
-	enemyObsBoss2Skill.target = SkillAllEnemies;
-	enemyObsBoss2Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObsBoss2Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.noteDamage(targ,dmg,"arts");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
-	};
-	enemyObsBoss2Skill.descrip = "Immediately deals 185% ATK arts damage to all living opponents, and applies 2 turns of silence and 2 turns of stun.";
+	}}};
+	enemyObsBoss2Skill.descrip = "Immediately deals 185% ATK arts damage to all targetable opponents and applies 2 turns of silence and stun.";
 
 	initSkill(enemyObsBoss3Skill,"Overclocked Abyss",0,17,99,0);
 	enemyObsBoss3Skill.hindertick = false;
 	enemyObsBoss3Skill.upatk_rate = 1000;
 	enemyObsBoss3Skill.up_combo = 5;
-	enemyObsBoss3Skill.target = SkillSelf;
-	enemyObsBoss3Skill.effect = [](Fight &battle,char_bat &self,char_bat &){
+	enemyObsBoss3Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate);
 		battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo);
 		battle.logSkill(self.displayName()+" activated Overclocked Abyss: +1000% ATK and +5 combo for 99 rounds!",1500);
-	};
+	}}};
 	enemyObsBoss3Skill.descrip = "While active, caster gains +1000% ATK and +5 normal-attack hits.";
 
 	initSkill(enemyObsBoss4Skill,"Absolute Decree",1,5,0,3,true);
 	enemyObsBoss4Skill.atk_rate = 285;
 	enemyObsBoss4Skill.silentime = 4;
 	enemyObsBoss4Skill.anti_stun = 4;
-	enemyObsBoss4Skill.target = SkillAllEnemies;
-	enemyObsBoss4Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObsBoss4Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
 		battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		const int dmg = dealSkillDamage(battle,self,targ);
 		battle.noteDamage(targ,dmg,"physical");
 		if(targ.alive && targ.silent > 0)battle.noteEffect("4 rounds of silence",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("4 rounds of stun",targ);
-	};
-	enemyObsBoss4Skill.descrip = "Immediately deals 285% ATK physical damage to all living opponents, and applies 4 turns of silence and 4 turns of stun.";
+	}}};
+	enemyObsBoss4Skill.descrip = "Immediately deals 285% ATK physical damage to all targetable opponents and applies 4 turns of silence and stun.";
 
 	initSkill(enemyObsBoss5Skill,"Endless Pilgrimage",2,1,0,1,true);
-	enemyObsBoss5Skill.target = SkillAllEnemies;
-	enemyObsBoss5Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
+	enemyObsBoss5Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 		const int rate = battle.currentRound() * 25 + 200;
 		const int dmg = battle.dealDamage(self,targ,2,rate,1,false);
 		battle.noteDamage(targ,dmg,"arts (" + to_string(rate) + "%)");
-	};
-	enemyObsBoss5Skill.descrip = "Immediately deals (round * 25 + 200)% ATK arts damage to all living opponents.";
+	}}};
+	enemyObsBoss5Skill.descrip = "Immediately deals (round * 25 + 200)% ATK arts damage to all targetable opponents.";
 
 	initSkill(enemyObsBoss6Skill,"World Ender",1,5,0,0,true);
 	enemyObsBoss6Skill.atk_rate = 130;
 	enemyObsBoss6Skill.uphp = 800;
 	enemyObsBoss6Skill.silentime = 2;
 	enemyObsBoss6Skill.anti_stun = 2;
-	enemyObsBoss6Skill.target = SkillAllEnemies;
-	enemyObsBoss6Skill.effect = [](Fight &battle,char_bat &self,char_bat &targ){
-		const int healAmt = self.revive == 0 ? 1200 : 800;
-		const int rate = self.revive <= 1 ? 160 : 130;
-		const int hits = self.revive == 0 ? 2 : 1;
-		if(battle.isFirstTarget()){
+	enemyObsBoss6Skill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			const int healAmt = self.revive == 0 ? 1200 : 800;
 			const int before = self.hp;
-			self.hp = min(self.maxhp,self.hp + healAmt);
+			self.hp = min(cal_maxhp(self),self.hp + healAmt);
 			battle.noteSelfHeal(self.hp - before);
-		}
-		battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
-		if(self.revive <= 1)battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
-		const int dmg = battle.dealDamage(self,targ,1,rate,hits,false);
-		battle.noteDamage(targ,dmg,hits > 1 ? "physical (2 hits)" : "physical");
-		if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
-		if(targ.alive && self.revive <= 1 && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
+		}},
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			const int rate = self.revive <= 1 ? 160 : 130;
+			const int hits = self.revive == 0 ? 2 : 1;
+			const int dmg = battle.dealDamage(self,targ,1,rate,hits,false);
+			battle.addSkillStat_Timeonly(targ,&char_bat::silent,1,self.sk.silentime);
+			if(self.revive <= 1)battle.addSkillStat_Timeonly(targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.noteDamage(targ,dmg,hits > 1 ? "physical (2 hits)" : "physical");
+			if(targ.alive && targ.silent > 0)battle.noteEffect("2 rounds of silence",targ);
+			if(targ.alive && self.revive <= 1 && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
+		}}
 	};
-	enemyObsBoss6Skill.descrip = "Immediately restores 800 HP to caster (1200 at 0 revives) and deals 130% ATK physical damage to all living opponents (160% at <= 1 revive; 2 hits at 0 revives). Applies 2 turns of silence, plus 2 turns of stun at <= 1 revive.";
+	enemyObsBoss6Skill.descrip = "Immediately restores 800 HP to caster (1200 at 0 revives); immediately deals 130% ATK physical damage to all targetable opponents (160% at <= 1 revive, 2 hits at 0 revives) and applies 2 turns of silence (plus stun at <= 1 revive).";
 }
 
 /* Previous character catalog for reference.
@@ -1628,9 +1647,9 @@ static void map_starting(){
 		const int index = static_cast<int>(mapcnt::Mine1Id) + i;
 		const mapcnt id = static_cast<mapcnt>(index);
 		const mapcnt left = static_cast<mapcnt>(index - 1);
-		const mapcnt right = i == floorCount - 1 ? mapcnt::ForestId : static_cast<mapcnt>(index + 1);
-		vector<pair<int,mapcnt>> neighbors = {{1,left},{3,right}};
-		if(i == floorCount - 1)neighbors.push_back({4,mapcnt::ObservatoryId});
+		vector<pair<int,mapcnt>> neighbors = {{1,left}};
+		if(i < floorCount - 1)neighbors.push_back({3,static_cast<mapcnt>(index + 1)});
+		if(id == mapcnt::Mine5Id)neighbors.push_back({4,mapcnt::ObservatoryId});
 		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,neighbors,minemusic[i]);
 		gamemap &floor = ApplyMapLayout(id,mineLayouts[i],used,&mineEncounters[i]);
 		land &entrance = floor.content[mineMiddleRow][0];
@@ -1641,14 +1660,16 @@ static void map_starting(){
 		}
 		previous = &floor;
 	}
-	SinglewayPortals(previous->content[mineMiddleRow][mineColumns - 1],forestEntrance);
+	// Reserve the last mine floor's exit portal as permanently locked until deeper floors are added.
+	*previous->content[mineMiddleRow][mineColumns - 1].challx->port = portal{[]{return false;},nullptr};
 
 	InitMap(mapcnt::ObservatoryId,"Observatory Abyss",sizeof(OBSERVATORY) / sizeof(OBSERVATORY[0]),
 		strlen(OBSERVATORY[0]),{{2,mapcnt::Mine5Id}},"observatory");
 	gamemap &observatory = ApplyMapLayout(mapcnt::ObservatoryId,OBSERVATORY,used,&observatoryEncounters);
-	SinglewayPortals(previous->content[20][23],observatory.content[1][1],[]{return mineFinalCleared(mapcnt::Mine5Id);});
-	SinglewayPortals(observatory.content[1][1],previous->content[20][23]);
-	SinglewayPortals(observatory.content[11][0],forestEntrance);
+	gamemap &mine5 = world[static_cast<int>(mapcnt::Mine5Id)];
+	SinglewayPortals(mine5.content[20][23],observatory.content[1][1],[]{return mineFinalCleared(mapcnt::Mine5Id);});
+	SinglewayPortals(observatory.content[1][1],mine5.content[20][23]);
+	SinglewayPortals(observatory.content[11][0],mine5.content[20][23]);
 	assert(used.challenges == mineChallengeCount);
 	assert(used.teleports == teleportCircleCount);
 

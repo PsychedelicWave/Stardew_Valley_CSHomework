@@ -1,23 +1,50 @@
 # Skill Description Regulation（技能描述规范）
 
-本规范用于统一游戏内英文技能文本（`things.cpp` / `Growthpart.cpp`）与中文数值文档（`DungeonBalance.md`）的排版、默认约定和效果书写顺序，确保新增或改动技能时展示一致、无歧义。
+本规范用于统一游戏内英文技能文本（`things.cpp` / `Growthpart.cpp`）与中文数值文档（`DungeonBalance.md`）的排版、默认约定和效果书写顺序，确保复合技能系统下新增或改动技能时展示一致、无歧义。
 
 ---
 
-## 一、通用正文排序规则（中英文一致）
+## 一、通用正文结构与排序规则（中英文一致）
 
-所有技能的具体效果文案必须严格按以下 **5 段顺序** 组织（不存在的段落直接省略）：
+### 1. 顶层分段与分号分隔
 
-1. **瞬发效果**：先写施法代价（耗弹、自扣生命等），再写立即结算的伤害、治疗、充能/扣技力、装弹、解控等。
-2. **独立 Buff（配持续回合）**：通过 `addSkillStat_Timeonly` 施加、独立计时且不随施法者阵亡撤回的效果（如晕眩、沉默）。显式写出各自持续回合数；不再附加 `（独立）` / `(independent)` 后缀。
-3. **绑定 Buff**：通过 `addSkillStat_Skillonly` 施加、持续时间内生效且随持续时间归零或施法者阵亡撤回的效果。
-   - **特例标注**：若某绑定减益在代码里先于本次瞬发伤害生效（如 `Hikari` 的 15% 脆弱、`Tairitsu` 的 -15 法抗），正文仍保持 5 段大顺序，但在该绑定减益处加注 `（先于本次伤害生效）` / `(applied before the hit)`。
-4. **其他**：不属于以上三类的特殊机制（如 `Anon` 本场战斗永久获得晕眩免疫）。
-5. **技能结束效果**：在 `effectvanish` 中触发的效果（如过载结束自晕、结束补弹等）。
+所有技能正文严格按照以下 **4 类顶层分段** 依次排列（不存在的分段直接省略），**每个独立部分（如每一个 `skillComponent`、结束段落、手动关闭段落、其他段落）之间统一使用分号（中文 `；` / 英文 `; `）隔开**，同一部分内部使用逗号与连词连接：
+
+1. **开启效果各部分**（`effects`）：严格按组件列表与回调内部的**实际执行顺序**依次叙述（施法代价如耗弹/自损生命写在该部分最前；先上减益再结算伤害的效果直接按执行顺序先写减益再写伤害，不再加注「先于本次伤害生效」）。
+2. **结束效果各部分**（`effectvanish`）：以 `技能结束时...` / `on expiration, ...` 引导，按执行顺序叙述。
+3. **手动关闭效果各部分**（`effectManualVanish`）：以 `手动关闭时...` / `if stopped manually, ...` 引导，按执行顺序叙述。
+4. **其他**：不属于具体执行步骤的附加条件说明或特殊被动修饰（如 `Kaguya` 持有特定增益时的强化条件），以 `其他：...` / `other: ...` 引导放在最后。
+
+### 2. 独立 Buff 与绑定 Buff 的句式区分及前缀去重
+
+不再使用 `（独立）` / `(independent)` 标签，统一通过固定前缀区分两类 Buff：
+
+- **独立 Buff**（`addSkillStat_Timeonly`，独立倒计时、不随施法者阵亡撤回）：
+  - 统一写作 **`施加 X 回合...`** / **`applies X turn(s) of ...`**；
+  - 永久独立 Buff（`PERMANENT_TURNS`）写作 **`施加永久...`** / **`applies permanent ...`**。
+- **绑定 Buff**（`addSkillStat_Skillonly`，随技能持续时间归零、手动关闭或施法者阵亡撤回）：
+  - 统一写作 **`持续时间内...`** / **`while active, ...`**。
+- **同种 Buff 前缀去重**：在同一部分内，若连续施加多个**同种 Buff**（即**持续回合数相同的独立 Buff**，或**同一部分内的多个绑定 Buff**），前缀**只说一次**：
+  - 正例（同回合独立 Buff）：`施加 1 回合晕眩与沉默` / `applies 1 turn of stun and silence`；
+  - 正例（不同回合独立 Buff，各自保留前缀）：`对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩` / `applies 2 turns of 15% Fragile and applies 1 turn of stun`；
+  - 正例（多个绑定 Buff）：`持续时间内目标攻击力 +35%、防御力 +50%、获得 30% 庇护` / `while active, those allies gain +35% ATK, +50% DEF, and 30% Protection`。
 
 ---
 
-## 二、游戏内英文格式（`Growthpart.cpp` + `things.cpp`）
+## 二、默认约定（中英文均适用，不再在技能描述括号内重复写明）
+
+以下规则作为技能文案的默认省略约定，仅当某技能**打破默认约定**时才显式注明（战斗底层机制如全敌无视迷彩、充能对非脱手持续中目标无效、溅射不额外耗弹等统一见 `GameMechanics.md`，同样不在技能文案内重复赘述）：
+
+1. **脱手约定**：持续技能在中文文档未特别注明时默认为**脱手技能**；**非脱手技能**必须在中文效果最开头注明 `非脱手技能，`（游戏内英文由技能头第 2 行自动标明 `Detached` / `Non-Detached`）。
+2. **目标与自充约定**：多目标技能默认**不可重复攻击同一目标**（允许重复时显式注明「允许重复攻击」/ `repeatable`）；选择友方的技能（含技力回复）默认**可选施法者自身**（仅当使用 `SkillOtherAlly` 排除自身时写明「另 1 名友方」/ `one other ally`）。
+3. **全敌与 AoE 用词区分**：无视迷彩的全敌效果统一写作「全敌」/ `all enemies`；受迷彩阻挡的普通全体 AoE 写作「全体敌人（或全体敌方）」/ `all targetable enemies（或 opponents）`；技能默认只作用于存活单位，不再重复写「存活」/ `living`。
+4. **条件公式约定**：技能中的条件数值公式默认在**开启技能时快照计算一次**（不再加注「开启时计算」/ `calculated on cast`）。
+5. **溅射倍率约定**：溅射攻击的主目标倍率与溅射倍率默认均为 **100%**。
+6. **自损生命约定**：技能消耗或扣除施法者自身生命时，默认不会扣死（最低保留 `1` 点生命，不再加注「最低降至 1」/「不致死」/ `(non-lethal)`）。
+
+---
+
+## 三、游戏内英文格式（`Growthpart.cpp` + `things.cpp`）
 
 ### 1. 自动对齐的两行技能头
 
@@ -35,28 +62,42 @@
 
 ### 2. 英文示例
 
-持续技能（`Lacrymira`）：
+多段复合 + 条件其他段（`Kaguya`）：
 ```text
-Skill: Sincerely, Maya                SP: 0/3       Duration: 4
-Type: Non-Detached                    Action: Action-Consuming
-Immediately deals 250% ATK physical and 230% ATK arts damage to all
-living enemies, and applies 1 turn of silence. While active, lowers
-all enemies' ATK by 20 and DEF by 30; caster gains +110% ATK, arts
+Skill: Reply                          SP: 3/3       Duration: 1
+Type: Detached                        Action: Action-Consuming
+While active, caster gains Hide and 17% Protection; immediately deals
+155% primary ATK physical damage with range-1 splash to up to 2 enemies;
+immediately restores 168 HP to up to 3 allies; other: if caster has
+HPRec or StunResist, splash range increases by 1 and healing increases
+to 1.5x.
+```
+
+先上减益再打伤害的多组件技能（`Lacrymira`）：
+```text
+Skill: Sincerely, Maya                SP: 4/7       Duration: 4
+Type: Detached                        Action: Action-Consuming
+While active, all targetable enemies lose 20 ATK and 30 DEF, then caster
+immediately deals 250% ATK physical and 230% ATK arts damage and applies
+1 turn of silence to them; while active, caster gains +110% ATK, arts
 normal attacks, and range-1 70% splash.
 ```
 
-瞬发技能（`Maya`）：
+含开启、结束、手动关闭全部段落的非脱手技能（`Gotoh Hitori`）：
 ```text
-Skill: Undying Macula                 SP: 2/5
-Type: Instant                         Action: Action-Consuming
-Spends 2 ammo to immediately deal 2 hits of 145% ATK physical damage
-to one enemy and range-1 adjacent enemies. Applies 2 turns of stun to
-the primary target and 1 turn of stun to splashed targets.
+Skill: Guitar to Kodoku to Aoihoshi   SP: 1/5       Duration: 3
+Type: Non-Detached                    Action: Action-Free
+Immediately removes Hide from all enemies, and while active, all enemies
+lose 25% ATK and 30 RES; applies 1 turn of +1 Mock and 35% Protection to
+caster, and while active, caster gains +(20 + 15 * defeated enemies)%
+ATK and 170% primary normal attacks with range-2 65% splash; on
+expiration, caster gains 1 SP; if stopped manually, caster loses 300 HP
+and applies 2 turns of 40% Fragile to caster.
 ```
 
 ---
 
-## 三、中文文档格式（`DungeonBalance.md`）
+## 四、中文文档格式（`DungeonBalance.md`）
 
 ### 1. 表格固定列
 
@@ -67,28 +108,24 @@ the primary target and 1 turn of stun to splashed targets.
 - **持续时间**：持续技能填纯数字（如 `1`、`2`、`3`、`4`、`99`，不加「回合」）；瞬发技能（或无技能的怪物）填 `—`。
 - **耗动**：填 `是` 或 `否`（不再写作「消耗行动」）。
 
-### 2. 默认省略约定
+### 2. 中文示例
 
-- **脱手约定**：持续技能未特别注明时默认为**脱手技能**；**非脱手技能**必须在效果最开头注明 `非脱手技能，`。
-- **目标约定**：多目标技能未特别注明时默认**不可重复攻击同一目标**（允许重复时显式注明「允许重复攻击」）；选择友方的技能默认可选施法者自身。
-- **溅射约定**：溅射攻击的主目标倍率与溅射倍率未特别注明时默认均为 **100%**，且溅射不额外消耗弹药。
-
-### 3. 中文示例
-
-- **Lacrymira**（`0 / 3`，持续 `4`，耗动 `是`）：
-  > 非脱手技能，立即对全体存活敌人造成 250% 攻击力物理与 230% 攻击力法术伤害，并施加 1 回合沉默；持续时间内全体敌人攻击力 -20、防御力 -30，自身攻击力 +110%、普攻转为法术并获得范围 1、溅射倍率 70% 的溅射攻击。
-- **Hikari**（`3 / 5`，持续 `2`，耗动 `是`）：
-  > 立即对全体存活敌人造成 2 段 215% 攻击力物理伤害，并施加 1 回合晕眩；持续时间内全体敌人附加 15% 脆弱（先于本次伤害生效），自身获得 22% 庇护。
+- **Kaguya**（`3 / 3`，持续 `1`，耗动 `是`）：
+  > 持续时间内自身获得迷彩与 17% 庇护；立即对至多 2 名敌人各造成主目标倍率 155%、范围 1 的物理溅射伤害；立即为至多 3 名友方恢复 168 生命；其他：若自身持有生命回复或晕眩免疫，则溅射范围 +1、治疗量提升至 1.5 倍。
+- **Hikari**（`3 / 5`，持续 `3`，耗动 `是`）：
+  > 持续时间内另 1 名友方获得 27% 庇护；立即对全体敌人造成 2 段 215% 攻击力物理伤害，对目标施加 2 回合 15% 脆弱并施加 1 回合晕眩；持续时间内自身获得 27% 庇护、攻击力 +60%、普攻转为法术并获得范围 1 的溅射攻击。
+- **Lacrymira**（`4 / 7`，持续 `4`，耗动 `是`）：
+  > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并获得范围 1、溅射倍率 70% 的溅射攻击。
+- **Gotoh Hitori**（`1 / 5`，持续 `3`，耗动 `否`）：
+  > 非脱手技能，立即解除全敌的迷彩，且持续时间内全敌攻击力 -25%、法抗 -30；对自身施加 1 回合 +1 嘲讽与 35% 庇护，且持续时间内自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）；技能结束时自身回复 1 点技力；手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
 - **SynclariA**（`2 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即装填 3 发弹药；持续时间内普攻可攻击 2 名目标（允许重复攻击），主目标倍率 205%、范围 1 溅射倍率 135%，自身附加 30% 脆弱且防御力 -100；技能结束时获得 1 发弹药，并施加自身 2 回合晕眩。
-- **Maya**（`2 / 5`，持续 `—`，耗动 `是`）：
-  > 消耗 2 发弹药，立即对 1 名敌人及范围 1 相邻敌人各造成 2 段 145% 攻击力物理伤害；对主目标施加 2 回合晕眩、对溅射目标施加 1 回合晕眩。
+  > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）、主目标倍率 205%、范围 1 溅射倍率 135%、自身附加 30% 脆弱且防御力 -100；技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
 
 ---
 
-## 四、新增或修改技能时的核对项
+## 五、新增或修改技能时的核对项
 
-1. `skill` 结构体字段（`firsp`、`needsp`、`last`、`hindertick`、`consumeact`）与实际回调逻辑一致；
-2. 英文 `descrip` 不重复前两行元数据，且严格按 5 段顺序书写；
-3. 若绑定减益先于本次伤害生效，中英文均加注说明；
+1. `skill` 结构体字段（`firsp`、`needsp`、`last`、`hindertick`、`consumeact`）与 `effects` / `effectvanish` / `effectManualVanish` 组件列表顺序完全一致；
+2. 英文 `descrip` 不重复前两行元数据，严格按 **开启效果各部分 → 结束效果各部分 → 手动关闭效果各部分 → 其他** 以分号 `; ` 隔开，且每一部分内部严格遵循回调的实际执行顺序；
+3. 独立 Buff 统一使用 `施加 X 回合...` / `applies X turn(s) of ...`（永久为 `施加永久...` / `applies permanent ...`），绑定 Buff 统一使用 `持续时间内...` / `while active, ...`，同部分内的多个同种 Buff（同持续时间独立 Buff 或多个绑定 Buff）前缀只写一次；
 4. 中文文档表格的 `初始 / 所需技力`、`持续时间`、`耗动`、`效果` 与 `things.cpp` 同步更新。

@@ -365,7 +365,7 @@ void showmenu(menu &pmenu,const funcbool &exitmenu/*=falsefunc*/){
 			}
 			intge = GetDirection();
 		}
-		if(intge == 0)break;
+		if(intge == 0 && (!pmenu.allowCancel || pmenu.allowCancel()))break;
 		if(intge == 6){
 			bool canex = true;
 			for(int i = 0;i < pmenu.opts[now].openrequire.size();i++){

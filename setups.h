@@ -68,7 +68,31 @@ const int catalogCapacity = 110;
 struct char_bat;
 struct Fight;
 
-enum SkillTarget{SkillEnemy,SkillAlly,SkillSelf,SkillAllAllies,SkillAllEnemies};
+enum SkillTarget{
+	SkillEnemy,
+	SkillAlly,
+	SkillOtherAlly,
+	SkillLowestHpAlly,
+	SkillSelf,
+	SkillAllAllies,
+	SkillAllEnemies,
+	SkillAllEnemiesIgnoreHide
+};
+
+struct skillComponent{
+	SkillTarget target = SkillEnemy;
+	int targ = 1; // Max targets picked in manual/random modes (ignored by SkillSelf / SkillLowestHpAlly / SkillAll*).
+	bool allowrepeatatk = false;
+	bool affectedbymock = false;
+	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect;
+	skillComponent() = default;
+	skillComponent(SkillTarget t,std::function<void(Fight&,char_bat&,char_bat&)> fn,bool mock = false)
+		: target(t),affectedbymock(mock),effect(std::move(fn)){}
+	skillComponent(SkillTarget t,int n,std::function<void(Fight&,char_bat&,char_bat&)> fn,bool mock = false,bool repeat = false)
+		: target(t),targ(n),allowrepeatatk(repeat),affectedbymock(mock),effect(std::move(fn)){}
+};
+
+constexpr int PERMANENT_TURNS = 799; // Independent buff duration representing permanent battle effects (since round > 99 loses).
 
 struct Attack{
 	int mode = 0; // 0: no hit, 1: physical, 2: arts, 3: mixed, 4: healing.
@@ -93,6 +117,7 @@ struct skill : public Attack{
 	int upatk_c = 0,upatk_rate = 0; // Flat ATK and percentage ATK changes.
 	int updef_c = 0,updef_rate = 0; // Flat DEF and percentage DEF changes.
 	int uphp = 0; // Immediate HP change. A negative value costs HP.
+	int upmaxhp_c = 0,upmaxhp_rate = 0; // Flat and percentage max HP changes (current HP scales proportionally).
 	int upres_c = 0; // Flat change in arts resistance.
 	int anothermode_rate = 0,anothermode_c = 0; // Secondary opposite-mode damage (% of ATK and flat bonus); active when mode is 1 or 2.
 	int anti_def_c = 0,anti_def_rate = 0; // Signed flat DEF and percentage DEF changes on the enemy.
@@ -107,15 +132,12 @@ struct skill : public Attack{
 	int up_tar = 0; // Extra normal attack targets during a buff.
 	int self_fragile = 0; // Extra damage taken (%) applied to the caster.
 	int protection = 0; // Damage reduction (%) granted to the buff recipient.
-	bool affectedbymock = false; // Whether targeting this skill is restricted by mockery level.
 	bool consumeact = false; // Whether casting uses the character's action for this round.
 	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
-	SkillTarget target = SkillEnemy; // Which side or set of characters the skill can target.
 	std::string descrip; // Text displayed in the character menu.
-	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effect; // Runs once per chosen target.
-	std::function<void(Fight &battle,char_bat &self)> selfEffect; // Optional caster-side hook run once after target loop (even on 0 targets).
-	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectvanish; // Optional cleanup for each target of a timed skill.
-	std::function<void(Fight &battle,char_bat &self,char_bat &targ)> effectManualVanish; // Optional cleanup override when stopped manually.
+	std::vector<skillComponent> effects; // Ordered components executed when the skill is cast.
+	std::vector<skillComponent> effectvanish; // Optional components executed on natural expiration (or caster defeat).
+	std::vector<skillComponent> effectManualVanish; // Optional override components executed when stopped manually.
 	skill() = default;
 	skill(std::string n,int m,int nsp,int l,int fsp = 0)
 		: name(std::move(n)),needsp(nsp),last(l),firsp(fsp){ mode = m; }
@@ -144,11 +166,12 @@ struct character{
 
 struct char_bat : public Attack{
 	std::string name;
-	int bullets = 0,hp = 0,maxhp = 0,sp = 0,res = 0,upres_c = 0,def = 0,updef_c = 0,updef_rate = 0;
+	int bullets = 0,hp = 0,maxhp = 0,upmaxhp_c = 0,upmaxhp_rate = 0,sp = 0,res = 0,upres_c = 0,def = 0,updef_c = 0,updef_rate = 0;
 	int atk = 0,upatk_c = 0,upatk_rate = 0,stun = 0,silent = 0,fragile = 0,protection = 0,inskill = 0; // stun/silent are ref-counted (> 0 active).
 	bool insupply = false,alive = false,acted = false;
 	int stunresist = 0; // > 0 means immune to stun.
 	int hprecovery = 0; // HP restored automatically at the end of this side's turn.
+	int wither = 0; // HP lost automatically at the start of this side's turn (cannot reduce HP below 1).
 	int revive = 0;
 	int mockery = 0; // Taunt priority level (higher values draw opponent targeting first).
 	int hidden = 0; // > 0 blocks opponent targeting unless attacker has anti_hide > 0.
@@ -207,6 +230,7 @@ struct menu{
 	std::string footer = "Press [c] to return";
 	funcvoid onB = nullptr;
 	std::function<void(int)> onBIndex = nullptr;
+	funcbool allowCancel = truefunc;
 	void add(const std::string &name,const funcvoid &func,const std::vector<std::pair<funcbool,std::string> > &req = nullreq,const funcbool &disabled = falsefunc);
 };
 

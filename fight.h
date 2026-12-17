@@ -10,14 +10,25 @@ struct team{
 extern team playerteam;
 
 char_bat charcpy(const character &char2);
+int cal_maxhp(const char_bat &subj);
 
 struct Fight{
 	private:
-	int alsum,ensum;int alleft,enleft;int round = 0;int castIndex = 0;int castTotal = 0;bool retreated = false;
+	int alsum,ensum;int alleft,enleft;int round = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
+	struct StatField{
+		bool isMulti = false;
+		union{
+			int char_bat::*scalar;
+			std::vector<int> char_bat::*multi;
+		};
+		StatField() : isMulti(false),scalar(nullptr){}
+		StatField(int char_bat::*f) : isMulti(false),scalar(f){}
+		StatField(std::vector<int> char_bat::*f) : isMulti(true),multi(f){}
+	};
 	struct IndependentStat{
 		char_bat *target;
-		int char_bat::*field;
+		StatField field;
 		int amount;
 		int roundLimit;
 		bool vanishPriority; // true: tick in tickSide, false: tick in endTurnSide.
@@ -25,24 +36,8 @@ struct Fight{
 	};
 	struct SkillStat{
 		char_bat *caster,*target;
-		int char_bat::*field;
+		StatField field;
 		int amount;
-	};
-	struct IndependentMultiStat{
-		char_bat *target;
-		std::vector<int> char_bat::*field;
-		int amount;
-		int roundLimit;
-		bool vanishPriority; // true: tick in tickSide, false: tick in endTurnSide.
-		bool delayTick; // true: skip one roundLimit decrement and flip to false.
-	};
-	struct SkillMultiStat{
-		char_bat *caster,*target;
-		std::vector<int> char_bat::*field;
-		int amount;
-	};
-	struct SkillCastTarget{
-		char_bat *caster,*target;
 	};
 	struct BatchLog{
 		bool active = false;
@@ -58,25 +53,27 @@ struct Fight{
 	};
 	std::vector<IndependentStat> independentStatList;
 	std::vector<SkillStat> skillStatList;
-	std::vector<IndependentMultiStat> independentMultiStatList;
-	std::vector<SkillMultiStat> skillMultiStatList;
-	std::vector<SkillCastTarget> skillCastTargets;
 	std::vector<std::string> pendingRevives;
 	BatchLog batchLog;
 	bool deferSkillDone = false;
 	std::vector<char_bat*> pendingSkillDone;
 	bool endgame();
-	void startSkill(char_bat &self,int total = 1);
+	void startSkill(char_bat &self);
 	void updatealive(char_bat side[],int size);
 	void flushRevives();
 	void flushSkillDone();
 	void beginBatch(const std::string &title);
 	void endBatch();
+	static void rollbackStat(char_bat &targ,const StatField &field,int amount);
 	void clearSkillStat_Timeonly(char_bat side[],int size,bool isTickSide);
 	void clearSkillStat_Skillonly(char_bat &self);
 	void clearTargetStat(char_bat &targ);
 	int statusRemainingTurns(const char_bat &who,int char_bat::*field) const;
-	std::vector<char_bat*> clearSkillState(char_bat &self);
+	void clearSkillState(char_bat &self);
+	void runSkillVanish(char_bat &self,bool manual);
+	std::vector<char_bat*> collectAutoTargets(char_bat &caster,SkillTarget targetMode);
+	void applyComponent(const skillComponent &comp,char_bat &self,char_bat &targ);
+	void runSkillComponents(char_bat &exct,const std::vector<skillComponent> &comps,bool isCast);
 	void skill_done(char_bat &self,bool manual = false);
 	void endTurnSide(char_bat side[],int size);
 	void tickSide(char_bat side[],int size);
@@ -94,14 +91,14 @@ struct Fight{
 	void normalAttack(const char_bat &self,char_bat &targ);
 	void syncalive();
 	int applyDamage(const char_bat &self,char_bat &targ,int damage,int mode,bool refresh = true);
-	void applySkill(char_bat &self,char_bat &targ);
 	void settlement();
 	public:
 	int currentRound() const { return round; } // Return the 1-based current battle round.
-	bool isFirstTarget() const { return castIndex == 0; } // True only on the first target processed in the current skill cast.
-	bool isLastTarget() const { return castIndex + 1 >= castTotal; } // True on the last target processed in the current skill cast.
+	int defeatedOpponentsOf(const char_bat &caster) const; // Return permanently defeated opponent count in this wave.
+	std::vector<char_bat*> aoeOpponentsOf(const char_bat &caster); // Living opponents targetable by ordinary AoE (respects Hide unless anti_hide > 0).
+	std::vector<char_bat*> allLivingOpponentsOf(const char_bat &caster); // All living opponents ignoring Hide (unconditional all-enemy effect).
+	std::vector<char_bat*> allLivingAlliesOf(const char_bat &caster); // All living allies on caster's side.
 	std::vector<char_bat*> splashTargets(const char_bat &targ,int range);
-	void healAlliesOf(const char_bat &caster,int amount);
 	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0);
 	std::pair<int,int> dealSkillDualDamage(const char_bat &self,char_bat &targ,int hits = 1);
 	// Refresh the battle UI and display a skill action log for ms milliseconds.
@@ -115,12 +112,10 @@ struct Fight{
 	void noteEffect(const std::string &label,const char_bat &targ);
 	// Apply a time-bound independent buff/status (vanishPriority: true=tickSide, false=endTurnSide; delayTick skips one decrement).
 	void addSkillStat_Timeonly(char_bat &targ,int char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
+	void addSkillStat_Timeonly(char_bat &targ,std::vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
 	// Apply a skill-bound buff/status rolled back on skill_done. Set once for a change shared by all targets of a cast.
 	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,int char_bat::*field,int amount,bool once = false);
-	// Apply a time-bound multiplicative buff entry to a vector<int> field (e.g. &char_bat::atkrate).
-	void addMultiStat_Timeonly(char_bat &targ,std::vector<int> char_bat::*field,int amount,int roundLimit,bool vanishPriority = false,bool delayTick = false);
-	// Apply a skill-bound multiplicative buff entry to a vector<int> field, rolled back on skill_done.
-	void addMultiStat_Skillonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,bool once = false);
+	void addSkillStat_Skillonly(char_bat &self,char_bat &targ,std::vector<int> char_bat::*field,int amount,bool once = false);
 	// Cleanse all active buffs targeting targ on field from both lists; returns true if any entry was removed.
 	bool RemoveStat(char_bat &targ,int char_bat::*field);
 	void fight(int y,char_bat en[],std::string fightn,settle z);

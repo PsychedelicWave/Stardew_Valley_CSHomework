@@ -14,7 +14,7 @@ teleportCircle teleportCircles[teleportCircleCount];
 gamemap world[mapcntCount];
 
 static bool portalOpen(const portal &gate){
-	return !gate.unlockIdentity || gate.unlockIdentity();
+	return gate.transland && (!gate.unlockIdentity || gate.unlockIdentity());
 }
 
 static char portalSymbol(const portal *gate){
@@ -308,6 +308,7 @@ void interact(){
 }
 
 static void transnexmap(portal &beginport){
+	if(!beginport.transland)return;
 	if(confirmmenu([&]{frameprintf("Are you sure to enter district %s?\n",world[static_cast<int>(beginport.transland->belong)].name.c_str());})){
 		const land &nexland = *beginport.transland;
 		player.locX = nexland.locationX,player.locY = nexland.locationY;

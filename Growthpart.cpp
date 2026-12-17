@@ -469,7 +469,7 @@ void enemyinfo(EnemyId id){
 	frameprintfColor("DEF: %-10dRES: %d\n",x.def,x.res);
 	if(x.combo > 1)frameprintfColor("Combo: %dx   ",x.combo);
 	if(x.revive > 0)frameprintfColor("Revive: %dx",x.revive);
-	if(x.sk.effect){
+	if(!x.sk.effects.empty()){
 		frameprintf("\n\n");
 		printSkillHeader(x.sk);
 	}
