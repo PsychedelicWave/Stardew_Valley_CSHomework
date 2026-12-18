@@ -1218,7 +1218,7 @@ static void Skills_Starting(){
 	};
 	enemyObsBoss6Skill.descrip = "Immediately restores 800 HP to caster (1200 at 0 revives); immediately deals 130% ATK physical damage to all targetable opponents (160% at <= 1 revive, 2 hits at 0 revives) and applies 2 turns of silence (plus stun at <= 1 revive).";
 
-	initSkill(enemyVerdict1Skill,"Shadow Ambush",0,4,3,4,true);
+	initSkill(enemyVerdict1Skill,"Shadow Ambush",0,4,3,4);
 	enemyVerdict1Skill.self_fragile = 110;
 	enemyVerdict1Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1);
@@ -1416,7 +1416,11 @@ static void Skills_Starting(){
 		}
 		battle.endBatch();
 	}}};
-	enemyVerdictBoss4Skill.descrip = "Immediately restores 700 HP to caster, then summons up to 2 distinct monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons [BOSS]Furnace -RESURRECTION- into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons [BOSS]Riven Pilgrimage by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
+	const string furnaceTag = string(CLR_RED) + "[BOSS]" + CLR_ORANGE + "Furnace" + CLR_RESET + " " + CLR_ORANGE + "-RESURRECTION-" + CLR_RESET;
+	const string rivenTag = string(CLR_RED) + "[BOSS]" + CLR_ORANGE + "Riven" + CLR_RESET + " " + CLR_ORANGE + "Pilgrimage" + CLR_RESET;
+	enemyVerdictBoss4Skill.descrip = "Immediately restores 700 HP to caster, then summons up to 2 distinct monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons "
+		+ furnaceTag + " into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons "
+		+ rivenTag + " by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
 }
 
 /* Previous character catalog for reference.

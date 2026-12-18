@@ -344,7 +344,7 @@ static void printSkillDescription(const string &description){
 		istringstream words(paragraph);
 		string line,word;
 		while(words >> word){
-			if(!line.empty() && line.size() + 1 + word.size() > lineWidth){
+			if(!line.empty() && visibleWidth(line) + 1 + visibleWidth(word) > lineWidth){
 				frameprintf("%s\n",colorizeValues(line).c_str());
 				line.clear();
 			}
