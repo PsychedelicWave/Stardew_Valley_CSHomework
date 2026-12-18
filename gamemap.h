@@ -3,7 +3,7 @@
 #include"setups.h"
 
 enum class mapcnt{
-	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,ObservatoryId,Count
+	homeId,farmId,ForestId,Mine1Id,Mine2Id,Mine3Id,Mine4Id,Mine5Id,ObservatoryId,VerdictId,Count
 };
 constexpr int mapcntCount = static_cast<int>(mapcnt::Count);
 
@@ -27,8 +27,9 @@ struct land;
 struct portal{
 	funcbool unlockIdentity;//return true:portable return false:importable
 	land* transland;
+	std::string unlockDescription = "";
 };
-extern portal portals[20];
+extern portal portals[25];
 
 enum EnemyId : int;
 
@@ -40,7 +41,7 @@ struct challenge{
 	std::string title;
 	int order = 0;
 };
-constexpr int mineChallengeCount = 30;
+constexpr int mineChallengeCount = 36;
 extern challenge mineChallenges[mineChallengeCount];
 
 struct teleportCircle{

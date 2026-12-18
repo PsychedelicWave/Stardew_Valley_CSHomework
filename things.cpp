@@ -254,6 +254,8 @@ static skill enemy32Skill,enemy41Skill,enemy44Skill;
 static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
 static skill enemyObs1Skill,enemyObs2Skill,enemyObs3Skill,enemyObs4Skill,enemyObs5Skill;
 static skill enemyObsBoss1Skill,enemyObsBoss2Skill,enemyObsBoss3Skill,enemyObsBoss4Skill,enemyObsBoss5Skill,enemyObsBoss6Skill;
+static skill enemyVerdict1Skill,enemyVerdict2Skill,enemyVerdict3Skill,enemyVerdict4Skill,enemyVerdict5Skill;
+static skill enemyVerdictBoss1Skill,enemyVerdictBoss2Skill,enemyVerdictBoss3Skill,enemyVerdictBoss4Skill;
 
 static const char *damageModeName(int mode){
 	// Map numeric damage mode (2=arts, otherwise physical) to its combat log label.
@@ -356,7 +358,7 @@ static void Skills_Starting(){
 			battle.noteEffect("-25% ATK & -30 RES (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			const int atkBonus = 20 + 15 * battle.defeatedOpponentsOf(self);
+			const int atkBonus = 20 + 15 * min(8,battle.defeatedOpponentsOf(self));
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,atkBonus,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,2,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,70,true);
@@ -373,7 +375,7 @@ static void Skills_Starting(){
 		self.hp = max(1,self.hp - 300);
 		battle.addSkillStat_Timeonly(self,self,&char_bat::fragile,40,2,false,true);
 	}}};
-	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
+	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies, up to 8)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;
@@ -513,11 +515,11 @@ static void Skills_Starting(){
 		}},
 		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
 			const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
-			battle.addSkillStat_Timeonly(self,targ,&char_bat::fragile,self.sk.anti_fragile,2);
 			battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
 			battle.noteDamage(targ,dmg,"physical (2 hits)");
-			if(targ.alive)battle.noteEffect("15% Fragile (2 rounds)",targ);
 			if(targ.alive && targ.stun > 0)battle.noteEffect("1 round of stun",targ);
+			if(targ.alive)battle.noteEffect("15% Fragile (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,self.sk.upatk_rate,true);
@@ -526,7 +528,14 @@ static void Skills_Starting(){
 			battle.noteSelf("+60% ATK, arts range-1 splash (3 rounds)");
 		}}
 	};
-	knight6AltSkill.descrip = "While active, one other ally and caster gain 22% Protection; immediately deals 2 hits of 215% ATK physical damage to all targetable enemies, and applies 2 turns of 15% Fragile and applies 1 turn of stun to them; while active, caster gains +60% ATK and arts range-1 splash normal attacks.";
+	knight6AltSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		for(char_bat *ally : battle.activeSkillTargetsOf(self,&char_bat::protection,true)){
+			if(!ally->sk.effects.empty() && ally->sp < ally->sk.needsp && (!ally->inskill || ally->sk.hindertick)){
+				ally->sp = min(ally->sk.needsp,ally->sp + 1);
+			}
+		}
+	}}};
+	knight6AltSkill.descrip = "While active, one other ally and caster gain 22% Protection; immediately deals 2 hits of 215% ATK physical damage and applies 1 turn of stun to all targetable enemies, and while active, those enemies suffer 15% Fragile; while active, caster gains +60% ATK and arts range-1 splash normal attacks. On expiration, restores 1 SP to the other protected ally.";
 
 	initSkill(wizard5AltSkill,"Blood of Combat",0,8,3,6,true);
 	wizard5AltSkill.upatk_rate = 110;
@@ -794,29 +803,28 @@ static void Skills_Starting(){
 	sniper5ThirdSkill.splashrange = 1;
 	sniper5ThirdSkill.splashrate = 145;
 	sniper5ThirdSkill.anti_stun = 2;
-	sniper5ThirdSkill.anti_def_rate = -24;
 	sniper5ThirdSkill.ammoCost = 1;
 	sniper5ThirdSkill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
 		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
-		battle.addSkillStat_Timeonly(self,targ,&char_bat::updef_rate,self.sk.anti_def_rate,2);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::defrate,76,2);
 		for(char_bat *nb : splashed){
-			if(nb->alive)battle.addSkillStat_Timeonly(self,*nb,&char_bat::updef_rate,self.sk.anti_def_rate,2);
+			if(nb->alive)battle.addSkillStat_Timeonly(self,*nb,&char_bat::defrate,76,2);
 		}
 		const int dmg = dealSkillDamage(battle,self,targ,self.sk.combo);
 		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
 		battle.noteDamage(targ,dmg,"physical (2 hits)");
-		if(targ.alive)battle.noteEffect("-24% DEF (2 rounds)",targ);
+		if(targ.alive)battle.noteEffect("DEF scaled to 76% (2 rounds)",targ);
 		if(targ.alive && targ.stun > 0)battle.noteEffect("2 rounds of stun",targ);
 		for(char_bat *nb : splashed){
 			if(!nb->alive)continue;
 			const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,self.sk.combo,false,self.sk.defpierce);
 			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,1);
 			battle.noteDamage(*nb,sdmg,"physical (2 hits)","Splash");
-			if(nb->alive)battle.noteEffect("-24% DEF (2 rounds)",*nb);
+			if(nb->alive)battle.noteEffect("DEF scaled to 76% (2 rounds)",*nb);
 			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
 		}
 	},true}};
-	sniper5ThirdSkill.descrip = "Spends 2 ammo to apply 2 turns of -24% DEF to one enemy and range-1 adjacent enemies, then immediately deals 2 hits of range-1 physical splash damage (145% primary, 145% splash) to that enemy, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
+	sniper5ThirdSkill.descrip = "Spends 2 ammo to apply 2 turns of DEF scaled to 76% to one enemy and range-1 adjacent enemies, then immediately deals 2 hits of range-1 physical splash damage (145% primary, 145% splash) to that enemy, and applies 2 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
 
 	initSkill(knight5ThirdSkill,"Utakotoba",0,4,3,1);
 	knight5ThirdSkill.hindertick = false;
@@ -911,11 +919,11 @@ static void Skills_Starting(){
 				+(!nb ? ": no adjacent teammates in range!" : ": granted Hide and +20% ATK (3 rounds) to " + nb->displayName() + "!"),1000);
 		}},
 		{SkillAlly,3,[](Fight &battle,char_bat &self,char_bat &targ){
-			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,25);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,18);
 			protectSkillTarget(battle,self,targ);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,132);
 			battle.logSkill(self.displayName()+" used Twin Bloom: granted "+targ.displayName()
-				+" 25% Pierce, 16% Protection, and 132 HP/round recovery (3 rounds)!",1000);
+				+" 18% Pierce, 16% Protection, and 132 HP/round recovery (3 rounds)!",1000);
 		}}
 	};
 	defender6FourthSkill.effectManualVanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
@@ -927,7 +935,7 @@ static void Skills_Starting(){
 		}
 		battle.logSkill(self.displayName()+" ended Twin Bloom manually: healed " + healedInfo + "!",1000);
 	}}};
-	defender6FourthSkill.descrip = "While active, the adjacent teammate (distance 1) with the lowest max HP gains Hide and +20% ATK; while active, up to 3 allies gain 25% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to caster and all adjacent teammates (distance 1).";
+	defender6FourthSkill.descrip = "While active, the adjacent teammate (distance 1) with the lowest max HP gains Hide and +20% ATK; while active, up to 3 allies gain 18% Pierce, 16% Protection, and 132 HP/turn recovery. If stopped manually, immediately restores 211 HP to caster and all adjacent teammates (distance 1).";
 
 	initSkill(wizard6FourthSkill,"Morning Dew",0,5,3,4);
 	wizard6FourthSkill.hindertick = false;
@@ -1178,11 +1186,12 @@ static void Skills_Starting(){
 
 	initSkill(enemyObsBoss5Skill,"Endless Pilgrimage",2,1,0,1,true);
 	enemyObsBoss5Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
-		const int rate = battle.currentRound() * 25 + 200;
+		const int turnsPresent = max(1,battle.currentRound() - self.birth_round + 1);
+		const int rate = turnsPresent * 25 + 200;
 		const int dmg = battle.dealDamage(self,targ,2,rate,1,false);
 		battle.noteDamage(targ,dmg,"arts (" + to_string(rate) + "%)");
 	}}};
-	enemyObsBoss5Skill.descrip = "Immediately deals (round * 25 + 200)% ATK arts damage to all targetable opponents.";
+	enemyObsBoss5Skill.descrip = "Immediately deals (turns present * 25 + 200)% ATK arts damage to all targetable opponents.";
 
 	initSkill(enemyObsBoss6Skill,"World Ender",1,5,0,0,true);
 	enemyObsBoss6Skill.atk_rate = 130;
@@ -1208,6 +1217,199 @@ static void Skills_Starting(){
 		}}
 	};
 	enemyObsBoss6Skill.descrip = "Immediately restores 800 HP to caster (1200 at 0 revives); immediately deals 130% ATK physical damage to all targetable opponents (160% at <= 1 revive, 2 hits at 0 revives) and applies 2 turns of silence (plus stun at <= 1 revive).";
+
+	initSkill(enemyVerdict1Skill,"Shadow Ambush",0,4,3,4,true);
+	enemyVerdict1Skill.self_fragile = 110;
+	enemyVerdict1Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,35);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile);
+		battle.logSkill(self.displayName()+" activated Shadow Ambush: gained Hide, 35% Pierce, and 110% Fragile for 3 rounds!",1500);
+	}}};
+	enemyVerdict1Skill.descrip = "While active, caster gains Hide and 35% Pierce and suffers 110% Fragile. Normal attacks prioritize the targetable opponent with the lowest current HP.";
+
+	initSkill(enemyVerdict2Skill,"Blight Decree",0,3,0,3);
+	enemyVerdict2Skill.effects = {{SkillEnemy,3,[](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::wither,70,7,true);
+		battle.noteEffect("70 Wither (7 rounds)",targ);
+	}}};
+	enemyVerdict2Skill.descrip = "Applies 7 turns of 70 Wither to up to 3 opponents.";
+
+	initSkill(enemyVerdict3Skill,"Thunderclap",2,5,0,0,true);
+	enemyVerdict3Skill.atk_rate = 200;
+	enemyVerdict3Skill.splashrange = 5;
+	enemyVerdict3Skill.splashrate = 100;
+	enemyVerdict3Skill.respierce = 20;
+	enemyVerdict3Skill.anti_stun = 3;
+	enemyVerdict3Skill.effects = {{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
+		const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
+		const int dmg = dealSkillDamage(battle,self,targ);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::stun,1,self.sk.anti_stun);
+		battle.noteDamage(targ,dmg,"arts");
+		if(targ.alive && targ.stun > 0)battle.noteEffect("3 rounds of stun",targ);
+		for(char_bat *nb : splashed){
+			if(!nb->alive)continue;
+			const int sdmg = battle.dealDamage(self,*nb,2,self.sk.splashrate,1,false,self.sk.respierce);
+			battle.addSkillStat_Timeonly(self,*nb,&char_bat::stun,1,1);
+			battle.noteDamage(*nb,sdmg,"arts","Splash");
+			if(nb->alive && nb->stun > 0)battle.noteEffect("1 round of stun",*nb);
+		}
+	},true}};
+	enemyVerdict3Skill.descrip = "Immediately deals range-5 arts splash damage ignoring 20 RES (200% primary) to one opponent, and applies 3 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
+
+	initSkill(enemyVerdict4Skill,"Fanatic Offering",0,6,3,5);
+	enemyVerdict4Skill.upatk_rate = 35;
+	enemyVerdict4Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		char_bat *best = nullptr;
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			if(ally == &self)continue;
+			if(!best || cal_maxhp(*ally) > cal_maxhp(*best))best = ally;
+		}
+		string allyNote;
+		if(best){
+			int spGain = 0;
+			if(!best->sk.effects.empty() && best->sp < best->sk.needsp && (!best->inskill || best->sk.hindertick)){
+				const int before = best->sp;
+				best->sp = min(best->sk.needsp,best->sp + 2);
+				spGain = best->sp - before;
+			}
+			battle.addSkillStat_Skillonly(self,*best,&char_bat::upatk_rate,self.sk.upatk_rate);
+			battle.addSkillStat_Skillonly(self,*best,&char_bat::respierce,10);
+			allyNote = "granted " + best->displayName() + " +" + to_string(spGain) + " SP, +35% ATK, and 10 Erode, and ";
+		}
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,30,true);
+		battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-35,true);
+		battle.logSkill(self.displayName() + " activated Fanatic Offering: " + allyNote
+			+ "gained range-1 splash attacks (130% primary, 65% splash) for 3 rounds!",1500);
+	}}};
+	enemyVerdict4Skill.descrip = "Immediately restores 2 SP to the other ally with the highest max HP, and while active, that ally gains +35% ATK and 10 Erode; while active, caster gains range-1 splash normal attacks (130% primary, 65% splash).";
+
+	initSkill(enemyVerdict5Skill,"Aerial Bastion",0,3,5,0);
+	enemyVerdict5Skill.hindertick = false;
+	enemyVerdict5Skill.protection = 15;
+	enemyVerdict5Skill.updef_rate = 40;
+	enemyVerdict5Skill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,26,true);
+			battle.noteSelf("26% Pierce (5 rounds)");
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			protectSkillTarget(battle,self,targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::hprecovery,94);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_rate,self.sk.updef_rate);
+			battle.noteEffect("15% Protection, 94 HP/round recovery & +40% DEF (5 rounds)",targ);
+		}}
+	};
+	enemyVerdict5Skill.descrip = "While active, caster gains 26% Pierce; while active, all allies gain 15% Protection, 94 HP/turn recovery, and +40% DEF.";
+
+	initSkill(enemyVerdictBoss1Skill,"It's showtime!!!",0,10,4,1);
+	enemyVerdictBoss1Skill.protection = 30;
+	enemyVerdictBoss1Skill.upatk_rate = 65;
+	enemyVerdictBoss1Skill.self_fragile = 150;
+	enemyVerdictBoss1Skill.effects = {
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			if(&targ == &self)return;
+			int spGain = 0;
+			if(!targ.sk.effects.empty() && targ.sp < targ.sk.needsp && (!targ.inskill || targ.sk.hindertick)){
+				const int before = targ.sp;
+				targ.sp = min(targ.sk.needsp,targ.sp + 3);
+				spGain = targ.sp - before;
+			}
+			const bool cStun = battle.RemoveStat(targ,&char_bat::stun);
+			const bool cSil = battle.RemoveStat(targ,&char_bat::silent);
+			string label = "+" + to_string(spGain) + " SP";
+			if(cStun)label += ", cleared stun";
+			if(cSil)label += ", cleared silence";
+			battle.noteEffect(label,targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::anti_hide,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::stunresist,1,true);
+			battle.addSkillStat_Skillonly(self,self,&char_bat::mockery,1,true);
+			battle.noteSelf("Visualize, StunResist, +1 Mock, 150% Fragile (4 rounds)");
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			if(&targ == &self)return;
+			protectSkillTarget(battle,self,targ);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,50);
+			battle.noteEffect("30% Protection, +65% ATK & 50% Pierce (4 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
+		}}
+	};
+	enemyVerdictBoss1Skill.descrip = "Immediately restores 3 SP and cleanses stun and silence from all other allies; while active, caster gains Visualize, StunResist, and +1 Mock; while active, all other allies gain 30% Protection, +65% ATK, and 50% Pierce; while active, caster suffers 150% Fragile. On revive, immediately restores 20 SP and applies permanent +30% ATK and +30 DEF to all allies. On defeat, applies permanent +150% ATK, +1 Combo, and 60% Protection to all remaining allies.";
+
+	initSkill(enemyVerdictBoss2Skill,"Grand Finale",1,4,4,1,true);
+	enemyVerdictBoss2Skill.hindertick = false;
+	enemyVerdictBoss2Skill.atk_rate = 200;
+	enemyVerdictBoss2Skill.splashrange = 5;
+	enemyVerdictBoss2Skill.splashrate = 150;
+	enemyVerdictBoss2Skill.defpierce = 40;
+	enemyVerdictBoss2Skill.anti_fragile = 30;
+	enemyVerdictBoss2Skill.effects = {
+		{SkillEnemy,[](Fight &battle,char_bat &self,char_bat &targ){
+			const auto splashed = battle.splashTargets(targ,self.sk.splashrange);
+			const int dmg = dealSkillDamage(battle,self,targ);
+			battle.noteDamage(targ,dmg,"physical");
+			for(char_bat *nb : splashed){
+				if(!nb->alive)continue;
+				const int sdmg = battle.dealDamage(self,*nb,1,self.sk.splashrate,1,false,self.sk.defpierce);
+				battle.noteDamage(*nb,sdmg,"physical","Splash");
+			}
+		},true},
+		{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::atkrate,80);
+			battle.noteEffect("30% Fragile & ATK scaled to 80% (4 rounds)",targ);
+		}}
+	};
+	enemyVerdictBoss2Skill.descrip = "Immediately deals range-5 physical splash damage ignoring 40% DEF (200% primary, 150% splash) to one opponent; while active, all targetable opponents suffer 30% Fragile and their ATK scales to 80%.";
+
+	initSkill(enemyVerdictBoss3Skill,"Epitaph Harvest",2,6,0,2,true);
+	enemyVerdictBoss3Skill.silentime = 3;
+	enemyVerdictBoss3Skill.effects = {{SkillAllEnemies,[](Fight &battle,char_bat &self,char_bat &targ){
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::wither,100,7,true);
+		battle.addSkillStat_Timeonly(self,targ,&char_bat::silent,1,self.sk.silentime);
+		const int dmg = battle.dealRawDamage(self,targ,2,targ.wither * 2.5,1,false);
+		battle.noteDamage(targ,dmg,"arts");
+		if(targ.alive)battle.noteEffect("100 Wither (7 rounds)",targ);
+		if(targ.alive && targ.silent > 0)battle.noteEffect("3 rounds of silence",targ);
+	}}};
+	enemyVerdictBoss3Skill.descrip = "Applies 7 turns of 100 Wither and applies 3 turns of silence to all targetable opponents, then immediately deals arts damage equal to 250% of each target's current Wither to them. On revive, applies permanent 50 Wither to all opponents and permanent 23 Erode to caster. On defeat, removes all Wither from all opponents.";
+
+	initSkill(enemyVerdictBoss4Skill,"Ember",0,6,0,6,true);
+	enemyVerdictBoss4Skill.uphp = 555;
+	enemyVerdictBoss4Skill.canCast = [](Fight &battle,const char_bat &self){
+		return !battle.closestEmptyEnemySlots(self,1).empty() || battle.hasInjuredAllyOf(self);
+	};
+	enemyVerdictBoss4Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		const auto slots = battle.closestEmptyEnemySlots(self,2);
+		if(!slots.empty()){
+			const EnemyId pool2[5] = {Enemy5_1,Enemy5_3,EnemyObs1,EnemyObs2,EnemyVerdict4};
+			const EnemyId pool1[5] = {EnemyObs1,EnemyObs2,EnemyObs4,EnemyVerdict4,EnemyVerdict3};
+			const EnemyId pool0[5] = {EnemyObs4,EnemyObs5,EnemyVerdict1,EnemyVerdict3,EnemyVerdict5};
+			const EnemyId *pool = self.revive >= 2 ? pool2 : (self.revive == 1 ? pool1 : pool0);
+			string summoned;
+			for(int slot : slots){
+				const EnemyId pick = pool[rand() % 5];
+				char_bat &added = battle.summonEnemyAt(slot,enemyCatalog[pick]);
+				if(!summoned.empty())summoned += ", ";
+				summoned += added.displayName();
+			}
+			battle.logSkill(self.displayName() + " used Ember: summoned " + summoned + "!",1500);
+			return;
+		}
+		battle.beginBatch(self.displayName() + " used Ember");
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			const int healed = healSkillTarget(battle,self,*ally);
+			battle.noteEffect("restored " + to_string(healed) + " HP",*ally);
+		}
+		battle.endBatch();
+	}}};
+	enemyVerdictBoss4Skill.descrip = "Summons up to 2 monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons [BOSS]Furnace -RESURRECTION- into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons [BOSS]Riven Pilgrimage by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
 }
 
 /* Previous character catalog for reference.
@@ -1230,36 +1432,36 @@ static void Characters_Starting(){
 	player.stamina = player.maxstamina = 28 + player.lv * 2;
 
 	initCharacter(TravellerId,"Traveller",SwordKind,5,1,137,46,12,1320,knight5Skill,nullptr,true);
-	initCharacter(Knight6Id,"Yamada Ryo",SwordKind,6,1,150,54,14,1560,knight6Skill,weaponpin[TrainingSwordId],false);
-	initCharacter(Wizard5Id,"Gotoh Hitori",WandKind,5,2,126,24,20,980,wizard5Skill,weaponpin[WhitewoodWandId],false);
-	initCharacter(Wizard6Id,"Mortis",WandKind,6,2,141,28,24,1110,wizard6Skill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Knight6Id,"Yamada Ryo",SwordKind,6,1,144,58,14,1600,knight6Skill,weaponpin[TrainingSwordId],false);
+	initCharacter(Wizard5Id,"Gotoh Hitori",WandKind,5,2,126,24,25,1010,wizard5Skill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6Id,"Mortis",WandKind,6,2,141,28,30,1160,wizard6Skill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Sniper5Id,"Kita Ikuyo",RifleKind,5,1,177,17,6,840,sniper5Skill,weaponpin[ServiceRifleId],false);
-	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,201,20,8,930,sniper6Skill,weaponpin[ServiceRifleId],false);
+	initCharacter(Sniper6Id,"Lemuen",RifleKind,6,1,199,23,9,970,sniper6Skill,weaponpin[ServiceRifleId],false);
 	initCharacter(Defender5Id,"Ijichi Nijika",ArmorKind,5,1,86,67,12,1690,defender5Skill,weaponpin[IronArmorId],false);
-	initCharacter(Defender6Id,"Tsukimi Yachiyo",ArmorKind,6,1,99,76,16,1900,defender6Skill,weaponpin[IronArmorId],false);
+	initCharacter(Defender6Id,"Tsukimi Yachiyo",ArmorKind,6,1,99,72,16,2000,defender6Skill,weaponpin[IronArmorId],false);
 
 	initCharacter(Knight5AltId,"Kaguya",SwordKind,5,1,145,40,11,1260,knight5AltSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Knight6AltId,"Hikari",SwordKind,6,1,154,52,15,1510,knight6AltSkill,weaponpin[TrainingSwordId],false);
-	initCharacter(Wizard5AltId,"Warfarin",WandKind,5,2,118,25,22,1030,wizard5AltSkill,weaponpin[WhitewoodWandId],false);
-	initCharacter(Wizard6AltId,"Mostima",WandKind,6,2,153,25,25,1030,wizard6AltSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard5AltId,"Warfarin",WandKind,5,2,118,25,27,1060,wizard5AltSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6AltId,"Mostima",WandKind,6,2,153,25,31,1080,wizard6AltSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Sniper5AltId,"Oblivious",RifleKind,5,1,181,16,5,800,sniper5AltSkill,weaponpin[ServiceRifleId],false);
-	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,207,19,7,900,sniper6AltSkill,weaponpin[ServiceRifleId],false);
+	initCharacter(Sniper6AltId,"Exusiai",RifleKind,6,1,211,17,6,870,sniper6AltSkill,weaponpin[ServiceRifleId],false);
 	initCharacter(Defender5AltId,"Sakuzyo",ArmorKind,5,1,83,70,14,1620,defender5AltSkill,weaponpin[IronArmorId],false);
-	initCharacter(Defender6AltId,"Sakoyori Iroha",ArmorKind,6,1,94,84,18,1840,defender6AltSkill,weaponpin[IronArmorId],false);
+	initCharacter(Defender6AltId,"Sakoyori Iroha",ArmorKind,6,1,94,89,18,1800,defender6AltSkill,weaponpin[IronArmorId],false);
 
-	initCharacter(Wizard6ThirdId,"Tairitsu",WandKind,6,2,149,26,25,1060,wizard6ThirdSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6ThirdId,"Tairitsu",WandKind,6,2,149,26,31,1110,wizard6ThirdSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Defender5ThirdId,"Anon",ArmorKind,5,1,85,68,13,1650,defender5ThirdSkill,weaponpin[IronArmorId],false);
 
-	initCharacter(Knight6ThirdId,"Lacrymira",SwordKind,6,1,156,50,16,1520,knight6ThirdSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Knight6ThirdId,"Lacrymira",SwordKind,6,1,161,48,16,1480,knight6ThirdSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Sniper6ThirdId,"SynclariA",RifleKind,6,1,204,19,8,910,sniper6ThirdSkill,weaponpin[ServiceRifleId],false);
-	initCharacter(Defender6ThirdId,"Fun_Strawberry",ArmorKind,6,1,96,80,17,1880,defender6ThirdSkill,weaponpin[IronArmorId],false);
-	initCharacter(Wizard5ThirdId,"Psychedelic_Wave",WandKind,5,2,124,24,22,1000,wizard5ThirdSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Defender6ThirdId,"Fun_Strawberry",ArmorKind,6,1,96,80,19,1900,defender6ThirdSkill,weaponpin[IronArmorId],false);
+	initCharacter(Wizard5ThirdId,"Psychedelic_Wave",WandKind,5,2,124,24,27,1030,wizard5ThirdSkill,weaponpin[WhitewoodWandId],false);
 	initCharacter(Sniper5ThirdId,"Maya",RifleKind,5,1,179,16,6,820,sniper5ThirdSkill,weaponpin[ServiceRifleId],false);
 	initCharacter(Knight5ThirdId,"Tomori",SwordKind,5,1,140,44,12,1340,knight5ThirdSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Sniper6FourthId,"Nullity",RifleKind,6,1,205,18,8,905,sniper6FourthSkill,weaponpin[ServiceRifleId],false);
-	initCharacter(Knight6FourthId,"Ijichi Seika",SwordKind,6,1,152,53,15,1550,knight6FourthSkill,weaponpin[TrainingSwordId],false);
+	initCharacter(Knight6FourthId,"Ijichi Seika",SwordKind,6,1,156,53,15,1550,knight6FourthSkill,weaponpin[TrainingSwordId],false);
 	initCharacter(Defender6FourthId,"Gardens",ArmorKind,6,1,97,82,18,1860,defender6FourthSkill,weaponpin[IronArmorId],false);
-	initCharacter(Wizard6FourthId,"Muelsyse",WandKind,6,2,148,30,24,1080,wizard6FourthSkill,weaponpin[WhitewoodWandId],false);
+	initCharacter(Wizard6FourthId,"Muelsyse",WandKind,6,2,148,30,30,1130,wizard6FourthSkill,weaponpin[WhitewoodWandId],false);
 
 	for(weapon &item : weaponpin)item.sumhave = 0;
 	playerteam = team{{&charapin[TravellerId],&Nullchar,&Nullchar,&Nullchar,&Nullchar},"Your Team"};
@@ -1446,6 +1648,107 @@ static void Enemies_Starting(){
 	initEnemy(EnemyObsBoss4,"[BOSS]Designant.",1,300,368,51,2100,enemyObsBoss4Skill,1,2);
 	initEnemy(EnemyObsBoss5,"[BOSS]Riven Pilgrimage",2,250,107,14,4000,enemyObsBoss5Skill,1,1);
 	initEnemy(EnemyObsBoss6,"[BOSS]Destr0yer",1,350,309,50,4500,enemyObsBoss6Skill,1,2);
+
+	initEnemy(EnemyVerdict1,"Darkness Ambusher",1,400,95,7,2800,enemyVerdict1Skill);
+	enemyCatalog[EnemyVerdict1].selectTargets = [](const char_bat &self,const char_bat targets[],int size){
+		vector<int> order;
+		for(int i = 0;i < size;i++){
+			if(!targets[i].alive)continue;
+			if(targets[i].hidden > 0 && self.anti_hide <= 0)continue;
+			order.push_back(i);
+		}
+		sort(order.begin(),order.end(),[&](int a,int b){
+			if(targets[a].hp != targets[b].hp)return targets[a].hp < targets[b].hp;
+			return targets[a].mockery > targets[b].mockery;
+		});
+		for(size_t i = 0;i < order.size();){
+			size_t j = i + 1;
+			while(j < order.size() && targets[order[j]].hp == targets[order[i]].hp
+				&& targets[order[j]].mockery == targets[order[i]].mockery)j++;
+			random_shuffle(order.begin() + i,order.begin() + j);
+			i = j;
+		}
+		return order;
+	};
+
+	initEnemy(EnemyVerdict2,"Death Dominator",2,70,110,74,1300,enemyVerdict2Skill,1,1);
+	initEnemy(EnemyVerdict3,"Thunder and Lightning",2,170,170,130,3300,enemyVerdict3Skill);
+	initEnemy(EnemyVerdict4,"Burning Worshipper",1,137,235,62,2500,enemyVerdict4Skill,2);
+
+	initEnemy(EnemyVerdict5,"Airstrike Harbinger",1,196,588,29,3000,enemyVerdict5Skill);
+	enemyCatalog[EnemyVerdict5].splashrange = 1;
+	enemyCatalog[EnemyVerdict5].splashMainrate = 150;
+
+	initEnemy(EnemyVerdictBoss1,"[BOSS]Dazzling Highlight",2,170,41,12,4500,enemyVerdictBoss1Skill,1,1);
+	enemyCatalog[EnemyVerdictBoss1].reviveffect.push([](Fight &battle,char_bat &self){
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			if(!ally->sk.effects.empty() && ally->sp < ally->sk.needsp && (!ally->inskill || ally->sk.hindertick)){
+				ally->sp = min(ally->sk.needsp,ally->sp + 20);
+			}
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::upatk_rate,30,PERMANENT_TURNS,true);
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::updef_c,30,PERMANENT_TURNS,true);
+		}
+		battle.noteRevive(self.displayName() + "'s encore granted all allies +20 SP, permanent +30% ATK, and permanent +30 DEF!");
+	});
+	enemyCatalog[EnemyVerdictBoss1].deathEffect.push_back([](Fight &battle,char_bat &self){
+		const auto allies = battle.allLivingAlliesOf(self);
+		if(allies.empty())return;
+		for(char_bat *ally : allies){
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::upatk_rate,150,PERMANENT_TURNS,true);
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::combo,1,PERMANENT_TURNS,true);
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::protection,60,PERMANENT_TURNS,true);
+		}
+		battle.noteRevive(self.displayName() + "'s curtain call granted all remaining allies permanent +150% ATK, +1 Combo, and 60% Protection!");
+	});
+
+	initEnemy(EnemyVerdictBoss2,"[BOSS]Fireworks",1,196,1024,31,7700,enemyVerdictBoss2Skill);
+	enemyCatalog[EnemyVerdictBoss2].splashrange = 1;
+	enemyCatalog[EnemyVerdictBoss2].splashMainrate = 150;
+
+	initEnemy(EnemyVerdictBoss3,"[BOSS]The Gravekeeper",2,214,186,107,3000,enemyVerdictBoss3Skill,1,1);
+	enemyCatalog[EnemyVerdictBoss3].reviveffect.push([](Fight &battle,char_bat &self){
+		for(char_bat *op : battle.allLivingOpponentsOf(self)){
+			battle.addSkillStat_Timeonly(self,*op,&char_bat::wither,50,PERMANENT_TURNS,true);
+		}
+		battle.addSkillStat_Timeonly(self,self,&char_bat::respierce,23,PERMANENT_TURNS,true);
+		battle.noteRevive(self.displayName() + " inflicted permanent 50 Wither on all opponents and gained permanent 23 Erode!");
+	});
+	enemyCatalog[EnemyVerdictBoss3].deathEffect.push_back([](Fight &battle,char_bat &self){
+		bool clearedAny = false;
+		for(char_bat *op : battle.allLivingOpponentsOf(self)){
+			if(battle.RemoveStat(*op,&char_bat::wither))clearedAny = true;
+		}
+		if(clearedAny)battle.noteRevive(self.displayName() + " fell: all Wither effects on your team were cleansed!");
+	});
+
+	initEnemy(EnemyVerdictBoss4,"[BOSS]Kamui",4,225,414,57,3500,enemyVerdictBoss4Skill,1,2);
+	enemyCatalog[EnemyVerdictBoss4].targ = 2;
+	enemyCatalog[EnemyVerdictBoss4].allowrepeatatk = 1;
+	auto kamuiReviveSummon = [](Fight &battle,char_bat &self,EnemyId bossId){
+		const auto emptySlots = battle.closestEmptyEnemySlots(self,1);
+		const int slot = !emptySlots.empty() ? emptySlots[0] : battle.lowestHpRatioOtherEnemySlot(self);
+		if(slot < 0)return string();
+		const string replaced = emptySlots.empty() ? battle.enemyAt(slot).displayName() : "";
+		char_bat &added = battle.summonEnemyAt(slot,enemyCatalog[bossId]);
+		if(!replaced.empty())return "replaced " + replaced + " with " + added.displayName();
+		return "summoned " + added.displayName();
+	};
+	enemyCatalog[EnemyVerdictBoss4].reviveffect.push([kamuiReviveSummon](Fight &battle,char_bat &self){
+		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss2);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::upmaxhp_rate,20,PERMANENT_TURNS,true);
+		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + " and ") + "gained permanent +20% Max HP!");
+	});
+	enemyCatalog[EnemyVerdictBoss4].reviveffect.push([kamuiReviveSummon](Fight &battle,char_bat &self){
+		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss5);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::protection,20,PERMANENT_TURNS,true);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::upmaxhp_rate,20,PERMANENT_TURNS,true);
+		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + " and ") + "gained permanent 20% Protection and +20% Max HP!");
+	});
+	enemyCatalog[EnemyVerdictBoss4].deathEffect.push_back([](Fight &battle,char_bat &self){
+		if(battle.allLivingAlliesOf(self).empty())return;
+		battle.wipeEnemySide();
+		battle.noteRevive(self.displayName() + " collapsed, taking all remaining enemies down with it!");
+	});
 }
 
 void Loading(){
@@ -1666,6 +1969,25 @@ static const char* OBSERVATORY[14] = {
     "#########################"
 };
 
+static const char* VERDICT[16] = {
+    "#########################",
+    "P..........#............#",
+    "#..........#............#",
+    "#..#########.#########..#",
+    "#..#########@#########..#",
+    "#..##...............##..#",
+    "#..##...............##..#",
+    "#..##.......@.......##..#",
+    "#..#########.#########..#",
+    "#..##...............##..#",
+    "#..##.......@.......##..#",
+    "#..##......#.#......##..#",
+    "#..#########!#########..#",
+    "#..###################..#",
+    "#..@.................@..#",
+    "#########################"
+};
+
 struct MineEncounter{
 	vector<EnemyId> enemies;
 	settle award;
@@ -1726,6 +2048,16 @@ static const vector<MineEncounter> observatoryEncounters = {
 	{{Enemy5_5,EnemyObs4,EnemyObs5,EnemyObs3,EnemyObsBoss6},{0,0,1500,10000},"Abyssgazer"},
 };
 
+// Row-major order of '@' in VERDICT; spiral walking order from [1][0] visits [14][3] (1) -> [14][21] (2) -> [4][12] (3) -> [7][12] (4) -> [10][12] (5) -> [12][12] (6).
+static const vector<MineEncounter> verdictEncounters = {
+	{{EnemyVerdict4,EnemyVerdict4,EnemyVerdictBoss1,EnemyVerdict4,EnemyVerdict4},RepeatableMineAward(1000,600),"Neon Kingdom",3},
+	{{EnemyVerdict1,EnemyVerdict3,EnemyVerdict5,EnemyVerdict2,EnemyObs4},RepeatableMineAward(1050,650),"Great Days",4},
+	{{EnemyVerdict1,EnemyVerdict3,EnemyObsBoss6,EnemyVerdict5,EnemyObs4},RepeatableMineAward(1100,700),"AXION Crisis",5},
+	{{EnemyVerdictBoss3,EnemyVerdict2,EnemyVerdict3,EnemyObs4,EnemyVerdict2},RepeatableMineAward(900,500),"The Gravekeeper of a Dead Tree",1},
+	{{EnemyVerdict5,EnemyVerdict1,EnemyVerdictBoss2,EnemyVerdict1,EnemyVerdict5},RepeatableMineAward(950,550),"Abstruse Dilemma",2},
+	{{EnemyVerdictBoss4},{0,0,1500,10000},"The EmpError",6},
+};
+
 static void InitMap(mapcnt id,const string &name,int sizx,int sizy,
 	const vector<pair<int,mapcnt>> &neighbors,string bgmname){
 	// Initialize metadata for world[id].
@@ -1747,7 +2079,7 @@ static portal *InitPortal(MapTileCounts &used){
 	// used: running pool allocation counters shared across all maps.
 	assert(used.portals < sizeof(portals) / sizeof(portals[0]));
 	portal &gate = portals[used.portals++];
-	gate = portal{truefunc,nullptr};
+	gate = portal{truefunc,nullptr,""};
 	return &gate;
 }
 
@@ -1832,16 +2164,16 @@ static gamemap &ApplyMapLayout(mapcnt id,const char *const layout[],MapTileCount
 	return map;
 }
 
-static void SinglewayPortals(land &first,land &second,const funcbool &unlockif = truefunc){
+static void SinglewayPortals(land &first,land &second,const funcbool &unlockif = truefunc,const string &unlockDesc = ""){
 	// Connect a one-way portal from first to second; boss monster tiles also require their encounter to be cleared.
-	// unlockif: predicate that must return true to allow travel.
+	// unlockif: predicate that must return true to allow travel; unlockDesc: message shown when interacting while locked.
 	if(first.type == portalId){
-		*first.portx = portal{unlockif,&second};
+		*first.portx = portal{unlockif,&second,unlockDesc};
 		return;
 	}
 	assert(first.type == monsterId && first.challx && first.challx->port);
 	challenge *stage = first.challx;
-	*stage->port = portal{[stage,unlockif]{return stage->cleared && (!unlockif || unlockif());},&second};
+	*stage->port = portal{[stage,unlockif]{return stage->cleared && (!unlockif || unlockif());},&second,unlockDesc};
 }
 
 static void LinkPortals(land &first,land &second){
@@ -1868,7 +2200,8 @@ static void map_starting(){
 	gamemap &forest = ApplyMapLayout(mapcnt::ForestId,FOREST,used);
 
 	LinkPortals(home.content[7][7],farmMap.content[0][11]);
-	SinglewayPortals(farmMap.content[6][23],forest.content[6][0],[]{return alltasks[GoldTask].accepted;});
+	SinglewayPortals(farmMap.content[6][23],forest.content[6][0],[]{return alltasks[GoldTask].accepted;},
+		"Turn in the \"Save 150 Gold\" task at the Task Station to unlock the Forest.");
 	SinglewayPortals(forest.content[6][0],farmMap.content[6][23]);
 
 	const char *const *const mineLayouts[] = {MINE1,MINE2,MINE3,MINE4,MINE5};
@@ -1881,27 +2214,37 @@ static void map_starting(){
 		const mapcnt left = static_cast<mapcnt>(index - 1);
 		vector<pair<int,mapcnt>> neighbors = {{1,left}};
 		if(i < floorCount - 1)neighbors.push_back({3,static_cast<mapcnt>(index + 1)});
-		if(id == mapcnt::Mine5Id)neighbors.push_back({4,mapcnt::ObservatoryId});
+		if(id == mapcnt::Mine5Id){
+			neighbors.push_back({3,mapcnt::VerdictId});
+			neighbors.push_back({4,mapcnt::ObservatoryId});
+		}
 		InitMap(id,"Mine "+to_string(i + 1),mineRows,mineColumns,neighbors,minemusic[i]);
 		gamemap &floor = ApplyMapLayout(id,mineLayouts[i],used,&mineEncounters[i]);
 		land &entrance = floor.content[mineMiddleRow][0];
 		if(previous)LinkPortals(previous->content[mineMiddleRow][mineColumns - 1],entrance);
 		else{
 			SinglewayPortals(entrance,forestEntrance);
-			SinglewayPortals(forestEntrance,entrance,miningSuppliesAccepted);
+			SinglewayPortals(forestEntrance,entrance,miningSuppliesAccepted,
+				"Turn in the \"Gather Mining Supplies\" task at the Task Station to unlock the Mine.");
 		}
 		previous = &floor;
 	}
-	// Reserve the last mine floor's exit portal as permanently locked until deeper floors are added.
-	*previous->content[mineMiddleRow][mineColumns - 1].challx->port = portal{[]{return false;},nullptr};
 
 	InitMap(mapcnt::ObservatoryId,"Observatory Abyss",sizeof(OBSERVATORY) / sizeof(OBSERVATORY[0]),
 		strlen(OBSERVATORY[0]),{{2,mapcnt::Mine5Id}},"observatory");
 	gamemap &observatory = ApplyMapLayout(mapcnt::ObservatoryId,OBSERVATORY,used,&observatoryEncounters);
 	gamemap &mine5 = world[static_cast<int>(mapcnt::Mine5Id)];
-	SinglewayPortals(mine5.content[20][23],observatory.content[1][1],[]{return mineFinalCleared(mapcnt::Mine5Id);});
+	SinglewayPortals(mine5.content[20][23],observatory.content[1][1],[]{return mineFinalCleared(mapcnt::Mine5Id);},
+		"Defeat the boss on Mine 5 to unlock the portal to Observatory Abyss.");
 	SinglewayPortals(observatory.content[1][1],mine5.content[20][23]);
 	SinglewayPortals(observatory.content[11][0],mine5.content[20][23]);
+
+	InitMap(mapcnt::VerdictId,"Verdict Eclipse",sizeof(VERDICT) / sizeof(VERDICT[0]),
+		strlen(VERDICT[0]),{{1,mapcnt::Mine5Id}},"verdict");
+	gamemap &verdict = ApplyMapLayout(mapcnt::VerdictId,VERDICT,used,&verdictEncounters);
+	LinkPortals(mine5.content[mineMiddleRow][mineColumns - 1],verdict.content[1][0]);
+	*verdict.content[12][12].challx->port = portal{[]{return false;},nullptr,
+		"This portal leads to deeper floors that have not been opened yet."};
 	assert(used.challenges == mineChallengeCount);
 	assert(used.teleports == teleportCircleCount);
 

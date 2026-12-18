@@ -27,7 +27,7 @@ void wea_ac(weapon whatwea,string ownerj){
 	int intge;
 	clearScreen();
 	linepreep("Weapon Get!",1500);
-	frameprintf("%s:%s",weaponkindname(whatwea.kind),whatwea.name.c_str());
+	frameprintf("%s:%s",weaponkindname(whatwea.kind),whatwea.displayName().c_str());
 	frameprintf("   ");
 	for(int i = 1;i <= whatwea.star;i++){
 		frameprintf("\u2605");

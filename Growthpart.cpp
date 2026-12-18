@@ -52,8 +52,9 @@ static const string &shopItemName(const shopthing &item){
 }
 
 static string shopItemDisplayName(const shopthing &item){
-	// Resolve the display name of a shopthing, applying rarity color for character listings.
+	// Resolve the display name of a shopthing, applying rarity color for character and 5/6-star weapon listings.
 	if(item.tybuy == shopCharacter)return charapin[item.itemId].displayName();
+	if(item.tybuy == shopWeapon)return weaponpin[item.itemId].displayName();
 	return shopItemName(item);
 }
 
@@ -284,7 +285,7 @@ static const size_t weaponLabelMax = 72;
 static string weaponlabel(const weapon &item,const vector<character*> &owners,bool shorten = true){
 	// Format a weapon list entry with stock count and current wearers.
 	// owners: characters equipping item; shorten: compact long wearer lists to fit 80 columns.
-	const string stock = item.name + " (" + colorNum(item.sumhave);
+	const string stock = item.displayName() + " (" + colorNum(item.sumhave);
 	if(owners.empty())return stock + ")";
 
 	const string first = stock + ", Equipped by:" + owners.front()->displayName();
@@ -301,7 +302,7 @@ static string weaponlabel(const weapon &item,const vector<character*> &owners,bo
 static bool exchangeWeapon(character &x,const weapon &item,const vector<character*> &owners){
 	// Prompt to swap x's weapon with one of owners when every owned copy of item is already equipped.
 	menu pmenu;
-	pmenu.pre = [&]{frameprintf("No more %s left,exchange weapon with someone?",item.name.c_str());};
+	pmenu.pre = [&]{frameprintf("No more %s left,exchange weapon with someone?",item.displayName().c_str());};
 	pmenu.footer = "Press [c] to cancel";
 	bool exchanged = false;
 	for(character *owner : owners){
@@ -354,7 +355,7 @@ static void printSkillDescription(const string &description){
 	}
 }
 
-static void printSkillHeader(const skill &sk){
+void printSkillHeader(const skill &sk){
 	// Render a 2-line aligned skill header (name/SP/duration, then detached/action flags) and wrapped body.
 	const string title = "Skill: " + sk.name;
 	const string plainSp = "SP: " + to_string(sk.firsp) + "/" + to_string(sk.needsp);
@@ -398,7 +399,7 @@ static void characterinfo(character &x,bool allowWeaponChange/*=true*/){
 			printSkillHeader(*x.sk);
 		}
 		else frameprintf("\nNo skill equipped.\n");
-		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->name.c_str() : "None");
+		frameprintf("\nEquipped weapon: %s",x.wea ? x.wea->displayName().c_str() : "None");
 	};
 	if(!allowWeaponChange){
 		clearScreen();
@@ -437,7 +438,7 @@ void charactermenu(){
 static void weaponinfo(const weapon &item){
 	// Display a weapon's stat bonuses, type, and full wearer list (when truncated in menus).
 	clearScreen();
-	frameprintf("%s   ",item.name.c_str());
+	frameprintf("%s   ",item.displayName().c_str());
 	for(int i = 0;i < item.star;i++)frameprintf("\u2605");
 	frameprintfColor("\nATK Bonus: %-4dDEF Bonus: %d\n",item.atk,item.def);
 	frameprintfColor("RES Bonus: %-4dType: %s",item.res,weaponkindname(item.kind));
@@ -573,7 +574,7 @@ static void printTaskInfo(const task &item){
 	frameprintf("\nRewards\n");
 	if(item.award.goldex)frameprintfColor("%d gold\n",item.award.goldex);
 	if(item.award.exp)frameprintfColor("%d EXP\n",item.award.exp);
-	if(item.weaponReward)frameprintfColor("%d-star %s\n",item.weaponReward->star,item.weaponReward->name.c_str());
+	if(item.weaponReward)frameprintfColor("%d-star %s\n",item.weaponReward->star,item.weaponReward->displayName().c_str());
 }
 
 static void taskinfo(task &item){

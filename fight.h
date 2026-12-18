@@ -17,7 +17,7 @@ int cal_maxhp(const char_bat &subj);
 
 struct Fight{
 	private:
-	int alsum,ensum;int alleft,enleft;int round = 0;bool retreated = false;
+	int alsum,ensum;int alleft,enleft;int alliesDefeated = 0,enemiesDefeated = 0;int round = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	struct StatField{
 		enum Kind{ Scalar, Multi, Accompany } kind = Scalar;
@@ -89,6 +89,7 @@ struct Fight{
 	bool playerAttack(char_bat &self,char_bat &targ);
 	void changesupply(int i);
 	void opt_menu(int i);
+	bool shouldEnemyCastSkill(const char_bat &exct) const;
 	bool allyRound();
 	void enemyRound();
 	bool fightmain();
@@ -105,9 +106,17 @@ struct Fight{
 	std::vector<char_bat*> allLivingOpponentsOf(const char_bat &caster); // All living opponents ignoring Hide (unconditional all-enemy effect).
 	std::vector<char_bat*> allLivingAlliesOf(const char_bat &caster); // All living allies on caster's side.
 	std::vector<char_bat*> activeBuffCastersTo(const char_bat &targ,std::initializer_list<int char_bat::*> fields) const; // Living teammates currently providing any positive buff in fields onto targ.
+	std::vector<char_bat*> activeSkillTargetsOf(const char_bat &caster,int char_bat::*field,bool excludeSelf = false) const; // Living targets currently holding an active skill-bound scalar buff on field from caster.
 	std::vector<char_bat*> activeAccompanyTargetsOf(const char_bat &caster) const; // Living allies currently holding an active skill-bound accompanyDamage from caster.
 	std::vector<char_bat*> splashTargets(const char_bat &targ,int range);
+	bool hasInjuredAllyOf(const char_bat &caster) const;
+	std::vector<int> closestEmptyEnemySlots(const char_bat &caster,int maxCount) const;
+	int lowestHpRatioOtherEnemySlot(const char_bat &caster) const;
+	const char_bat &enemyAt(int slot) const { return frisk[slot]; }
+	char_bat &summonEnemyAt(int slot,const char_bat &tmpl);
+	void wipeEnemySide();
 	int dealDamage(const char_bat &self,char_bat &targ,int mode,int atkRate,int hits = 1,bool refresh = true,int pierce = 0,bool useAtkRate = true);
+	int dealRawDamage(const char_bat &self,char_bat &targ,int mode,double rawAttack,int hits = 1,bool refresh = true,int pierce = 0);
 	std::pair<int,int> dealSkillDualDamage(const char_bat &self,char_bat &targ,int hits = 1);
 	// Refresh the battle UI and display a skill action log for ms milliseconds.
 	void logSkill(const std::string &msg,int ms = 1500,const char_bat *targ = nullptr);

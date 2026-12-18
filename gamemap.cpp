@@ -8,7 +8,7 @@ using namespace std;
 
 farm farmland[24];
 resource resland[resourceCount];
-portal portals[20];
+portal portals[25];
 challenge mineChallenges[mineChallengeCount];
 teleportCircle teleportCircles[teleportCircleCount];
 gamemap world[mapcntCount];
@@ -158,7 +158,8 @@ static void harvestProcess(farm &here){
 		return;
 	}
 	gameitem &crop = categoryThings[here.crop ? carrotId : pumpkinId];
-	if(!confirmmenu([&]{frameprintf("\nHarvest %s?\n",crop.name.c_str());}))return;
+	clearScreen();
+	if(!confirmmenu([&]{frameprintf("Harvest %s?\n",crop.name.c_str());}))return;
 	crop.stock++;
 	here.planted = false;
 	here.days_to_harvest = 0;
@@ -174,7 +175,8 @@ static void gatherProcess(resource &here,gameItemId item,gameItemId tool,int sta
 		linepreep("Not enough stamina!",1500);
 		return;
 	}
-	if(!confirmmenu([&]{frameprintfColor("\n%s (%d stamina)?\n",action.c_str(),stamina);}))return;
+	clearScreen();
+	if(!confirmmenu([&]{frameprintfColor("%s (%d stamina)?\n",action.c_str(),stamina);}))return;
 	player.stamina -= stamina;
 	categoryThings[item].stock++;
 	here.days_to_revive = 3;
@@ -236,7 +238,8 @@ void challengeProcess(challenge &here,const string &mapName,bool resonance/*=fal
 }
 
 static void bedProcess(){
-	if(confirmmenu([]{frameprintf("\nSleep until tomorrow?\n");}))daypass();
+	clearScreen();
+	if(confirmmenu([]{frameprintf("Sleep until tomorrow?\n");}))daypass();
 }
 
 static void taskProcess(){
@@ -276,6 +279,14 @@ static void teleportProcess(teleportCircle &here){
 	showmenu(pmenu,[&]{return moved;});
 }
 
+static void lockedPortalProcess(const portal &gate){
+	// Show a locked portal's unlock requirement on a clean screen and wait for confirmation.
+	clearScreen();
+	frameprintf("This portal is locked.\n");
+	if(!gate.unlockDescription.empty())frameprintf("%s\n",gate.unlockDescription.c_str());
+	waitforreturn();
+}
+
 void interact(){
 	if(player.facing < 1 || player.facing > 4)return;
 	const int x = player.locX+dx[player.facing-1],y = player.locY+dy[player.facing-1];
@@ -299,7 +310,13 @@ void interact(){
 		else miningProcess(*tile.resx);
 	}
 	else if(tile.type == monsterId && tile.challx){
-		challengeProcess(*tile.challx,maploc.name);
+		if(tile.challx->cleared){
+			if(tile.challx->port && !portalOpen(*tile.challx->port))lockedPortalProcess(*tile.challx->port);
+		}
+		else challengeProcess(*tile.challx,maploc.name);
+	}
+	else if(tile.type == portalId && tile.portx){
+		if(!portalOpen(*tile.portx))lockedPortalProcess(*tile.portx);
 	}
 	else if(tile.type == bedId)bedProcess();
 	else if(tile.type == shopId)shop();
@@ -309,6 +326,7 @@ void interact(){
 
 static void transnexmap(portal &beginport){
 	if(!beginport.transland)return;
+	clearScreen();
 	if(confirmmenu([&]{frameprintf("Are you sure to enter district %s?\n",world[static_cast<int>(beginport.transland->belong)].name.c_str());})){
 		const land &nexland = *beginport.transland;
 		player.locX = nexland.locationX,player.locY = nexland.locationY;

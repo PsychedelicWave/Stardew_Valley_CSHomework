@@ -1,6 +1,7 @@
 #pragma once
 
 struct shopthing;
+struct skill;
 struct team;
 enum EnemyId : int;
 
@@ -17,5 +18,6 @@ void charactermenu();
 void weaponmenu();
 void enemyinfo(EnemyId id);
 void enemymenu();
+void printSkillHeader(const skill &sk);
 void categorymenu();
 void taskmenu();

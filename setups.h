@@ -135,6 +135,7 @@ struct skill : public Attack{
 	bool consumeact = false; // Whether casting uses the character's action for this round.
 	bool hindertick = false; // true: off-hand continuing skill (gains SP and accepts SP charge while continuing).
 	std::string descrip; // Text displayed in the character menu.
+	std::function<bool(Fight &battle,const char_bat &self)> canCast; // Optional enemy AI cast check (false skips casting).
 	std::vector<skillComponent> effects; // Ordered components executed when the skill is cast.
 	std::vector<skillComponent> effectvanish; // Optional components executed on natural expiration (or caster defeat).
 	std::vector<skillComponent> effectManualVanish; // Optional override components executed when stopped manually.
@@ -152,6 +153,7 @@ struct weapon{
 	bool usebullets = false;
 	int extraFirstAmmo = 0;
 	std::string name,descrip;
+	std::string displayName() const;
 };
 
 struct character{
@@ -188,9 +190,12 @@ struct char_bat : public Attack{
 	int hidden = 0; // > 0 blocks opponent targeting unless attacker has anti_hide > 0.
 	int anti_hide = 0; // > 0 ignores opponent hidden when targeting.
 	int star = 0; // 5/6 for playable characters, 0 for enemies (controls displayName color).
+	int birth_round = 1; // 1-based battle round when this combatant entered the field.
 	std::vector<int> atkrate; // Independent multiplicative attack-rate buffs (%).
+	std::vector<int> defrate; // Independent multiplicative defense-rate buffs (%).
 	std::vector<accompanyDamage> accompanyDamages; // Skill-bound bonus damage triggers on normal attacks.
 	std::queue<std::function<void(Fight &battle,char_bat &self)>> reviveffect; // FIFO callbacks run immediately upon revive.
+	std::vector<std::function<void(Fight &battle,char_bat &self)>> deathEffect; // Callbacks run on permanent defeat before skill-bound rollback.
 	std::function<std::vector<int>(const char_bat &self,const char_bat targets[],int size)> selectTargets; // Custom enemy targeting override.
 	skill sk;
 	weapon wea;

@@ -166,6 +166,14 @@ size_t visibleWidth(const string &text){
 	return width;
 }
 
+string weapon::displayName() const{
+	// Return name colored by weapon rarity (5-star light gold, 6-star deep gold; 4-star uncolored).
+	if(name.empty())return "";
+	if(star == 5)return string(CLR_GOLD5) + name + CLR_RESET;
+	if(star == 6)return string(CLR_GOLD6) + name + CLR_RESET;
+	return name;
+}
+
 string character::displayName() const{
 	// Return name colored by character rarity (5-star light gold, 6-star deep gold).
 	if(name.empty())return "";

@@ -43,6 +43,8 @@ enum EnemyId : int{
 	Enemy1Boss,Enemy2Boss,Enemy3Boss,
 	EnemyObs1,EnemyObs2,EnemyObs3,EnemyObs4,EnemyObs5,
 	EnemyObsBoss1,EnemyObsBoss2,EnemyObsBoss3,EnemyObsBoss4,EnemyObsBoss5,EnemyObsBoss6,
+	EnemyVerdict1,EnemyVerdict2,EnemyVerdict3,EnemyVerdict4,EnemyVerdict5,
+	EnemyVerdictBoss1,EnemyVerdictBoss2,EnemyVerdictBoss3,EnemyVerdictBoss4,
 	enmyCount
 };
 constexpr int EnemyCount = enmyCount;
