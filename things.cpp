@@ -255,7 +255,7 @@ static skill enemy51Skill,enemy52Skill,enemy53Skill,enemy54Skill,enemy55Skill;
 static skill enemyObs1Skill,enemyObs2Skill,enemyObs3Skill,enemyObs4Skill,enemyObs5Skill;
 static skill enemyObsBoss1Skill,enemyObsBoss2Skill,enemyObsBoss3Skill,enemyObsBoss4Skill,enemyObsBoss5Skill,enemyObsBoss6Skill;
 static skill enemyVerdict1Skill,enemyVerdict2Skill,enemyVerdict3Skill,enemyVerdict4Skill,enemyVerdict5Skill;
-static skill enemyVerdictBoss1Skill,enemyVerdictBoss2Skill,enemyVerdictBoss3Skill,enemyVerdictBoss4Skill;
+static skill enemyVerdictBoss1Skill,enemyVerdictBoss2Skill,enemyVerdictBoss3Skill,enemyVerdictBoss4Skill,enemyVerdictBoss5Skill;
 
 static const char *damageModeName(int mode){
 	// Map numeric damage mode (2=arts, otherwise physical) to its combat log label.
@@ -302,6 +302,15 @@ static char_bat *lowestMaxHpNeighbor(Fight &battle,char_bat &self){
 		if(!best || cal_maxhp(*nb) < cal_maxhp(*best))best = nb;
 	}
 	return best;
+}
+
+static void syncKamuiSummonBuffs(Fight &battle,char_bat &kamui,char_bat &summoned){
+	// Sync Kamui's active permanent team-wide revive auras (+15% ATK per revive, 20% Protection after 2nd revive) onto a newly summoned ally.
+	if(kamui.revive <= 1)battle.addSkillStat_Timeonly(kamui,summoned,&char_bat::upatk_rate,15,PERMANENT_TURNS,true);
+	if(kamui.revive <= 0){
+		battle.addSkillStat_Timeonly(kamui,summoned,&char_bat::upatk_rate,15,PERMANENT_TURNS,true);
+		battle.addSkillStat_Timeonly(kamui,summoned,&char_bat::protection,20,PERMANENT_TURNS,true);
+	}
 }
 
 static void Skills_Starting(){
@@ -893,15 +902,14 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::combo,self.sk.up_combo,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::defpierce,30,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,20,true);
-			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-30,true);
-			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, 120% primary & range-1 70% splash (5 rounds)");
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrate,-40,true);
+			battle.noteSelf("+105% ATK, +1 combo, 30% Pierce, range-1 60% splash (5 rounds)");
 		}}
 	};
 	knight6FourthSkill.effectvanish = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-		battle.addSkillStat_Timeonly(self,self,&char_bat::wither,100,3,true);
+		battle.addSkillStat_Timeonly(self,self,&char_bat::wither,80,3,true);
 	}}};
-	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (120% primary, 70% splash). On expiration, applies 3 turns of 100 Wither to caster.";
+	knight6FourthSkill.descrip = "While active, all allies' ATK scales to 115%, and they gain +20% Max HP and +10 RES; while active, caster additionally gains +105% ATK, 30% Pierce, and 2-hit range-1 splash normal attacks (60% splash). On expiration, applies 3 turns of 80 Wither to caster.";
 
 	initSkill(defender6FourthSkill,"Twin Bloom",0,4,3,2);
 	defender6FourthSkill.hindertick = false;
@@ -1389,7 +1397,8 @@ static void Skills_Starting(){
 		const int beforeSelf = self.hp;
 		self.hp = min(cal_maxhp(self),self.hp + 700);
 		const int selfHealed = self.hp - beforeSelf;
-		const auto slots = battle.closestEmptyEnemySlots(self,2);
+		const int summonCount = self.revive <= 1 ? 3 : 2;
+		const auto slots = battle.closestEmptyEnemySlots(self,summonCount);
 		if(!slots.empty()){
 			const EnemyId pool2[5] = {Enemy5_1,Enemy5_3,EnemyObs1,EnemyObs2,EnemyVerdict4};
 			const EnemyId pool1[5] = {EnemyObs1,EnemyObs2,EnemyObs4,EnemyVerdict4,EnemyVerdict3};
@@ -1401,6 +1410,7 @@ static void Skills_Starting(){
 			string summoned;
 			for(size_t i = 0;i < slots.size();i++){
 				char_bat &added = battle.summonEnemyAt(slots[i],enemyCatalog[pool[i]]);
+				syncKamuiSummonBuffs(battle,self,added);
 				if(!summoned.empty())summoned += ", ";
 				summoned += added.displayName();
 			}
@@ -1418,9 +1428,34 @@ static void Skills_Starting(){
 	}}};
 	const string furnaceTag = string(CLR_RED) + "[BOSS]" + CLR_ORANGE + "Furnace" + CLR_RESET + " " + CLR_ORANGE + "-RESURRECTION-" + CLR_RESET;
 	const string rivenTag = string(CLR_RED) + "[BOSS]" + CLR_ORANGE + "Riven" + CLR_RESET + " " + CLR_ORANGE + "Pilgrimage" + CLR_RESET;
-	enemyVerdictBoss4Skill.descrip = "Immediately restores 700 HP to caster, then summons up to 2 distinct monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons "
-		+ furnaceTag + " into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons "
-		+ rivenTag + " by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
+	enemyVerdictBoss4Skill.descrip = "Immediately restores 700 HP to caster, then summons up to 2 distinct monsters (up to 3 after first revive) into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons "
+		+ furnaceTag + " into the closest available slot (or replaces the other ally with the lowest HP percentage), applies permanent +20% Max HP and StunResist to caster, and applies permanent +15% ATK to all allies (including future summons). On second revive, summons "
+		+ rivenTag + " by the same rule, applies permanent +20% Max HP to caster, and applies permanent 20% Protection and +15% ATK to all allies (including future summons). On defeat, all remaining allies are defeated immediately.";
+
+	initSkill(enemyVerdictBoss5Skill,"Violet Nocturne",0,6,4,6);
+	enemyVerdictBoss5Skill.anti_fragile = 45;
+	enemyVerdictBoss5Skill.anti_def_c = -70;
+	enemyVerdictBoss5Skill.upatk_rate = 30;
+	enemyVerdictBoss5Skill.effects = {
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::hidden,1,true);
+		}},
+		{SkillAllEnemiesIgnoreHide,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::fragile,self.sk.anti_fragile);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::updef_c,self.sk.anti_def_c);
+			battle.noteEffect("45% Fragile & -70 DEF (4 rounds)",targ);
+		}},
+		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
+			battle.addSkillStat_Skillonly(self,targ,&char_bat::respierce,35);
+			battle.noteEffect("+30% ATK & 35 Erode (4 rounds)",targ);
+		}},
+		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,1,true);
+			battle.noteSelf("Hide, range-1 splash (4 rounds)");
+		}}
+	};
+	enemyVerdictBoss5Skill.descrip = "While active, caster gains Hide; while active, all opponents suffer 45% Fragile and lose 70 DEF; while active, all allies gain +30% ATK and 35 Erode; while active, caster gains range-1 splash normal attacks. Has permanent StunResist. On revive, immediately restores 6 SP to caster, applies permanent 20% Pierce to all allies, and applies permanent 15% Fragile to all opponents.";
 }
 
 /* Previous character catalog for reference.
@@ -1684,7 +1719,7 @@ static void Enemies_Starting(){
 
 	initEnemy(EnemyVerdict2,"Death Dominator",2,70,110,74,1300,enemyVerdict2Skill,1,1);
 	initEnemy(EnemyVerdict3,"Thunder and Lightning",2,170,170,130,3300,enemyVerdict3Skill);
-	initEnemy(EnemyVerdict4,"Burning Worshipper",1,137,235,62,2500,enemyVerdict4Skill,2);
+	initEnemy(EnemyVerdict4,"Burning Worshipper",1,137,235,62,3400,enemyVerdict4Skill,2);
 
 	initEnemy(EnemyVerdict5,"Airstrike Harbinger",1,196,588,29,3000,enemyVerdict5Skill);
 	enemyCatalog[EnemyVerdict5].splashrange = 1;
@@ -1732,7 +1767,7 @@ static void Enemies_Starting(){
 		if(clearedAny)battle.noteRevive(self.displayName() + " fell: all Wither effects on your team were cleansed!");
 	});
 
-	initEnemy(EnemyVerdictBoss4,"[BOSS]Kamui",4,225,414,57,3500,enemyVerdictBoss4Skill,1,2);
+	initEnemy(EnemyVerdictBoss4,"[BOSS]Kamui",4,225,414,57,3700,enemyVerdictBoss4Skill,1,2);
 	enemyCatalog[EnemyVerdictBoss4].targ = 2;
 	enemyCatalog[EnemyVerdictBoss4].allowrepeatatk = 1;
 	auto kamuiReviveSummon = [](Fight &battle,char_bat &self,EnemyId bossId){
@@ -1741,24 +1776,49 @@ static void Enemies_Starting(){
 		if(slot < 0)return string();
 		const string replaced = emptySlots.empty() ? battle.enemyAt(slot).displayName() : "";
 		char_bat &added = battle.summonEnemyAt(slot,enemyCatalog[bossId]);
+		syncKamuiSummonBuffs(battle,self,added);
 		if(!replaced.empty())return "replaced " + replaced + " with " + added.displayName();
 		return "summoned " + added.displayName();
 	};
 	enemyCatalog[EnemyVerdictBoss4].reviveffect.push([kamuiReviveSummon](Fight &battle,char_bat &self){
-		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss2);
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::upatk_rate,15,PERMANENT_TURNS,true);
+		}
 		battle.addSkillStat_Timeonly(self,self,&char_bat::upmaxhp_rate,20,PERMANENT_TURNS,true);
-		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + " and ") + "gained permanent +20% Max HP!");
+		battle.addSkillStat_Timeonly(self,self,&char_bat::stunresist,1,PERMANENT_TURNS,true);
+		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss2);
+		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + ", ")
+			+ "gained permanent +20% Max HP and StunResist, upgraded Ember to 3 summons, and granted all allies permanent +15% ATK!");
 	});
 	enemyCatalog[EnemyVerdictBoss4].reviveffect.push([kamuiReviveSummon](Fight &battle,char_bat &self){
-		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss5);
-		battle.addSkillStat_Timeonly(self,self,&char_bat::protection,20,PERMANENT_TURNS,true);
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::upatk_rate,15,PERMANENT_TURNS,true);
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::protection,20,PERMANENT_TURNS,true);
+		}
 		battle.addSkillStat_Timeonly(self,self,&char_bat::upmaxhp_rate,20,PERMANENT_TURNS,true);
-		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + " and ") + "gained permanent 20% Protection and +20% Max HP!");
+		const string act = kamuiReviveSummon(battle,self,EnemyObsBoss5);
+		battle.noteRevive(self.displayName() + " " + (act.empty() ? "" : act + ", ")
+			+ "gained permanent +20% Max HP, and granted all allies permanent 20% Protection and +15% ATK!");
 	});
 	enemyCatalog[EnemyVerdictBoss4].deathEffect.push_back([](Fight &battle,char_bat &self){
 		if(battle.allLivingAlliesOf(self).empty())return;
 		battle.wipeEnemySide();
 		battle.noteRevive(self.displayName() + " collapsed, taking all remaining enemies down with it!");
+	});
+
+	initEnemy(EnemyVerdictBoss5,"[BOSS]Viola",2,247,340,92,2400,enemyVerdictBoss5Skill,1,1);
+	enemyCatalog[EnemyVerdictBoss5].stunresist = 1;
+	enemyCatalog[EnemyVerdictBoss5].reviveffect.push([](Fight &battle,char_bat &self){
+		if(!self.sk.effects.empty() && self.sp < self.sk.needsp && (!self.inskill || self.sk.hindertick)){
+			self.sp = min(self.sk.needsp,self.sp + 6);
+		}
+		for(char_bat *ally : battle.allLivingAlliesOf(self)){
+			battle.addSkillStat_Timeonly(self,*ally,&char_bat::defpierce,20,PERMANENT_TURNS,true);
+		}
+		for(char_bat *op : battle.allLivingOpponentsOf(self)){
+			battle.addSkillStat_Timeonly(self,*op,&char_bat::fragile,15,PERMANENT_TURNS,false);
+		}
+		battle.noteRevive(self.displayName() + " restored 6 SP, granted all allies permanent 20% Pierce, and inflicted permanent 15% Fragile on all opponents!");
 	});
 }
 
@@ -2062,7 +2122,7 @@ static const vector<MineEncounter> observatoryEncounters = {
 // Row-major order of '@' in VERDICT; spiral walking order from [1][0] visits [14][3] (1) -> [14][21] (2) -> [4][12] (3) -> [7][12] (4) -> [10][12] (5) -> [12][12] (6).
 static const vector<MineEncounter> verdictEncounters = {
 	{{EnemyVerdict4,EnemyVerdict4,EnemyVerdictBoss1,EnemyVerdict4,EnemyVerdict4},RepeatableMineAward(1000,600),"Neon Kingdom",3},
-	{{EnemyVerdict1,EnemyVerdict3,EnemyVerdict5,EnemyVerdict2,EnemyObs4},RepeatableMineAward(1050,650),"Great Days",4},
+	{{EnemyVerdict1,EnemyVerdict3,EnemyVerdictBoss5,EnemyVerdict5,EnemyObs4},RepeatableMineAward(1050,650),"Great Days",4},
 	{{EnemyVerdict1,EnemyVerdict3,EnemyObsBoss6,EnemyVerdict5,EnemyObs4},RepeatableMineAward(1100,700),"AXION Crisis",5},
 	{{EnemyVerdictBoss3,EnemyVerdict2,EnemyVerdict3,EnemyObs4,EnemyVerdict2},RepeatableMineAward(900,500),"The Gravekeeper of a Dead Tree",1},
 	{{EnemyVerdict5,EnemyVerdict1,EnemyVerdictBoss2,EnemyVerdict1,EnemyVerdict5},RepeatableMineAward(950,550),"Cataclysm Cry",2},
