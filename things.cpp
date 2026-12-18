@@ -1235,7 +1235,7 @@ static void Skills_Starting(){
 	}}};
 	enemyVerdict2Skill.descrip = "Applies 7 turns of 70 Wither to up to 3 opponents.";
 
-	initSkill(enemyVerdict3Skill,"Thunderclap",2,5,0,0,true);
+	initSkill(enemyVerdict3Skill,"Thunderclap",2,5,0,2,true);
 	enemyVerdict3Skill.atk_rate = 200;
 	enemyVerdict3Skill.splashrange = 5;
 	enemyVerdict3Skill.splashrate = 100;
@@ -1257,7 +1257,7 @@ static void Skills_Starting(){
 	},true}};
 	enemyVerdict3Skill.descrip = "Immediately deals range-5 arts splash damage ignoring 20 RES (200% primary) to one opponent, and applies 3 turns of stun to the primary target and applies 1 turn of stun to splashed targets.";
 
-	initSkill(enemyVerdict4Skill,"Fanatic Offering",0,6,3,5);
+	initSkill(enemyVerdict4Skill,"Fanatic Offering",0,6,3,6);
 	enemyVerdict4Skill.upatk_rate = 35;
 	enemyVerdict4Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 		char_bat *best = nullptr;
@@ -1303,7 +1303,7 @@ static void Skills_Starting(){
 	};
 	enemyVerdict5Skill.descrip = "While active, caster gains 26% Pierce; while active, all allies gain 15% Protection, 94 HP/turn recovery, and +40% DEF.";
 
-	initSkill(enemyVerdictBoss1Skill,"It's showtime!!!",0,10,4,1);
+	initSkill(enemyVerdictBoss1Skill,"It's showtime!!!",0,10,5,1);
 	enemyVerdictBoss1Skill.protection = 30;
 	enemyVerdictBoss1Skill.upatk_rate = 65;
 	enemyVerdictBoss1Skill.self_fragile = 150;
@@ -1327,14 +1327,14 @@ static void Skills_Starting(){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::anti_hide,1,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::stunresist,1,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::mockery,1,true);
-			battle.noteSelf("Visualize, StunResist, +1 Mock, 150% Fragile (4 rounds)");
+			battle.noteSelf("Visualize, StunResist, +1 Mock, 150% Fragile (5 rounds)");
 		}},
 		{SkillAllAllies,[](Fight &battle,char_bat &self,char_bat &targ){
 			if(&targ == &self)return;
 			protectSkillTarget(battle,self,targ);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::upatk_rate,self.sk.upatk_rate);
 			battle.addSkillStat_Skillonly(self,targ,&char_bat::defpierce,50);
-			battle.noteEffect("30% Protection, +65% ATK & 50% Pierce (4 rounds)",targ);
+			battle.noteEffect("30% Protection, +65% ATK & 50% Pierce (5 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
 			battle.addSkillStat_Skillonly(self,self,&char_bat::fragile,self.sk.self_fragile,true);
@@ -1386,30 +1386,37 @@ static void Skills_Starting(){
 		return !battle.closestEmptyEnemySlots(self,1).empty() || battle.hasInjuredAllyOf(self);
 	};
 	enemyVerdictBoss4Skill.effects = {{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
+		const int beforeSelf = self.hp;
+		self.hp = min(cal_maxhp(self),self.hp + 700);
+		const int selfHealed = self.hp - beforeSelf;
 		const auto slots = battle.closestEmptyEnemySlots(self,2);
 		if(!slots.empty()){
 			const EnemyId pool2[5] = {Enemy5_1,Enemy5_3,EnemyObs1,EnemyObs2,EnemyVerdict4};
 			const EnemyId pool1[5] = {EnemyObs1,EnemyObs2,EnemyObs4,EnemyVerdict4,EnemyVerdict3};
 			const EnemyId pool0[5] = {EnemyObs4,EnemyObs5,EnemyVerdict1,EnemyVerdict3,EnemyVerdict5};
-			const EnemyId *pool = self.revive >= 2 ? pool2 : (self.revive == 1 ? pool1 : pool0);
+			EnemyId pool[5];
+			const EnemyId *src = self.revive >= 2 ? pool2 : (self.revive == 1 ? pool1 : pool0);
+			copy(src,src + 5,pool);
+			random_shuffle(pool,pool + 5);
 			string summoned;
-			for(int slot : slots){
-				const EnemyId pick = pool[rand() % 5];
-				char_bat &added = battle.summonEnemyAt(slot,enemyCatalog[pick]);
+			for(size_t i = 0;i < slots.size();i++){
+				char_bat &added = battle.summonEnemyAt(slots[i],enemyCatalog[pool[i]]);
 				if(!summoned.empty())summoned += ", ";
 				summoned += added.displayName();
 			}
-			battle.logSkill(self.displayName() + " used Ember: summoned " + summoned + "!",1500);
+			battle.logSkill(self.displayName() + " used Ember: restored " + to_string(selfHealed)
+				+ " HP to itself and summoned " + summoned + "!",1500);
 			return;
 		}
 		battle.beginBatch(self.displayName() + " used Ember");
+		battle.noteSelfHeal(selfHealed);
 		for(char_bat *ally : battle.allLivingAlliesOf(self)){
 			const int healed = healSkillTarget(battle,self,*ally);
 			battle.noteEffect("restored " + to_string(healed) + " HP",*ally);
 		}
 		battle.endBatch();
 	}}};
-	enemyVerdictBoss4Skill.descrip = "Summons up to 2 monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons [BOSS]Furnace -RESURRECTION- into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons [BOSS]Riven Pilgrimage by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
+	enemyVerdictBoss4Skill.descrip = "Immediately restores 700 HP to caster, then summons up to 2 distinct monsters into the empty or defeated formation slots closest to caster, or immediately restores 555 HP to all allies if no slot is available. On first revive, summons [BOSS]Furnace -RESURRECTION- into the closest available slot (or replaces the other ally with the lowest HP percentage) and applies permanent +20% Max HP to caster. On second revive, summons [BOSS]Riven Pilgrimage by the same rule and applies permanent 20% Protection and +20% Max HP to caster. On defeat, all remaining allies are defeated immediately.";
 }
 
 /* Previous character catalog for reference.
@@ -2054,7 +2061,7 @@ static const vector<MineEncounter> verdictEncounters = {
 	{{EnemyVerdict1,EnemyVerdict3,EnemyVerdict5,EnemyVerdict2,EnemyObs4},RepeatableMineAward(1050,650),"Great Days",4},
 	{{EnemyVerdict1,EnemyVerdict3,EnemyObsBoss6,EnemyVerdict5,EnemyObs4},RepeatableMineAward(1100,700),"AXION Crisis",5},
 	{{EnemyVerdictBoss3,EnemyVerdict2,EnemyVerdict3,EnemyObs4,EnemyVerdict2},RepeatableMineAward(900,500),"The Gravekeeper of a Dead Tree",1},
-	{{EnemyVerdict5,EnemyVerdict1,EnemyVerdictBoss2,EnemyVerdict1,EnemyVerdict5},RepeatableMineAward(950,550),"Abstruse Dilemma",2},
+	{{EnemyVerdict5,EnemyVerdict1,EnemyVerdictBoss2,EnemyVerdict1,EnemyVerdict5},RepeatableMineAward(950,550),"Cataclysm Cry",2},
 	{{EnemyVerdictBoss4},{0,0,1500,10000},"The EmpError",6},
 };
 
