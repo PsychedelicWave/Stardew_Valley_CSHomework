@@ -93,10 +93,10 @@ Skill: Guitar to Kodoku to Aoihoshi   SP: 1/5       Duration: 3
 Type: Non-Detached                    Action: Action-Free
 Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and
 35% Protection to caster; while active, all enemies lose 25% ATK and 30
-RES, and caster gains +(20 + 15 * defeated enemies, up to 8)% ATK and
-range-2 splash normal attacks (170% primary, 65% splash). On expiration,
-caster gains 1 SP. If stopped manually, caster loses 300 HP and applies
-2 turns of 40% Fragile to caster.
+RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2
+splash normal attacks (170% primary, 65% splash). On expiration, caster
+gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns
+of 40% Fragile to caster.
 ```
 
 ---
@@ -121,7 +121,7 @@ caster gains 1 SP. If stopped manually, caster loses 300 HP and applies
 - **Lacrymira**（`4 / 7`，持续 `4`，耗动 `是`）：
   > 持续时间内全体敌人攻击力 -20、防御力 -30，随后立即对目标造成 250% 攻击力物理与 230% 攻击力法术伤害并施加 1 回合沉默；持续时间内自身攻击力 +110%、普攻转为法术并变为范围 1 的溅射攻击（溅射倍率 70%）。
 - **Gotoh Hitori**（`1 / 5`，持续 `3`，耗动 `否`）：
-  > 非脱手技能，立即解除全敌的迷彩；对自身施加 1 回合 +1 嘲讽与 35% 庇护；持续时间内全敌攻击力 -25%、法抗 -30，自身攻击力 +(20 + 15 × 该波次已击杀敌人数，最多计 8 名)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）。技能结束时自身回复 1 点技力。手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
+  > 非脱手技能，立即解除全敌的迷彩；对自身施加 1 回合 +1 嘲讽与 35% 庇护；持续时间内全敌攻击力 -25%、法抗 -30，自身攻击力 +(20 + 15 × 该波次已击杀敌人数)%、普攻变为范围 2 的溅射攻击（主目标倍率 170%、溅射倍率 65%）。技能结束时自身回复 1 点技力。手动关闭时自身损失 300 生命，并对自身施加 2 回合 40% 脆弱。
 - **SynclariA**（`2 / 5`，持续 `3`，耗动 `否`）：
   > 非脱手技能，立即装填 3 发弹药，且持续时间内自身普攻可攻击 2 名目标（允许重复攻击）并变为范围 1 的溅射攻击（主目标倍率 205%、溅射倍率 135%），获得 35% 破防，自身附加 30% 脆弱且防御力 -100。技能结束时装填 1 发弹药并对自身施加 2 回合晕眩。
 

@@ -17,7 +17,7 @@ int cal_maxhp(const char_bat &subj);
 
 struct Fight{
 	private:
-	int alsum,ensum;int alleft,enleft;int alliesDefeated = 0,enemiesDefeated = 0;int round = 0;bool retreated = false;
+	int alsum,ensum;int alleft,enleft;int round = 0;bool retreated = false;
 	char_bat chara[5],frisk[5];std::string fightname;settle done{0,0,0,0};
 	struct StatField{
 		enum Kind{ Scalar, Multi, Accompany } kind = Scalar;
@@ -101,7 +101,7 @@ struct Fight{
 	void settlement();
 	public:
 	int currentRound() const { return round; } // Return the 1-based current battle round.
-	int defeatedOpponentsOf(const char_bat &caster) const; // Return permanently defeated opponent count in this wave.
+	int defeatedOpponentsOf(const char_bat &caster) const; // Return how many non-empty opponent formation slots are currently defeated.
 	std::vector<char_bat*> aoeOpponentsOf(const char_bat &caster); // Living opponents targetable by ordinary AoE (respects Hide unless anti_hide > 0).
 	std::vector<char_bat*> allLivingOpponentsOf(const char_bat &caster); // All living opponents ignoring Hide (unconditional all-enemy effect).
 	std::vector<char_bat*> allLivingAlliesOf(const char_bat &caster); // All living allies on caster's side.

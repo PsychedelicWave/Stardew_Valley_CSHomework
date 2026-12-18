@@ -358,7 +358,7 @@ static void Skills_Starting(){
 			battle.noteEffect("-25% ATK & -30 RES (3 rounds)",targ);
 		}},
 		{SkillSelf,[](Fight &battle,char_bat &self,char_bat &){
-			const int atkBonus = 20 + 15 * min(8,battle.defeatedOpponentsOf(self));
+			const int atkBonus = 20 + 15 * battle.defeatedOpponentsOf(self);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::upatk_rate,atkBonus,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashrange,2,true);
 			battle.addSkillStat_Skillonly(self,self,&char_bat::splashMainrate,70,true);
@@ -375,7 +375,7 @@ static void Skills_Starting(){
 		self.hp = max(1,self.hp - 300);
 		battle.addSkillStat_Timeonly(self,self,&char_bat::fragile,40,2,false,true);
 	}}};
-	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies, up to 8)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
+	wizard5Skill.descrip = "Immediately removes Hide from all enemies; applies 1 turn of +1 Mock and 35% Protection to caster; while active, all enemies lose 25% ATK and 30 RES, and caster gains +(20 + 15 * defeated enemies)% ATK and range-2 splash normal attacks (170% primary, 65% splash). On expiration, caster gains 1 SP. If stopped manually, caster loses 300 HP and applies 2 turns of 40% Fragile to caster.";
 
 	initSkill(wizard6Skill,"Alter Ego",0,6,3,4);
 	wizard6Skill.anti_def_rate = -50;

@@ -537,8 +537,6 @@ void Fight::updatealive(char_bat side[],int size){
 			}
 			who.hp = 0;
 			who.alive = false;
-			if(side == frisk)enemiesDefeated++;
-			else if(side == chara)alliesDefeated++;
 			clearTargetStat(who);
 			for(const auto &cb : who.deathEffect){
 				if(cb)cb(*this,who);
@@ -627,9 +625,15 @@ void Fight::noteEffect(const string &label,const char_bat &targ){
 }
 
 int Fight::defeatedOpponentsOf(const char_bat &caster) const{
-	// Return how many opponents in this wave have been permanently defeated.
+	// Return how many non-empty opponent formation slots are currently defeated.
 	const bool isAlly = (&caster >= chara && &caster < chara + alsum);
-	return isAlly ? enemiesDefeated : alliesDefeated;
+	const char_bat *targets = isAlly ? frisk : chara;
+	const int size = isAlly ? ensum : alsum;
+	int count = 0;
+	for(int i = 0;i < size;i++){
+		if(!targets[i].name.empty() && !targets[i].alive)count++;
+	}
+	return count;
 }
 
 vector<char_bat*> Fight::aoeOpponentsOf(const char_bat &caster){
@@ -1566,8 +1570,6 @@ void Fight::fight(int y,char_bat en[],string fightn,settle z){
 	for(const character *who : playerteam.ch){
 		if(who && who != &Nullchar)chara[alsum++] = charcpy(*who);
 	}
-	alliesDefeated = 0;
-	enemiesDefeated = 0;
 	alleft = alsum,ensum = enleft = y,fightname = fightn,done = z;
 	for(int i = 0;i < 5;i++)frisk[i] = i < y ? en[i] : char_bat{};
 	for(int i = 0;i < y;i++)frisk[i].birth_round = 1;
